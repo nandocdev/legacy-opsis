@@ -60,12 +60,12 @@ Doble fuente sin escritor único:
 - [x] `parent_id` manual bloqueado con error cuando hay membresía activa (la guarda corre antes de `validate()`); sin membresía se permite como antes.
 - Criterio de salida: test `tests/.../Livewire/EditEmployeeTeamTest.php` (lectura, bloqueo, permiso sin membresía). Deuda detectada (fuera de alcance): `EmployeeForm::rules()` exige `unique` sin `ignore` en edición. Tests DB en CI con pgsql.
 
-### Fase 4 — Backfill y guarda de invariante
+### Fase 4 — Backfill y guarda de invariante ✅ 2026-11-12
 
-- [ ] Script/migración de reconciliación (dry-run primero): donde `employees.team_id != currentTeamMember.team_id`, alinear `employees.team_id ← currentTeamMember.team_id` (y `parent_id` según supervisor del equipo). Log de divergencias.
-- [ ] Test de invariante en CI: `employees.team_id == currentTeamMember?.team_id` para muestra; comando `personnel:verify-team-membership` opcional.
-- [ ] Actualizar `docs/modules/personnel.md` (hallazgos de doble escritura) si existe.
-- Criterio de salida: 0 divergencias en staging; invariante verificado.
+- [x] Script de reconciliación con dry-run por defecto: comando `personnel:verify-team-membership` (`--chunk=500`, log de divergencias vía `Log::warning`, tabla en consola, exit FAILURE si hay divergencias). `--fix` repara `team_id/parent_id` vía `TransferEmployeeToTeamAction::syncDenormalized()` sin tocar el historial (registrado en `ModuleServiceProvider::registerCommands`).
+- [x] Test de invariante en CI: `tests/.../Console/VerifyTeamMembershipCommandTest.php` (dry-run FAILURE + sin cambios, `--fix` SUCCESS y repara, caso limpio SUCCESS). Tests DB en CI con pgsql.
+- [x] `docs/modules/personnel.md` y `docs/modules/personnel-module.md` (idénticos): addendum §14 con causa y corrección.
+- Criterio de salida: 0 divergencias en staging (ejecutar dry-run allí); invariante verificado en CI.
 
 ## 5. Riesgos
 

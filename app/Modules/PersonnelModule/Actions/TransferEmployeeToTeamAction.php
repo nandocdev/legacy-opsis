@@ -71,15 +71,9 @@ class TransferEmployeeToTeamAction
 
             // Puente supervisor: Team.supervisor_id es users.id,
             // Employee.parent_id es employees.id.
-            $supervisorEmployeeId = $team->supervisor_id
-                ? (int) (Employee::where('user_id', $team->supervisor_id)->value('id') ?? 0)
-                : 0;
-
             $employee->update([
                 'team_id' => $team->id,
-                'parent_id' => ($supervisorEmployeeId && $employee->id !== $supervisorEmployeeId)
-                    ? $supervisorEmployeeId
-                    : null,
+                'parent_id' => $this->expectedParentIdForTeam($team->id, (int) $employee->id),
             ]);
 
             $membership = TeamMember::updateOrCreate(
@@ -98,5 +92,54 @@ class TransferEmployeeToTeamAction
 
             return $membership;
         });
+    }
+
+    /**
+     * Repara el caché denormalizado desde la membresía activa (autoridad).
+     *
+     * No toca el historial: solo alinea employees.team_id/parent_id.
+     * Usado por personnel:verify-team-membership --fix.
+     *
+     * @return bool true si corrigió alguna divergencia.
+     */
+    public function syncDenormalized(Employee $employee): bool
+    {
+        $active = TeamMember::where('employee_id', $employee->id)
+            ->where('is_active', true)
+            ->first();
+
+        $expectedTeamId = $active?->team_id;
+        $expectedParentId = $active?->team_id
+            ? $this->expectedParentIdForTeam((int) $active->team_id, (int) $employee->id)
+            : null;
+
+        if ($employee->team_id === $expectedTeamId && $employee->parent_id === $expectedParentId) {
+            return false;
+        }
+
+        $employee->update([
+            'team_id' => $expectedTeamId,
+            'parent_id' => $expectedParentId,
+        ]);
+
+        event(new EmployeeUpdated($employee->fresh()));
+
+        return true;
+    }
+
+    /**
+     * parent_id esperado según el supervisor del equipo (puente users.id → employees.id).
+     */
+    private function expectedParentIdForTeam(int $teamId, int $employeeId): ?int
+    {
+        $supervisorUserId = Team::where('id', $teamId)->value('supervisor_id');
+
+        if (! $supervisorUserId) {
+            return null;
+        }
+
+        $supervisorEmployeeId = (int) (Employee::where('user_id', $supervisorUserId)->value('id') ?? 0);
+
+        return ($supervisorEmployeeId && $supervisorEmployeeId !== $employeeId) ? $supervisorEmployeeId : null;
     }
 }
