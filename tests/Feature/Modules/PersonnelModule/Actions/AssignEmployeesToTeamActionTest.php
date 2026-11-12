@@ -84,3 +84,41 @@ it('bulk unassign skips employees whose active membership is in another team', f
     expect($employee->team_id)->toBe($teamB->id)
         ->and($employee->currentTeamMember->team_id)->toBe($teamB->id);
 });
+
+it('returns the processed count from bulk assign and unassign', function () {
+    $team = Team::factory()->create();
+    $employees = Employee::factory()->count(3)->create(['team_id' => null]);
+
+    $assigned = app(AssignEmployeesToTeamAction::class)->assign(
+        new AssignEmployeesToTeamDTO(
+            teamId: $team->id,
+            employeeIds: $employees->pluck('id')->all(),
+        )
+    );
+
+    expect($assigned)->toBe(3);
+
+    $unassigned = app(AssignEmployeesToTeamAction::class)->unassign(
+        new AssignEmployeesToTeamDTO(
+            teamId: $team->id,
+            employeeIds: $employees->pluck('id')->all(),
+        )
+    );
+
+    expect($unassigned)->toBe(3);
+});
+
+it('processes more than 100 ids in chunks', function () {
+    $team = Team::factory()->create();
+    $employees = Employee::factory()->count(105)->create(['team_id' => null]);
+
+    $assigned = app(AssignEmployeesToTeamAction::class)->assign(
+        new AssignEmployeesToTeamDTO(
+            teamId: $team->id,
+            employeeIds: $employees->pluck('id')->all(),
+        )
+    );
+
+    expect($assigned)->toBe(105)
+        ->and(TeamMember::where('team_id', $team->id)->where('is_active', true)->count())->toBe(105);
+});

@@ -47,11 +47,11 @@ Doble fuente sin escritor único:
 - [x] Deprecar divergencia con el singular `AssignEmployeeToTeamAction` / `RemoveEmployeeFromTeamAction`: ambos delegan en `TransferEmployeeToTeamAction` (canónico). Cambio de semántica: re-asignar al mismo equipo ahora es idempotente (antes cerraba y recreaba); test `AssignEmployeeToTeamActionTest` actualizado.
 - Criterio de salida: test bulk (`tests/.../Actions/AssignEmployeesToTeamActionTest.php`: asignar 3 → `team_id` + `currentTeamMember` coinciden; desasignar → ambos null; skip de otro equipo). Tests DB pendientes de CI con pgsql (bloqueo local preexistente).
 
-### Fase 2 — UI `/employees/teams/manage` sobre el servicio único
+### Fase 2 — UI `/employees/teams/manage` sobre el servicio único ✅ 2026-11-12
 
-- [ ] Sin cambio visual: `ManageTeamAssignments::assignToTeam/unassignFromTeam` siguen igual, pero ya pasan por el servicio (Fase 1). Añadir `joined_at = now()` explícito y mensaje con conteo.
-- [ ] Opcional: chunk/`Bus::batch` si >100 ids por operación.
-- Criterio de salida: prueba Livewire existente + verificación manual bulk.
+- [x] Sin cambio visual: `ManageTeamAssignments::assignToTeam/unassignFromTeam` siguen igual, pero ya pasan por el servicio (Fase 1). `joined_at` explícito (default hoy, resoluble por caller vía `AssignEmployeesToTeamDTO::$joinedAt`) y mensaje con conteo (`assign/unassign` retornan `int` procesados).
+- [x] Chunk de 100 por transacción en `assign/unassign` (evita una transacción gigante; `Bus::batch` queda como mejora futura si se requiere async).
+- Criterio de salida: tests bulk extendidos (conteo + 105 ids en chunks). Sin test Livewire dedicado existente; verificación manual bulk pendiente. Tests DB en CI con pgsql.
 
 ### Fase 3 — UI `/employees/{id}/edit` como solo-lectura + transferencia delegada
 

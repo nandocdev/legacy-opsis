@@ -20,49 +20,73 @@ use Illuminate\Support\Facades\DB;
 class AssignEmployeesToTeamAction
 {
     /**
-     * Asigna empleados a un equipo.
+     * Asigna empleados a un equipo, en chunks de 100 por transacción.
+     *
+     * @return int Cantidad de empleados procesados.
      */
-    public function assign(AssignEmployeesToTeamDTO $dto): void
+    public function assign(AssignEmployeesToTeamDTO $dto): int
     {
         Team::findOrFail($dto->teamId);
 
-        DB::transaction(function () use ($dto) {
-            $transfer = app(TransferEmployeeToTeamAction::class);
+        $joinedAt = $dto->joinedAt ?? now()->format('Y-m-d');
+        $processed = 0;
 
-            foreach ($dto->employeeIds as $employeeId) {
-                $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
-                    'employee_id' => $employeeId,
-                    'team_id' => $dto->teamId,
-                ]));
-            }
-        });
+        foreach (array_chunk($dto->employeeIds, 100) as $chunk) {
+            DB::transaction(function () use ($dto, $chunk, $joinedAt, &$processed) {
+                $transfer = app(TransferEmployeeToTeamAction::class);
+
+                foreach ($chunk as $employeeId) {
+                    $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
+                        'employee_id' => $employeeId,
+                        'team_id' => $dto->teamId,
+                        'joined_at' => $joinedAt,
+                    ]));
+
+                    $processed++;
+                }
+            });
+        }
+
+        return $processed;
     }
 
     /**
-     * Desasigna empleados de un equipo.
+     * Desasigna empleados de un equipo, en chunks de 100 por transacción.
      *
      * Solo actúa sobre empleados cuya membresía activa está en el equipo
      * indicado; el resto se omite para no pisar transferencias posteriores.
+     *
+     * @return int Cantidad de empleados procesados.
      */
-    public function unassign(AssignEmployeesToTeamDTO $dto): void
+    public function unassign(AssignEmployeesToTeamDTO $dto): int
     {
-        DB::transaction(function () use ($dto) {
-            $transfer = app(TransferEmployeeToTeamAction::class);
+        $joinedAt = $dto->joinedAt ?? now()->format('Y-m-d');
+        $processed = 0;
 
-            foreach ($dto->employeeIds as $employeeId) {
-                $active = TeamMember::where('employee_id', $employeeId)
-                    ->where('is_active', true)
-                    ->first();
+        foreach (array_chunk($dto->employeeIds, 100) as $chunk) {
+            DB::transaction(function () use ($dto, $chunk, &$processed) {
+                $transfer = app(TransferEmployeeToTeamAction::class);
 
-                if ($active === null || (int) $active->team_id !== (int) $dto->teamId) {
-                    continue;
+                foreach ($chunk as $employeeId) {
+                    $active = TeamMember::where('employee_id', $employeeId)
+                        ->where('is_active', true)
+                        ->first();
+
+                    if ($active === null || (int) $active->team_id !== (int) $dto->teamId) {
+                        continue;
+                    }
+
+                    $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
+                        'employee_id' => $employeeId,
+                        'team_id' => null,
+                        'joined_at' => $joinedAt,
+                    ]));
+
+                    $processed++;
                 }
+            });
+        }
 
-                $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
-                    'employee_id' => $employeeId,
-                    'team_id' => null,
-                ]));
-            }
-        });
+        return $processed;
     }
 }
