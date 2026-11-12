@@ -147,11 +147,11 @@ class ManageTeamAssignments extends Component
             employeeIds: $this->selectedUnassigned
         );
 
-        app(AssignEmployeesToTeamAction::class)->assign($dto);
+        $processed = app(AssignEmployeesToTeamAction::class)->assign($dto);
 
         $this->selectedUnassigned = [];
         $this->dispatch('refresh');
-        session()->flash('success', 'Empleados asignados al equipo correctamente.');
+        session()->flash('success', "{$processed} empleado(s) asignados al equipo correctamente.");
     }
 
     /**
@@ -170,10 +170,10 @@ class ManageTeamAssignments extends Component
             employeeIds: $this->selectedAssigned
         );
 
-        app(AssignEmployeesToTeamAction::class)->unassign($dto);
+        $processed = app(AssignEmployeesToTeamAction::class)->unassign($dto);
         $this->selectedAssigned = [];
         $this->dispatch('refresh');
-        session()->flash('success', 'Empleados desasignados del equipo correctamente.');
+        session()->flash('success', "{$processed} empleado(s) desasignados del equipo correctamente.");
     }
 
     /**

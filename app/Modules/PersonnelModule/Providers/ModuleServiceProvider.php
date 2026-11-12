@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\PersonnelModule\Providers;
 
+use App\Modules\PersonnelModule\Console\Commands\VerifyTeamMembershipCommand;
 use App\Modules\PersonnelModule\Livewire\CreateEmployee;
 use App\Modules\PersonnelModule\Livewire\CreateTeam;
 use App\Modules\PersonnelModule\Livewire\EditEmployee;
@@ -54,6 +55,7 @@ class ModuleServiceProvider extends ServiceProvider
         $this->registerInfrastructure();
         $this->registerPolicies();
         $this->registerObservers();
+        $this->registerCommands();
 
         $this->loadViewsFrom(__DIR__.'/../Resources/Views', 'personnel');
         $this->loadViewsFrom(__DIR__.'/../Resources/Views', 'employees');
@@ -102,5 +104,14 @@ class ModuleServiceProvider extends ServiceProvider
         Employee::observe(EmployeeObserver::class);
         EmploymentStatus::observe(EmploymentStatusObserver::class);
         Team::observe(TeamObserver::class);
+    }
+
+    protected function registerCommands(): void
+    {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                VerifyTeamMembershipCommand::class,
+            ]);
+        }
     }
 }

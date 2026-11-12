@@ -108,6 +108,10 @@ class EditEmployee extends Component
     {
         $this->authorize('update', $this->employee);
 
+        if (! $this->parentIdMatchesMembership()) {
+            return;
+        }
+
         $this->form->validate();
 
         $canEditSalary = auth()->user()?->can('salary.edit', $this->employee) ?? false;
@@ -149,5 +153,64 @@ class EditEmployee extends Component
     public function render()
     {
         return view('personnel::livewire.edit-employee');
+    }
+
+    /**
+     * Membresía activa del empleado (fuente de verdad de la pertenencia).
+     */
+    public function getCurrentTeamMembershipProperty(): ?TeamMember
+    {
+        return $this->employee->currentTeamMember()->with('team')->first();
+    }
+
+    /**
+     * Equipo actual, solo lectura: membresía activa o denormalizado team_id.
+     */
+    public function getCurrentTeamProperty(): ?Team
+    {
+        return $this->currentTeamMembership?->team ?? $this->employee->team;
+    }
+
+    /**
+     * Verifica que el parent_id manual no contradiga la membresía activa:
+     * el supervisor lo own la pertenencia (vía «Gestionar equipo»).
+     *
+     * @return bool false si se bloqueó la edición (error ya registrado).
+     */
+    private function parentIdMatchesMembership(): bool
+    {
+        $membership = $this->currentTeamMembership;
+
+        if ($membership?->team === null) {
+            return true;
+        }
+
+        $expectedParentId = $this->resolveSupervisorEmployeeId($membership->team);
+        $givenParentId = ! empty($this->form->parent_id) ? (int) $this->form->parent_id : null;
+
+        if ($givenParentId === $expectedParentId) {
+            return true;
+        }
+
+        $this->addError(
+            'form.parent_id',
+            "Este empleado pertenece al equipo {$membership->team->name}: el supervisor se gestiona desde «Gestionar equipo» y no puede editarse aquí."
+        );
+
+        return false;
+    }
+
+    /**
+     * Puente supervisor: Team.supervisor_id es users.id, parent_id es employees.id.
+     */
+    private function resolveSupervisorEmployeeId(Team $team): ?int
+    {
+        if (! $team->supervisor_id) {
+            return null;
+        }
+
+        $id = (int) (Employee::where('user_id', $team->supervisor_id)->value('id') ?? 0);
+
+        return ($id && $id !== (int) $this->employee->id) ? $id : null;
     }
 }

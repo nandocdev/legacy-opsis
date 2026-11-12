@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\PersonnelModule\Actions;
 
 use App\Modules\PersonnelModule\DTOs\AssignEmployeesToTeamDTO;
-use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\DTOs\TransferEmployeeToTeamDTO;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\PersonnelModule\Models\TeamMember;
 use Illuminate\Support\Facades\DB;
@@ -13,70 +13,80 @@ use Illuminate\Support\Facades\DB;
 /**
  * Asigna empleados a un equipo.
  * Maneja bulk assignments y desassignments.
+ *
+ * Delega cada caso en TransferEmployeeToTeamAction (escritor canónico de la
+ * pertenencia), que sincroniza team_members + employees.team_id/parent_id.
  */
 class AssignEmployeesToTeamAction
 {
     /**
-     * Asigna empleados a un equipo.
+     * Asigna empleados a un equipo, en chunks de 100 por transacción.
+     *
+     * @return int Cantidad de empleados procesados.
      */
-    public function assign(AssignEmployeesToTeamDTO $dto): void
+    public function assign(AssignEmployeesToTeamDTO $dto): int
     {
-        DB::transaction(function () use ($dto) {
-            $team = Team::find($dto->teamId);
-            $supervisorId = $team?->supervisor_id;
+        Team::findOrFail($dto->teamId);
 
-            foreach ($dto->employeeIds as $employeeId) {
-                // Marcar cualquier asignación previa como inactiva
-                TeamMember::where('employee_id', $employeeId)
-                    ->where('is_active', true)
-                    ->update(['is_active' => false, 'left_at' => now()]);
+        $joinedAt = $dto->joinedAt ?? now()->format('Y-m-d');
+        $processed = 0;
 
-                // Crear nueva asignación
-                TeamMember::create([
-                    'team_id' => $dto->teamId,
-                    'employee_id' => $employeeId,
-                    'joined_at' => now(),
-                    'is_active' => true,
-                ]);
+        foreach (array_chunk($dto->employeeIds, 100) as $chunk) {
+            DB::transaction(function () use ($dto, $chunk, $joinedAt, &$processed) {
+                $transfer = app(TransferEmployeeToTeamAction::class);
 
-                // Sincronizar supervisor (parent_id): supervisor_id es users.id,
-                // parent_id es employees.id -> se resuelve el empleado del usuario.
-                $supervisorEmployeeId = $supervisorId
-                    ? (int) (Employee::where('user_id', $supervisorId)->value('id') ?? 0)
-                    : 0;
+                foreach ($chunk as $employeeId) {
+                    $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
+                        'employee_id' => $employeeId,
+                        'team_id' => $dto->teamId,
+                        'joined_at' => $joinedAt,
+                    ]));
 
-                if ($supervisorEmployeeId && $employeeId !== $supervisorEmployeeId) {
-                    Employee::where('id', $employeeId)
-                        ->update(['parent_id' => $supervisorEmployeeId]);
+                    $processed++;
                 }
-            }
-        });
+            });
+        }
+
+        return $processed;
     }
 
     /**
-     * Desasigna empleados de un equipo.
+     * Desasigna empleados de un equipo, en chunks de 100 por transacción.
+     *
+     * Solo actúa sobre empleados cuya membresía activa está en el equipo
+     * indicado; el resto se omite para no pisar transferencias posteriores.
+     *
+     * @return int Cantidad de empleados procesados.
      */
-    public function unassign(AssignEmployeesToTeamDTO $dto): void
+    public function unassign(AssignEmployeesToTeamDTO $dto): int
     {
-        DB::transaction(function () use ($dto) {
-            $team = Team::find($dto->teamId);
-            $supervisorId = $team?->supervisor_id;
+        $joinedAt = $dto->joinedAt ?? now()->format('Y-m-d');
+        $processed = 0;
 
-            TeamMember::where('team_id', $dto->teamId)
-                ->whereIn('employee_id', $dto->employeeIds)
-                ->where('is_active', true)
-                ->update(['is_active' => false, 'left_at' => now()]);
+        foreach (array_chunk($dto->employeeIds, 100) as $chunk) {
+            DB::transaction(function () use ($dto, $chunk, &$processed) {
+                $transfer = app(TransferEmployeeToTeamAction::class);
 
-            // Limpiar parent_id solo si coincide con el supervisor del equipo (users.id -> employees.id).
-            $supervisorEmployeeId = $supervisorId
-                ? (int) (Employee::where('user_id', $supervisorId)->value('id') ?? 0)
-                : 0;
+                foreach ($chunk as $employeeId) {
+                    $active = TeamMember::where('employee_id', $employeeId)
+                        ->where('is_active', true)
+                        ->first();
 
-            if ($supervisorEmployeeId) {
-                Employee::whereIn('id', $dto->employeeIds)
-                    ->where('parent_id', $supervisorEmployeeId)
-                    ->update(['parent_id' => null]);
-            }
-        });
+                    if ($active === null || (int) $active->team_id !== (int) $dto->teamId) {
+                        continue;
+                    }
+
+                    $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
+                        'employee_id' => $employeeId,
+                        'team_id' => null,
+                        'joined_at' => $joinedAt,
+                    ]));
+
+                    $processed++;
+                }
+            });
+        }
+
+        return $processed;
     }
 }

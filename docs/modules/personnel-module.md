@@ -616,3 +616,14 @@ EXPLAIN ANALYZE SELECT * FROM employees WHERE first_name ILIKE '%test%' OR last_
 PersonnelModule es **sano arquitectónicamente pero inseguro por defecto** debido a un P0 de autorización en `show` + exposición salarial. No requiere rewrite ni microservicio. Con **1 hotfix (M001, 15min)** el módulo deja de ser explotable; con **Fase 1 completa (M005+M007+M003/M004+M006+M014, 3 días)** queda **🟢 saludable** y listo para operar con 10k empleados sin cambios infra.
 
 **Siguiente acción recomendada:** Crear rama `fix/personnel-show-auth` con commit `fix(personnel): authorize EmployeeController show (P0 IDOR)`, test `EmployeeShowAuthTest`, y deploy hotfix. Luego abrir `fix/personnel-scd2-and-integrity` con M005+M007+M003+M004+M006 y suite de 6 tests. No tocar arquitectura ni introducir capas nuevas.
+
+## 14. Addendum — Unificación de pertenencia a equipo (2026-11-12)
+
+**Causa:** el riesgo pendiente «`TeamMember` histórico vs `employees.team_id` denormalizado» se materializó: `/employees/teams/manage` (bulk `AssignEmployeesToTeamAction::assign/unassign`) escribía solo `team_members` + `parent_id`, dejando `employees.team_id` stale; `/employees/{id}/edit` ignoraba ambas vías.
+
+**Corrección (ver `docs/personnel-team-membership-unification-plan.md`, Fases 0-4):**
+
+- Escritor canónico: `Actions/TransferEmployeeToTeamAction.php` (`execute(dto): ?TeamMember`, idempotente) + `syncDenormalized()` para reparación sin tocar historial. `team_members(is_active)` es la autoridad; `employees.team_id` es caché de lectura.
+- Bulk y singulares (`AssignEmployeesToTeamAction`, `AssignEmployeeToTeamAction`, `RemoveEmployeeFromTeamAction`) delegan en él.
+- `/edit` muestra el equipo solo-lectura y bloquea `parent_id` manual con membresía activa.
+- Comando `personnel:verify-team-membership` (dry-run → FAILURE si hay divergencias, apto para CI; `--fix` repara vía `syncDenormalized`).

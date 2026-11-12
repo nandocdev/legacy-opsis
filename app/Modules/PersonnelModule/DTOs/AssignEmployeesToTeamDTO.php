@@ -12,6 +12,7 @@ readonly class AssignEmployeesToTeamDTO
     public function __construct(
         public int $teamId,
         public array $employeeIds,
+        public ?string $joinedAt = null,
     ) {}
 
     /**
@@ -22,6 +23,7 @@ readonly class AssignEmployeesToTeamDTO
         return new self(
             teamId: $data['team_id'],
             employeeIds: $data['employee_ids'] ?? [],
+            joinedAt: $data['joined_at'] ?? null,
         );
     }
 }
