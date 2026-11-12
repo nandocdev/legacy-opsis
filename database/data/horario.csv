@@ -1,0 +1,70 @@
+N°;Jefe de Servicio;Coordinador;Supervisor;Nombre;Usuario;Centro;Jornada;Horario;Almuerzo;Descanso
+1;Karl Hubner;Victor Tejada;Marielis Rodriguez;Cerrud, Lorena;locerrud;WEB;Centro De Contacto;6:00:00;11:00:00;7:00:00
+2;Karl Hubner;Victor Tejada;Marielis Rodriguez;Man, Gabriela;gman;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+3;Karl Hubner;Victor Tejada;Marielis Rodriguez;Flores, Garla;gaflores;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+4;Karl Hubner;Victor Tejada;Marielis Rodriguez;Moreno, Lilibeth;lilmoreno;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+5;Karl Hubner;Victor Tejada;Marielis Rodriguez;Navarro, Cornelio;conavarro;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+6;Karl Hubner;Victor Tejada;Marielis Rodriguez;Londoño, Nitzi;Nlondono;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+7;Karl Hubner;Victor Tejada;Marielis Rodriguez;Aviles, Xoshil;xaviles;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+8;Karl Hubner;Victor Tejada;Marielis Rodriguez;Phillips, Ernesto;erphillips;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+9;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Velez, Anyuri;avelez;WEB;Centro De Contacto;6:00:00;11:00:00;7:00:00
+10;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Dominguez, Karol;kdominguez;199;Centro De Contacto;6:00:00;11:00:00;7:00:00
+11;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Montero, Ruth;rmontero;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+12;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Collado, Carlos;cacollado;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+13;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Morales, Ruben;Rubmorales;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+14;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Pile, Joany;Jpile;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+15;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Lorenzo, Marilyn;mlorenzo;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+16;Eric Gonzalez;Dixiana Guerrero;Antonio Archibold;Gomez, Irishabeb;irisgomez;199;Licencia;6:00:00;11:00:00;7:20:00
+17;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Bennett, Khiara;kbennett;WEB;Centro De Contacto;6:00:00;11:00:00;7:20:00
+18;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Villaverde, Cecibel;Cvillaverde;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+19;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Polo, Tatiana;tpolo;199;Centro De Contacto;6:00:00;11:00:00;7:20:00
+20;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Plicet, Vanessa;vplicett;199;Vacaciones;6:00:00;11:00:00;7:20:00
+21;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Hernández, Esther;Eshernandez;199;Centro De Contacto;6:00:00;11:00:00;7:40:00
+22;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Molino, David;dmolino;199;Centro De Contacto;6:00:00;11:00:00;7:40:00
+23;Eric Gonzalez;Lorena Guevara;Nilsa Valdes;Villa, Norma;novilla;199;Centro De Contacto;6:00:00;11:00:00;7:40:00
+24;Eric Gonzalez;Daira Reina;Marjorie Lopez;Cedeño, Daniska;dancedeno;WEB;Centro De Contacto;6:00:00;11:45:00;7:40:00
+25;Eric Gonzalez;Daira Reina;Marjorie Lopez;González, Yamilka;yamilgonzalez;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+26;Eric Gonzalez;Daira Reina;Marjorie Lopez;Martínez, Luis;lmartinez;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+27;Eric Gonzalez;Daira Reina;Marjorie Lopez;Jaramillo, Melissa;meljaramillo;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+28;Eric Gonzalez;Daira Reina;Marjorie Lopez;Etienne, Yvette;yetienne;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+29;Eric Gonzalez;Daira Reina;Marjorie Lopez;De la Cruz, Veronica;vedelacruz;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+30;Eric Gonzalez;Daira Reina;Marjorie Lopez;Durango, Katherina;kdurango;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+31;Eric Gonzalez;Daira Reina;Marjorie Lopez;Isaza, Lizbeth;lizisaza;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+32;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Sandoval, Enrique;ensandoval;199;Centro De Contacto;6:00:00;11:45:00;7:40:00
+33;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Santamaria, Rosilene;rossantamaria;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+34;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Moreno, Genesis;genemoreno;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+35;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Chanis, Gloria;glchanis;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+36;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Castro, Yasury;yacastro;WEB;Centro De Contacto;6:00:00;11:45:00;8:00:00
+37;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Gonzalez, Norelvys;noregonzalez;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+38;Eric Gonzalez;Lorena Cortes;Neribel Ortega;Batista, Danitza;danitbatista;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+39;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Herrera, Maryory;maryherrera;WEB;Vacaciones;6:00:00;11:45:00;8:00:00
+40;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Rodriguez, Yulayquis;Yulrodriguez;199;Vacaciones;6:00:00;11:45:00;8:00:00
+41;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Juárez, Lilia;lijuarez;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+42;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Sanchez, Gisselle;gisssanchez;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+43;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Rodriguez, Gonzalo;gorodriguez;199;Centro De Contacto;6:00:00;11:45:00;8:00:00
+44;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Gomez, Ingrid;inggomez;199;Centro De Contacto;6:00:00;11:45:00;8:20:00
+45;Karl Hubner;Glenis Guerra;Josselyn Pinzon;Correa, Julieta;julcorrea;199;Incapacidad Extendida;6:00:00;11:45:00;8:20:00
+46;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Quijada, Luis;luiquijada;199;Centro De Contacto;6:00:00;11:00:00;8:20:00
+47;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Rodríguez, Sara;sarrodriguez;199;Centro De Contacto;6:00:00;11:00:00;8:20:00
+48;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Nuñez, Ivonne;ivnunez;199;Centro De Contacto;6:00:00;11:00:00;8:20:00
+49;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Renteria, Amalia;arenteria;199;Centro De Contacto;6:00:00;11:00:00;8:20:00
+50;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Noval, Marlene;mnoval;199;Vacaciones;6:00:00;11:45:00;8:20:00
+51;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Sanchez, Ariadna;ariasanchez;WEB;Centro De Contacto;6:00:00;11:45:00;8:20:00
+52;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Gonzalez, Gira;girgonzalez;199;Centro De Contacto;6:00:00;11:45:00;8:20:00
+53;Karl Hubner;Yaremi Rahman;Marichel Villarreal;Martínez, Melva;Melmartinez;199;Centro De Contacto;6:00:00;11:45:00;8:20:00
+54;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Cedeño, Carolyn;cacedeno;WEB;Centro De Contacto;9:00:00;13:00:00;10:30:00
+55;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Rodriguez, Celideth;celirodriguez;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+56;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Brugiatti, Julio;jbrugiatti;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+57;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Ballis, Jenifer;jballis;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+58;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Reyes, Melisa;mereyes;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+59;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Olivares, Sindy;siolivares;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+60;Karl Hubner;Daniel Fuentes;Ana Bethancourt;González, Jinneth;Jingonzalez;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+61;Karl Hubner;Daniel Fuentes;Ana Bethancourt;Vallejos, Yamileth;Yavallejos;199;Centro De Contacto;9:00:00;13:00:00;10:30:00
+62;Karl Hubner;Valerie Quiros;Jose Mina;Pineda, Yamileth;ypineda;WEB;Centro De Contacto;9:00:00;13:05:00;10:45:00
+63;Karl Hubner;Valerie Quiros;Jose Mina;Castillero, Rayna;raycastillero;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+64;Karl Hubner;Valerie Quiros;Jose Mina;Moran, Victor;vimoran;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+65;Karl Hubner;Valerie Quiros;Jose Mina;Ramirez, Batherline;Bramirez;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+66;Karl Hubner;Valerie Quiros;Jose Mina;Trejos, Zelhis;Ztrejos;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+67;Karl Hubner;Valerie Quiros;Jose Mina;Coronado, Giovanni;Gcoronado;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+68;Karl Hubner;Valerie Quiros;Jose Mina;Muñoz, Yariela;yarmunoz;199;Centro De Contacto;9:00:00;13:05:00;10:45:00
+69;Karl Hubner;Valerie Quiros;Jose Mina;Graell, Aidil;aigraell;199;Centro De Contacto;9:00:00;13:05:00;10:45:00

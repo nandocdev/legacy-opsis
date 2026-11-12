@@ -1,0 +1,461 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\OperationsModule\Livewire;
+
+use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\OrganizationModule\Models\Position;
+use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
+use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
+use App\Shared\Contracts\Telemetry\TelemetryServiceInterface;
+use App\Shared\Contracts\WfmModule\ExpectedAgentStateInterface;
+use App\Shared\Support\Metrics\MetricFormulas;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
+use Illuminate\Support\Carbon;
+use Livewire\Attributes\On;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class RealtimeMonitoring extends Component
+{
+    use WithPagination;
+
+    public array $stats = [];
+
+    public ?int $teamId = null;
+
+    public ?int $positionFilter = null;
+
+    public ?string $queueFilter = null;
+
+    public ?string $statusFilter = null;
+
+    public ?string $reasonFilter = null;
+
+    public ?string $expectedStateFilter = null;
+
+    public bool $onlyActive = true;
+
+    public string $search = '';
+
+    public string $sortField = 'first_name';
+
+    public string $sortDirection = 'asc';
+
+    public ?int $currentWeekId = null;
+
+    public ?object $selectedAgent = null;
+
+    public $agentEvents = [];
+
+    public array $operationalSettings = [];
+
+    public array $queueAhtGoals = [];
+
+    public function mount(
+        DashboardScheduleQueriesInterface $scheduleQueries,
+        TelemetryRealtimeRepositoryInterface $realtimeRepo,
+    ) {
+        $this->authorize('monitorRealtime');
+
+        $user = auth()->user();
+        $employee = $user->employee;
+        $isPowerUser = $user->can('viewAny', CallRecord::class);
+
+        if ($this->teamId && ! $isPowerUser) {
+            $managedTeamIds = $employee?->getManagedTeamIds() ?? [];
+            if (! in_array($this->teamId, $managedTeamIds)) {
+                $this->teamId = null;
+            }
+        }
+
+        $currentWeek = $scheduleQueries->getCurrentWeek(now()->toDateString());
+
+        $this->currentWeekId = $currentWeek?->id;
+        $this->operationalSettings = $scheduleQueries->getOperationalSettings();
+        $this->queueAhtGoals = $realtimeRepo->getQueueAhtGoals()->toArray();
+    }
+
+    public function clearFilters()
+    {
+        $this->reset(['teamId', 'positionFilter', 'queueFilter', 'statusFilter', 'reasonFilter', 'expectedStateFilter', 'search', 'onlyActive']);
+    }
+
+    public function updatedTeamId()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedOnlyActive()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPositionFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedQueueFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedStatusFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedReasonFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function updatedExpectedStateFilter()
+    {
+        $this->resetPage();
+    }
+
+    public function showDetails(
+        int $empId,
+        TelemetryRealtimeRepositoryInterface $realtimeRepo,
+    ) {
+        $telemetryService = app(TelemetryServiceInterface::class);
+        $expectedStateAction = app(ExpectedAgentStateInterface::class);
+
+        $employee = Employee::with(['team', 'position'])->find($empId);
+
+        if ($employee) {
+            $real = $telemetryService->getBatchCurrentStates([$empId])[$empId] ?? null;
+            $expected = $expectedStateAction->execute($empId);
+
+            $this->selectedAgent = (object) [
+                'id' => $employee->id,
+                'employee_id' => $employee->id,
+                'first_name' => $employee->first_name,
+                'last_name' => $employee->last_name,
+                'team_name' => $employee->team?->name,
+                'position_name' => $employee->position?->name,
+                'current_state' => $real?->current_state ?? 'OFFLINE',
+                'last_changed_at' => $real?->last_changed_at,
+                'reason_code' => $real?->reason_code,
+                'current_queue' => ($real->metadata['call_info']['queue_name'] ?? ($real->metadata['queue_name'] ?? ($real->metadata['csq_name'] ?? null))),
+                'expected_state' => $expected,
+            ];
+
+            $this->agentEvents = $realtimeRepo->getAgentHistory($empId, now()->toDateString());
+
+            $this->dispatch('modal-show', name: 'agent-details-modal');
+        }
+    }
+
+    public function sortBy(string $field)
+    {
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+    }
+
+    #[On('refresh-realtime')]
+    public function loadData()
+    {
+        $telemetryService = app(TelemetryServiceInterface::class);
+        $expectedStateAction = app(ExpectedAgentStateInterface::class);
+
+        $employee = auth()->user()->employee;
+        $isPowerUser = auth()->user()->can('viewAny', CallRecord::class);
+        $managedTeamIds = $employee?->getManagedTeamIds() ?? [];
+
+        $query = Employee::query()
+            ->with(['team', 'position']);
+
+        if ($this->positionFilter) {
+            $query->where('position_id', $this->positionFilter);
+        } else {
+            $query->whereIn('position_id', [1, 2, 5, 11, 13]);
+        }
+
+        if ($this->onlyActive) {
+            $query->where('is_active', true);
+        }
+
+        if (! $isPowerUser) {
+            $query->whereIn('team_id', $managedTeamIds);
+        }
+
+        if ($this->teamId) {
+            $query->where('team_id', $this->teamId);
+        }
+
+        if ($this->search) {
+            $query->where(function ($q) {
+                $q->where('first_name', 'ilike', '%'.$this->search.'%')
+                    ->orWhere('last_name', 'ilike', '%'.$this->search.'%');
+            });
+        }
+
+        $employees = $query->get();
+        $employeeIds = $employees->pluck('id')->toArray();
+
+        $realtimeStates = $telemetryService->getBatchCurrentStates($employeeIds);
+
+        $expectedStates = $expectedStateAction->executeBatch($employeeIds);
+
+        $agents = $employees->map(function ($employee) use ($realtimeStates, $expectedStates) {
+            $real = $realtimeStates[$employee->id] ?? null;
+            $expected = $expectedStates[$employee->id] ?? [
+                'type' => 'OFF',
+                'label' => 'Fuera de Jornada',
+                'color' => '#6b7280',
+            ];
+
+            $currentState = strtoupper($real?->current_state ?? 'OFFLINE');
+            $isAdherent = $this->calculateAdherence($currentState, $expected['type'] ?? null);
+            $isLogoutOrOffline = in_array($currentState, ['OFFLINE', 'LOGOUT', 'LOGGED_OUT', 'UNKNOWN']);
+
+            $lastChangeToday = $real?->last_changed_at
+                ? Carbon::parse($real->last_changed_at)->isToday()
+                : false;
+
+            $isExpectedActive = in_array($expected['type'], ['SHIFT', 'INTRADAY']);
+
+            $isAbsent = ($isExpectedActive && $isLogoutOrOffline && ! $lastChangeToday);
+            $isDisconnected = ($isExpectedActive && $isLogoutOrOffline && $lastChangeToday);
+
+            $lastChangeTs = $real?->last_changed_at ? Carbon::parse($real->last_changed_at)->timestamp : 0;
+            $currentDuration = $lastChangeTs > 0 ? (int) max(0, now()->timestamp - $lastChangeTs) : 0;
+
+            $alerts = $this->generateAlerts($real, $expected, $isAdherent, $isAbsent, $isDisconnected);
+
+            return (object) [
+                'id' => $employee->id,
+                'emp_id' => $employee->id,
+                'first_name' => $employee->first_name,
+                'last_name' => $employee->last_name,
+                'team_name' => $employee->team?->name,
+                'position_name' => $employee->position?->name,
+                'current_state' => $currentState,
+                'last_changed_at' => $real?->last_changed_at,
+                'reason_code' => $real?->reason_code,
+                'current_queue' => ($real->metadata['call_info']['queue_name'] ?? ($real->metadata['queue_name'] ?? ($real->metadata['csq_name'] ?? null))),
+                'expected_state' => $expected,
+                'expected_type' => $expected['type'] ?? 'OFF',
+                'is_adherent' => $isAdherent,
+                'is_absent' => $isAbsent,
+                'is_disconnected' => $isDisconnected,
+                'current_duration' => $currentDuration,
+                'display_name' => $currentState,
+                'color_hex' => null,
+                'alerts' => $alerts,
+            ];
+        });
+
+        $collection = $agents->filter(function ($agent) {
+            if ($this->statusFilter && $agent->current_state !== $this->statusFilter) {
+                return false;
+            }
+            if ($this->reasonFilter && $agent->reason_code !== $this->reasonFilter) {
+                return false;
+            }
+
+            if ($this->expectedStateFilter) {
+                if ($this->expectedStateFilter === 'ABSENT') {
+                    return $agent->is_absent;
+                }
+                if ($agent->expected_type !== $this->expectedStateFilter) {
+                    return false;
+                }
+            }
+
+            return true;
+        });
+
+        if ($this->sortField === 'agent') {
+            $collection = $collection->sortBy(fn ($a) => $a->first_name.' '.$a->last_name, SORT_NATURAL, $this->sortDirection === 'desc');
+        } elseif ($this->sortField === 'duration') {
+            $collection = $collection->sortBy('current_duration', SORT_NUMERIC, $this->sortDirection === 'desc');
+        } elseif ($this->sortField === 'state') {
+            $collection = $collection->sortBy('current_state', SORT_NATURAL, $this->sortDirection === 'desc');
+        } else {
+            $collection = $collection->sortBy($this->sortField, SORT_NATURAL, $this->sortDirection === 'desc');
+        }
+
+        $this->calculateStatsFromCollection($collection);
+
+        $perPage = 15;
+        $currentPage = Paginator::resolveCurrentPage();
+        $items = $collection->forPage($currentPage, $perPage)->values();
+
+        return new LengthAwarePaginator(
+            $items,
+            $collection->count(),
+            $perPage,
+            $currentPage,
+            ['path' => Paginator::resolveCurrentPath()]
+        );
+    }
+
+    private function calculateAdherence(?string $real, ?string $expectedType): bool
+    {
+        return MetricFormulas::checkAdherence($real, $expectedType);
+    }
+
+    private function generateAlerts($real, $expected, bool $isAdherent, bool $isAbsent = false, bool $isDisconnected = false): array
+    {
+        $alerts = [];
+        $currentState = strtoupper($real?->current_state ?? 'OFFLINE');
+        $isLogoutOrOffline = in_array($currentState, ['OFFLINE', 'LOGOUT', 'LOGGED_OUT', 'UNKNOWN']);
+        $expectedType = $expected['type'] ?? 'OFF';
+
+        if ($expectedType === 'EXCEPTION') {
+            return [];
+        }
+
+        $thresholds = [
+            'personal_time' => (int) ($this->operationalSettings['personal_time_threshold'] ?? 900),
+            'stuck_reserved' => (int) ($this->operationalSettings['stuck_reserved_threshold'] ?? 15),
+            'long_talking' => (int) ($this->operationalSettings['long_talking_threshold'] ?? 1200),
+            'overtime' => (int) ($this->operationalSettings['overtime_threshold'] ?? 1800),
+            'adherence_grace' => (int) ($this->operationalSettings['adherence_alert_threshold'] ?? 0),
+        ];
+
+        $lastChangeTs = $real?->last_changed_at ? Carbon::parse($real->last_changed_at)->timestamp : 0;
+        $durationSeconds = $lastChangeTs > 0 ? (int) max(0, now()->timestamp - $lastChangeTs) : 0;
+
+        if (! $isAdherent && ! $isLogoutOrOffline && $durationSeconds >= $thresholds['adherence_grace']) {
+            $label = 'Fuera de Adherencia';
+            if ($expectedType === 'OFF') {
+                $label = 'Tiempo Extra No Prog.';
+            } elseif ($expectedType === 'SHIFT' && $currentState === 'NOT_READY') {
+                $label = 'Auxiliar No Prog.';
+            } elseif ($expectedType === 'INTRADAY' && $currentState === 'READY') {
+                $label = 'Trabajando en Pausa';
+            }
+
+            $alerts[] = [
+                'type' => 'ADHERENCE',
+                'label' => $label,
+                'level' => 'critical',
+            ];
+        }
+
+        if ($isAbsent) {
+            $alerts[] = [
+                'type' => 'ABSENT',
+                'label' => 'Ausente en Turno',
+                'level' => 'critical',
+            ];
+        }
+
+        if ($isDisconnected) {
+            $alerts[] = [
+                'type' => 'DISCONNECTED',
+                'label' => 'Agente Desconectado',
+                'level' => 'critical',
+            ];
+        }
+
+        if ($currentState === 'RESERVED' && $durationSeconds > $thresholds['stuck_reserved']) {
+            $alerts[] = [
+                'type' => 'STUCK_RESERVED',
+                'label' => 'Reserved Pegado',
+                'level' => 'critical',
+            ];
+        }
+
+        $currentQueue = $real->metadata['queue_name'] ?? ($real->metadata['csq_name'] ?? null);
+        $queueGoal = $currentQueue ? ($this->queueAhtGoals[$currentQueue] ?? null) : null;
+
+        $talkingThreshold = $queueGoal && $queueGoal > 0 ? $queueGoal : $thresholds['long_talking'];
+
+        if ($currentState === 'TALKING' && $durationSeconds > $talkingThreshold) {
+            $alerts[] = [
+                'type' => 'LONG_TALKING',
+                'label' => 'Llamada Prolongada',
+                'level' => 'warning',
+            ];
+        }
+
+        if ($currentState === 'NOT_READY' && $expectedType === 'SHIFT' && $durationSeconds > $thresholds['personal_time']) {
+            $alerts[] = [
+                'type' => 'PERSONAL_TIME',
+                'label' => 'Not Ready Prolongado',
+                'level' => 'warning',
+            ];
+        }
+
+        if ($expectedType === 'OFF' && in_array($currentState, ['READY', 'TALKING', 'WORK']) && $durationSeconds > $thresholds['overtime']) {
+            $alerts[] = [
+                'type' => 'OVERTIME',
+                'label' => 'Exceso de Extra',
+                'level' => 'warning',
+            ];
+        }
+
+        return $alerts;
+    }
+
+    private function calculateStatsFromCollection($collection)
+    {
+        $connectedAgents = $collection->filter(function ($agent) {
+            return ! in_array(strtoupper($agent->current_state), ['OFFLINE', 'LOGOUT', 'LOGGED_OUT', 'UNKNOWN']);
+        });
+
+        $this->stats = [
+            'total' => $collection->count(),
+            'adherent' => $collection->where('is_adherent', true)->count(),
+            'non_adherent' => $collection->where('is_adherent', false)->count(),
+            'ready' => $collection->where('current_state', 'READY')->count(),
+            'talking' => $collection->where('current_state', 'TALKING')->count(),
+            'not_ready' => $collection->where('current_state', 'NOT_READY')->count(),
+            'absent_count' => $collection->where('is_absent', true)->count(),
+            'disconnected_count' => $collection->where('is_disconnected', true)->count(),
+            'adherence_percent' => $connectedAgents->count() > 0
+                ? (int) round(($connectedAgents->where('is_adherent', true)->count() / $connectedAgents->count()) * 100)
+                : 0,
+            'worker_active' => $this->stats['worker_active'] ?? false,
+            'worker_last_update' => $this->stats['worker_last_update'] ?? 'Nunca',
+        ];
+    }
+
+    public function render(
+        TelemetryRealtimeRepositoryInterface $realtimeRepo,
+    ) {
+        $lastUpdate = $realtimeRepo->getLatestUpdate();
+        $lastUpdateCarbon = $lastUpdate ? Carbon::parse($lastUpdate) : null;
+        $this->stats['worker_active'] = $lastUpdateCarbon ? $lastUpdateCarbon->diffInMinutes() < 2 : false;
+        $this->stats['worker_last_update'] = $lastUpdateCarbon ? $lastUpdateCarbon->diffForHumans() : 'Nunca';
+
+        $employee = auth()->user()->employee;
+        $isPowerUser = auth()->user()->can('viewAny', CallRecord::class);
+
+        return view('operations::livewire.realtime-monitoring', [
+            'agents' => $this->loadData(),
+            'teams' => $isPowerUser
+                ? Team::all()
+                : Team::whereIn('id', $employee?->getManagedTeamIds() ?? [])->get(),
+            'positions' => Position::all(),
+            'queues' => $realtimeRepo->getAllQueues(),
+            'reasons' => $realtimeRepo->getDistinctReasonCodes(),
+            'expectedStateOptions' => [
+                'SHIFT' => 'En Turno',
+                'INTRADAY' => 'Actividad Programada',
+                'EXCEPTION' => 'Excepción/Permiso',
+                'ABSENT' => 'Ausentes',
+                'OFF' => 'Fuera de Jornada',
+            ],
+        ]);
+    }
+}

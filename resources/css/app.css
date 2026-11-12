@@ -1,0 +1,367 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+@import '../../vendor/livewire/flux/dist/flux.css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../vendor/livewire/flux-pro/stubs/**/*.blade.php';
+@source '../../vendor/livewire/flux/stubs/**/*.blade.php';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+    /* typography — compact, monospace for data, sans for UI */
+    --font-family-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-family-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+
+    /* ── WFM Color Palette ────────────────────────────── */
+    /* Primary: Institutional Navy */
+    --color-wfm-navy-50: #e8edf3;
+    --color-wfm-navy-100: #c5d1e2;
+    --color-wfm-navy-200: #9eb2cf;
+    --color-wfm-navy-300: #7793bb;
+    --color-wfm-navy-400: #5a7bac;
+    --color-wfm-navy-500: #3d639d;
+    --color-wfm-navy-600: #315c8a;
+    --color-wfm-navy-700: #1e3a5f;
+    --color-wfm-navy-800: #162e4a;
+    --color-wfm-navy-900: #0f1f33;
+    --color-wfm-navy-950: #08101a;
+
+    /* Accent: crisp blue for interactive elements */
+    --color-wfm-blue-50: #eff6ff;
+    --color-wfm-blue-100: #dbeafe;
+    --color-wfm-blue-200: #bfdbfe;
+    --color-wfm-blue-300: #93c5fd;
+    --color-wfm-blue-400: #60a5fa;
+    --color-wfm-blue-500: #3b82f6;
+    --color-wfm-blue-600: #2563eb;
+    --color-wfm-blue-700: #1d4ed8;
+
+    /* Semantic */
+    --color-wfm-success: #16a34a;
+    --color-wfm-warning: #f59e0b;
+    --color-wfm-danger: #dc2626;
+    --color-wfm-info: #3b82f6;
+
+    /* Surface */
+    --color-wfm-surface: #f4f6f8;
+    --color-wfm-surface-card: #ffffff;
+    --color-wfm-surface-hover: #eef1f4;
+    --color-wfm-surface-border: #d1d5db;
+    --color-wfm-surface-muted: #9ca3af;
+
+    /* ── Flux mapping ─────────────────────────────────── */
+    --color-accent: var(--color-wfm-navy-700);
+    --color-accent-content: var(--color-wfm-navy-900);
+    --color-accent-foreground: var(--color-white);
+
+    --color-success: var(--color-wfm-success);
+    --color-warning: var(--color-wfm-warning);
+    --color-danger: var(--color-wfm-danger);
+    --color-info: var(--color-wfm-info);
+
+    --color-app: var(--color-wfm-surface);
+    --color-card: var(--color-wfm-surface-card);
+
+    /* neutral palette (slate as zinc for Flux compatibility) */
+    --color-zinc-50: var(--color-slate-50);
+    --color-zinc-100: var(--color-slate-100);
+    --color-zinc-200: var(--color-slate-200);
+    --color-zinc-300: var(--color-slate-300);
+    --color-zinc-400: var(--color-slate-400);
+    --color-zinc-500: var(--color-slate-500);
+    --color-zinc-600: var(--color-slate-600);
+    --color-zinc-700: var(--color-slate-700);
+    --color-zinc-800: var(--color-slate-800);
+    --color-zinc-900: var(--color-slate-900);
+    --color-zinc-950: var(--color-slate-950);
+
+    /* ── Radius constraint: max 6px ────────────────────── */
+    --radius-sm: 3px;
+    --radius-md: 4px;
+    --radius-lg: 6px;
+    --radius-xl: 6px;
+    --radius-2xl: 6px;
+    --radius-3xl: 6px;
+
+    /* ── Motion ────────────────────────────────────────── */
+    --transition-duration-default: 150ms;
+}
+
+@layer theme {
+    .dark {
+        --color-accent: var(--color-wfm-blue-400);
+        --color-accent-content: var(--color-wfm-blue-200);
+        --color-accent-foreground: var(--color-wfm-navy-900);
+
+        --color-app: #0f1117;
+        --color-card: #1a1d2e;
+
+        --color-wfm-surface: #0f1117;
+        --color-wfm-surface-card: #1a1d2e;
+        --color-wfm-surface-hover: #252840;
+        --color-wfm-surface-border: #2d3148;
+        --color-wfm-surface-muted: #6b7294;
+    }
+}
+
+/* ── Agent status dots ───────────────────────────────── */
+@utility status-dot {
+    @apply inline-block w-2 h-2 rounded-full flex-shrink-0;
+}
+@utility status-dot-available {
+    @apply status-dot bg-wfm-success;
+}
+@utility status-dot-busy {
+    @apply status-dot bg-wfm-danger;
+}
+@utility status-dot-break {
+    @apply status-dot bg-wfm-warning;
+}
+@utility status-dot-training {
+    @apply status-dot bg-wfm-info;
+}
+@utility status-dot-offline {
+    @apply status-dot bg-wfm-surface-muted;
+}
+
+/* ── Density utilities ───────────────────────────────── */
+@utility density-sm {
+    @apply p-1.5 text-xs;
+}
+@utility density-md {
+    @apply p-2 text-sm;
+}
+@utility density-lg {
+    @apply p-3 text-sm;
+}
+
+/* ── Card defaults ───────────────────────────────────── */
+@utility card-wfm {
+    @apply rounded-md border border-wfm-surface-border bg-wfm-surface-card shadow-sm;
+}
+@utility card-wfm-hover {
+    @apply card-wfm transition-shadow hover:shadow-md;
+}
+
+/* ── KPI value ───────────────────────────────────────── */
+@utility kpi-value {
+    @apply text-2xl font-bold tracking-tight text-wfm-navy-800 dark:text-white;
+}
+@utility kpi-label {
+    @apply text-xs font-medium text-wfm-surface-muted uppercase tracking-wider;
+}
+@utility kpi-trend-up {
+    @apply text-xs font-semibold text-wfm-success;
+}
+@utility kpi-trend-down {
+    @apply text-xs font-semibold text-wfm-danger;
+}
+@utility kpi-target {
+    @apply text-xs text-wfm-surface-muted;
+}
+
+/* ── Compact Sidebar overrides (Flux) ─────────────────── */
+@layer components {
+    [data-flx-sidebar] {
+        --sidebar-width: 14rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-nav] {
+        gap: 0.125rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-item] {
+        padding-block: 0.375rem;
+        padding-inline: 0.625rem;
+        font-size: 0.75rem;
+        border-radius: 0.25rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-group] {
+        margin-bottom: 0.125rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-group] > [data-flx-sidebar-group-heading] {
+        font-size: 0.625rem;
+        padding-block: 0.25rem;
+        padding-inline: 0.625rem;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--color-wfm-surface-muted);
+    }
+    [data-flx-sidebar] [data-flx-sidebar-item] [data-flx-icon] {
+        width: 1rem;
+        height: 1rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-header] {
+        padding: 0.5rem 0.625rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-brand] {
+        gap: 0.5rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-profile] {
+        padding: 0.375rem 0.625rem;
+        font-size: 0.75rem;
+    }
+    [data-flx-sidebar] [data-flx-sidebar-profile] [data-flx-avatar] {
+        width: 1.5rem;
+        height: 1.5rem;
+    }
+}
+
+/* ── Live pulse ──────────────────────────────────────── */
+@utility live-pulse {
+    @apply relative flex h-2 w-2;
+}
+@utility live-pulse-dot {
+    @apply absolute inline-flex h-full w-full rounded-full bg-wfm-success opacity-75 motion-safe:animate-ping;
+}
+@utility live-pulse-ring {
+    @apply relative inline-flex h-2 w-2 rounded-full bg-wfm-success;
+}
+
+/* ── Compact sidebar ─────────────────────────────────── */
+@utility wfm-sidebar-item {
+    @apply flex items-center gap-2.5 px-2.5 py-2 sm:py-1.5 rounded text-xs font-medium transition-colors select-none active:scale-[0.99];
+}
+@utility wfm-sidebar-item-active {
+    @apply bg-wfm-navy-100 text-wfm-navy-800 dark:bg-wfm-navy-800 dark:text-wfm-blue-200 font-semibold;
+}
+@utility wfm-sidebar-item-inactive {
+    @apply text-wfm-surface-muted hover:bg-wfm-surface-hover hover:text-wfm-navy-700 dark:hover:text-white;
+}
+@utility wfm-sidebar-group {
+    @apply text-[10px] font-semibold uppercase tracking-widest text-wfm-surface-muted px-2.5 pb-1 pt-3;
+}
+
+/* ── Mobile Scroll & Touch Optimization ─────────────── */
+@utility touch-scroll {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+}
+@utility touch-target {
+    @apply min-h-[40px] min-w-[40px] flex items-center justify-center;
+}
+@utility scrollbar-none {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+    display: none;
+}
+
+/* ── Driver.js Custom Popover Theming ───────────────── */
+.driver-popover {
+    background-color: var(--color-wfm-surface-card, #ffffff);
+    color: var(--color-wfm-navy-800, #162e4a);
+    border: 1px solid var(--color-wfm-surface-border, #d1d5db);
+    border-radius: var(--radius-lg, 6px);
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    font-family: var(--font-family-sans);
+    padding: 1rem;
+    max-width: 320px;
+}
+
+.dark .driver-popover {
+    background-color: #18181b;
+    color: #f4f4f5;
+    border-color: #3f3f46;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+}
+
+.driver-popover-title {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--color-wfm-navy-800, #162e4a);
+    margin-bottom: 0.375rem;
+}
+
+.dark .driver-popover-title {
+    color: #ffffff;
+}
+
+.driver-popover-description {
+    font-size: 0.75rem;
+    line-height: 1.35;
+    color: #4b5563;
+    margin-bottom: 0.75rem;
+}
+
+.dark .driver-popover-description {
+    color: #a1a1aa;
+}
+
+.driver-popover-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.driver-popover-progress-text {
+    font-size: 0.6875rem;
+    font-weight: 500;
+    color: var(--color-wfm-surface-muted, #9ca3af);
+}
+
+.driver-popover-btn {
+    font-size: 0.75rem;
+    font-weight: 500;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--radius-md, 4px);
+    transition: all var(--transition-duration-default);
+    cursor: pointer;
+}
+
+.driver-popover-next-btn {
+    background-color: var(--color-wfm-navy-700, #1e3a5f);
+    color: #ffffff;
+    border: 1px solid transparent;
+}
+
+.driver-popover-next-btn:hover {
+    background-color: var(--color-wfm-navy-800, #162e4a);
+}
+
+.dark .driver-popover-next-btn {
+    background-color: #2563eb;
+    color: #ffffff;
+}
+
+.dark .driver-popover-next-btn:hover {
+    background-color: #1d4ed8;
+}
+
+.driver-popover-prev-btn {
+    background-color: transparent;
+    color: #4b5563;
+    border: 1px solid var(--color-wfm-surface-border, #d1d5db);
+}
+
+.driver-popover-prev-btn:hover {
+    background-color: var(--color-wfm-surface-hover, #eef1f4);
+}
+
+.dark .driver-popover-prev-btn {
+    color: #a1a1aa;
+    border-color: #3f3f46;
+}
+
+.dark .driver-popover-prev-btn:hover {
+    background-color: #27272a;
+    color: #f4f4f5;
+}
+
+.driver-popover-close-btn {
+    color: var(--color-wfm-surface-muted, #9ca3af);
+    top: 0.5rem;
+    right: 0.5rem;
+}
+
+.driver-popover-close-btn:hover {
+    color: var(--color-wfm-navy-800, #162e4a);
+}
+
+.dark .driver-popover-close-btn:hover {
+    color: #ffffff;
+}
+

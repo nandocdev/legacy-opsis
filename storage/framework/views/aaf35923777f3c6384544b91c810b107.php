@@ -1,0 +1,2 @@
+<div data-user-tour-progress data-user-tour-progress-value="<?php echo json_encode($progress, 15, 512) ?>"></div>
+<?php /**PATH /var/www/opsis/app/Modules/CoreModule/Providers/../Resources/Views/livewire/shared/user-tour-progress.blade.php ENDPATH**/ ?>

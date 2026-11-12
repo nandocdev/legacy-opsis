@@ -1,0 +1,80 @@
+﻿N°;Jefe de Servicio;Coordinador;Supervisor;Nombre;Usuario;Centro;Jornada;Horario;Almuerzo;Descanso
+1;Karl Hubner;Daniel Fuentes;NA;Rodriguez, Celideth;celirodriguez;199;199;06:00:00;11:00:00;07:20:00
+2;Karl Hubner;Daniel Fuentes;NA;Brugiatti, Julio;jbrugiatti;199;199;06:00:00;11:00:00;07:20:00
+3;Karl Hubner;Daniel Fuentes;NA;Ballis, Jenifer;jballis;199;199;06:00:00;11:00:00;07:20:00
+4;Karl Hubner;Daniel Fuentes;NA;Reyes, Melisa;mereyes;199;199;06:00:00;11:00:00;07:20:00
+5;Karl Hubner;Daniel Fuentes;NA;Olivares, Sindy;siolivares;199;199;06:00:00;11:00:00;07:20:00
+6;Karl Hubner;Daniel Fuentes;NA;González, Jinneth;Jingonzalez;199;199;06:00:00;11:00:00;07:20:00
+7;Karl Hubner;Daniel Fuentes;NA;Vallejos, Yamileth;Yavallejos;199;199;06:00:00;11:00:00;07:20:00
+8;Antonia Tejada;Daira Reina;NA;González, Yamilka;yamilgonzalez;199;199;06:00:00;11:00:00;07:00:00
+9;Antonia Tejada;Daira Reina;NA;Martínez, Luis;lmartinez;199;199;06:00:00;11:00:00;07:00:00
+10;Antonia Tejada;Daira Reina;NA;Jaramillo, Melissa;meljaramillo;199;199;06:00:00;11:00:00;07:00:00
+11;Antonia Tejada;Daira Reina;NA;Etienne, Yvette;yetienne;199;199;06:00:00;11:00:00;07:00:00
+12;Antonia Tejada;Daira Reina;NA;De la Cruz, Veronica;vedelacruz;199;199;06:00:00;11:00:00;07:00:00
+13;Antonia Tejada;Daira Reina;NA;Durango, Katherina;kdurango;199;199;06:00:00;11:00:00;07:00:00
+14;Antonia Tejada;Daira Reina;NA;Isaza, Lizbeth;lizisaza;199;199;06:00:00;11:00:00;07:00:00
+15;Antonia Tejada;Daira Reina;NA;Lasso, Genesis;gelasso;199;199;06:00:00;11:00:00;07:00:00
+16;Antonia Tejada;Dixiana Guerrero;NA;Dominguez, Karol;kdominguez;199;199;09:00:00;13:00:00;10:30:00
+17;Antonia Tejada;Dixiana Guerrero;NA;Montero, Ruth;rmontero;199;199;09:00:00;13:05:00;11:15:00
+18;Antonia Tejada;Dixiana Guerrero;NA;Collado, Carlos;cacollado;199;199;09:00:00;13:00:00;10:30:00
+19;Antonia Tejada;Dixiana Guerrero;NA;Morales, Ruben;Rubmorales;199;199;09:00:00;13:05:00;11:15:00
+20;Antonia Tejada;Dixiana Guerrero;NA;Pile, Joany;Jpile;199;199;09:00:00;13:00:00;10:30:00
+21;Antonia Tejada;Dixiana Guerrero;NA;Lorenzo, Marilyn;mlorenzo;199;199;09:00:00;13:05:00;11:15:00
+22;Antonia Tejada;Dixiana Guerrero;NA;Gomez, Irishabeb;irisgomez;199;199;09:00:00;13:00:00;10:30:00
+23;Antonia Tejada;Lorena Guevara;NA;Villaverde, Cecibel;Cvillaverde;199;199;09:00:00;13:00:00;10:30:00
+24;Antonia Tejada;Lorena Guevara;NA;Polo, Tatiana;tpolo;199;199;09:00:00;13:05:00;11:15:00
+25;Antonia Tejada;Lorena Guevara;NA;Plicet, Vanessa;vplicett;199;199;09:00:00;13:05:00;11:15:00
+26;Antonia Tejada;Lorena Guevara;NA;Hernández, Esther;Eshernandez;199;199;09:00:00;13:00:00;10:30:00
+27;Antonia Tejada;Lorena Guevara;NA;Molino, David;dmolino;199;199;09:00:00;13:00:00;10:30:00
+28;Antonia Tejada;Lorena Guevara;NA;Villa, Norma;novilla;199;199;09:00:00;13:05:00;11:15:00
+29;Karl Hubner;Valerie Quiros;NA;Castillero, Rayna;raycastillero;199;199;06:00:00;11:45:00;08:00:00
+30;Karl Hubner;Valerie Quiros;NA;Moran, Victor;vimoran;199;199;06:00:00;11:45:00;08:00:00
+31;Karl Hubner;Valerie Quiros;NA;Ramirez, Batherline;Bramirez;199;199;06:00:00;11:45:00;08:00:00
+32;Karl Hubner;Valerie Quiros;NA;Trejos, Zelhis;Ztrejos;199;199;06:00:00;11:45:00;08:00:00
+33;Karl Hubner;Valerie Quiros;NA;Coronado, Giovanni;Gcoronado;199;199;06:00:00;11:45:00;08:00:00
+34;Karl Hubner;Valerie Quiros;NA;Graell, Aidil;aigraell;199;199;06:00:00;11:45:00;08:00:00
+35;Karl Hubner;Josselyn Pinzon;NA;Rodriguez, Yulayquis;Yulrodriguez;199;199;06:00:00;11:00:00;07:40:00
+36;Karl Hubner;Josselyn Pinzon;NA;Juárez, Lilia;lijuarez;199;199;06:00:00;11:00:00;07:40:00
+37;Karl Hubner;Josselyn Pinzon;NA;Sanchez, Gisselle;gisssanchez;199;199;06:00:00;11:00:00;07:20:00
+38;Karl Hubner;Josselyn Pinzon;NA;Rodriguez, Gonzalo;gorodriguez;199;199;06:00:00;11:00:00;07:40:00
+39;Karl Hubner;Josselyn Pinzon;NA;Gomez, Ingrid;inggomez;199;199;06:00:00;11:00:00;07:40:00
+40;Antonia Tejada;Neribel Ortega;NA;Sandoval, Enrique;ensandoval;199;199;06:00:00;11:45:00;07:40:00
+41;Antonia Tejada;Neribel Ortega;NA;Santamaria, Rosilene;rossantamaria;199;199;06:00:00;11:45:00;08:00:00
+42;Antonia Tejada;Neribel Ortega;NA;Moreno, Genesis;genemoreno;199;199;06:00:00;11:45:00;07:40:00
+43;Antonia Tejada;Neribel Ortega;NA;Chanis, Gloria;glchanis;199;199;06:00:00;11:45:00;07:40:00
+44;Antonia Tejada;Neribel Ortega;NA;Gonzalez, Norelvys;noregonzalez;199;199;06:00:00;11:45:00;08:00:00
+45;Antonia Tejada;Neribel Ortega;NA;Batista, Danitza;danitbatista;199;199;06:00:00;11:45:00;07:40:00
+46;Karl Hubner;Yaremi Rahman;NA;Quijada, Luis;luiquijada;199;199;06:00:00;11:45:00;08:40:00
+47;Karl Hubner;Yaremi Rahman;NA;Rodríguez, Sara;sarrodriguez;199;199;06:00:00;11:45:00;08:40:00
+48;Karl Hubner;Yaremi Rahman;NA;Nuñez, Ivonne;ivnunez;199;199;06:00:00;11:45:00;08:40:00
+49;Karl Hubner;Yaremi Rahman;NA;Renteria, Amalia;arenteria;199;199;06:00:00;11:45:00;08:20:00
+50;Karl Hubner;Yaremi Rahman;NA;Noval, Marlene;mnoval;199;199;06:00:00;11:45:00;08:40:00
+51;Karl Hubner;Yaremi Rahman;NA;Gonzalez, Gira;girgonzalez;199;199;06:00:00;11:45:00;08:40:00
+52;Karl Hubner;Yaremi Rahman;NA;Martínez, Melva;Melmartinez;199;199;06:00:00;11:45:00;08:40:00
+53;Karl Hubner;Victor Tejada;NA;Man, Gabriela;gman;199;199;06:00:00;11:45:00;08:20:00
+54;Karl Hubner;Victor Tejada;NA;Flores, Garla;gaflores;199;199;06:00:00;11:45:00;08:20:00
+55;Karl Hubner;Victor Tejada;NA;Moreno, Lilibeth;lilmoreno;199;199;06:00:00;11:45:00;08:20:00
+56;Karl Hubner;Victor Tejada;NA;Navarro, Cornelio;conavarro;199;199;06:00:00;11:45:00;08:20:00
+57;Karl Hubner;Victor Tejada;NA;Londoño, Nitzi;Nlondono;199;199;06:00:00;11:45:00;08:20:00
+58;Karl Hubner;Victor Tejada;NA;Aviles, Xoshil;xaviles;199;199;06:00:00;11:45:00;08:20:00
+59;Karl Hubner;Victor Tejada;NA;Phillips, Ernesto;erphillips;199;199;06:00:00;11:45:00;08:20:00
+60;Antonia Tejada;Marichel Villarreal;NA;Cedeño, Daniska;dancedeno;Web;199;06:00:00;12:00:00;07:20:00
+61;Antonia Tejada;Marichel Villarreal;NA;Velez, Anyuri;avelez;Web;199;06:00:00;11:00:00;07:00:00
+62;Antonia Tejada;Marichel Villarreal;NA;Bennett, Khiara;kbennett;Web;199;09:00:00;12:00:00;10:20:00
+63;Antonia Tejada;Marichel Villarreal;NA;Pineda, Yamileth;ypineda;Web;199;06:00:00;11:45:00;07:40:00
+64;Antonia Tejada;Marichel Villarreal;NA;Herrera, Maryory;maryherrera;Web;199;09:00:00;13:05:00;10:20:00
+65;Antonia Tejada;Marichel Villarreal;NA;Correa, Julieta;julcorrea;Web;199;09:00:00;13:05:00;10:45:00
+66;Antonia Tejada;Marichel Villarreal;NA;Castro, Yasury;yacastro;Web;199;09:00:00;13:05:00;10:45:00
+67;Antonia Tejada;Marichel Villarreal;NA;Sanchez, Ariadna;ariasanchez;Web;199;06:00:00;11:00:00;07:00:00
+68;Antonia Tejada;Marichel Villarreal;NA;Cerrud, Lorena;locerrud;Web;199;06:00:00;11:00:00;07:40:00
+69;Antonia Tejada;Marichel Villarreal;NA;Cedeño, Carolyn;cacedeno;Web;199;06:00:00;11:00:00;07:20:00
+70;Antonia Tejada;Antonio Archibold;NA;Maclao, Aranza;amaclao;Canal Llamadas Salientes;199;06:00:00;11:00:00;07:00:00
+71;Antonia Tejada;Antonio Archibold;NA;Batista, Aldo;aldbatista;Canal Llamadas Salientes;199;07:30:00;12:00:00;09:20:00
+72;Antonia Tejada;Antonio Archibold;NA;Lay, Froylin;flay;Canal Llamadas Salientes;199;07:30:00;12:00:00;09:40:00
+73;Antonia Tejada;Antonio Archibold;NA;Senhouse, John;jsenhouse;Canal Llamadas Salientes;199;06:00:00;11:00:00;07:00:00
+74;Antonia Tejada;Antonio Archibold;NA;Rodriguez, Aidith;airodriguez;Canal Llamadas Salientes;199;07:30:00;12:00:00;09:20:00
+75;Antonia Tejada;Antonio Archibold;NA;Quintero, Roman;romquintero;Canal Llamadas Salientes;199;07:30:00;12:00:00;10:00:00
+76;Antonia Tejada;Antonio Archibold;NA;Villarreal, Lizbeth;lizvillarreal;Canal Llamadas Salientes;199;07:30:00;12:00:00;10:00:00
+77;Antonia Tejada;Antonio Archibold;NA;Velarde, Alberto;avelarde;Canal Llamadas Salientes;199;07:30:00;12:00:00;09:40:00
+78;Antonia Tejada;Antonio Archibold;NA;Coloma, Luis;lcoloma;Canal Llamadas Salientes;199;07:30:00;12:00:00;10:00:00
+79;Antonia Tejada;Antonio Archibold;NA;Villar Michelle;mivillar;Canal Llamadas Salientes;199;07:30:00;12:00:00;10:00:00
