@@ -53,12 +53,12 @@ Doble fuente sin escritor único:
 - [x] Chunk de 100 por transacción en `assign/unassign` (evita una transacción gigante; `Bus::batch` queda como mejora futura si se requiere async).
 - Criterio de salida: tests bulk extendidos (conteo + 105 ids en chunks). Sin test Livewire dedicado existente; verificación manual bulk pendiente. Tests DB en CI con pgsql.
 
-### Fase 3 — UI `/employees/{id}/edit` como solo-lectura + transferencia delegada
+### Fase 3 — UI `/employees/{id}/edit` como solo-lectura + transferencia delegada ✅ 2026-11-12
 
-- [ ] En `EditEmployee.php` / `personnel::livewire.edit-employee`: mostrar equipo actual (desde `currentTeamMember.team ?? team`) como solo-lectura + enlace "Gestionar equipo" hacia `employees.teams.manage`.
-- [ ] No añadir `team_id` editable al `EmployeeForm`/`UpdateEmployeeRequest`. Si producto exige selector inline, que dispare `TransferEmployeeToTeamAction` en `update()` en lugar de incluirlo en `UpdateEmployeeDTO`.
-- [ ] Regla: `parent_id` manual en `/edit` no debe contradecir al supervisor del equipo; si el empleado tiene `currentTeamMember`, advertir o bloquear edición directa de `parent_id`.
-- Criterio de salida: editar perfil no altera `team_members`; cambiar equipo solo deja rastro histórico.
+- [x] En `EditEmployee.php` / `personnel::livewire.edit-employee`: tarjeta «Equipo» de solo lectura (`currentTeamMembership.team ?? team`, con fecha de ingreso) + enlace «Gestionar equipo» hacia `employees.teams.manage` (visible con `manageTeamAssignments`).
+- [x] Sin `team_id` editable en `EmployeeForm`/`UpdateEmployeeRequest`: el equipo solo cambia vía `TransferEmployeeToTeamAction`.
+- [x] `parent_id` manual bloqueado con error cuando hay membresía activa (la guarda corre antes de `validate()`); sin membresía se permite como antes.
+- Criterio de salida: test `tests/.../Livewire/EditEmployeeTeamTest.php` (lectura, bloqueo, permiso sin membresía). Deuda detectada (fuera de alcance): `EmployeeForm::rules()` exige `unique` sin `ignore` en edición. Tests DB en CI con pgsql.
 
 ### Fase 4 — Backfill y guarda de invariante
 

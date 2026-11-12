@@ -121,6 +121,40 @@
         </div>
     </flux:card>
 
+    <flux:card class="space-y-4">
+        <div>
+            <flux:heading size="md">Equipo</flux:heading>
+        </div>
+
+        @if($this->currentTeam)
+            <div class="flex items-center justify-between gap-4">
+                <div>
+                    <p class="text-sm font-medium">{{ $this->currentTeam->name }}</p>
+                    <p class="text-xs text-slate-500">
+                        Miembro desde {{ $this->currentTeamMembership?->joined_at?->format('Y-m-d') ?? '—' }}
+                    </p>
+                </div>
+
+                @can('manageTeamAssignments', \App\Modules\PersonnelModule\Models\Employee::class)
+                    <flux:button href="{{ route('employees.teams.manage') }}" variant="ghost" size="sm" wire:navigate>
+                        Gestionar equipo
+                    </flux:button>
+                @endcan
+            </div>
+            <p class="text-xs text-slate-500">El equipo solo puede cambiarse desde «Gestionar equipo» para conservar el historial.</p>
+        @else
+            <div class="flex items-center justify-between gap-4">
+                <p class="text-sm text-slate-500">Sin equipo asignado.</p>
+
+                @can('manageTeamAssignments', \App\Modules\PersonnelModule\Models\Employee::class)
+                    <flux:button href="{{ route('employees.teams.manage') }}" variant="ghost" size="sm" wire:navigate>
+                        Gestionar equipo
+                    </flux:button>
+                @endcan
+            </div>
+        @endif
+    </flux:card>
+
     <div class="flex justify-end space-x-4">
         <flux:button href="{{ route('employees.show', $employee) }}" variant="ghost" wire:navigate>
             Cancelar
