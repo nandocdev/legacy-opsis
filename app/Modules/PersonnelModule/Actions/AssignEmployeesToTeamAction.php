@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\PersonnelModule\Actions;
 
 use App\Modules\PersonnelModule\DTOs\AssignEmployeesToTeamDTO;
-use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\DTOs\TransferEmployeeToTeamDTO;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\PersonnelModule\Models\TeamMember;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +13,9 @@ use Illuminate\Support\Facades\DB;
 /**
  * Asigna empleados a un equipo.
  * Maneja bulk assignments y desassignments.
+ *
+ * Delega cada caso en TransferEmployeeToTeamAction (escritor canónico de la
+ * pertenencia), que sincroniza team_members + employees.team_id/parent_id.
  */
 class AssignEmployeesToTeamAction
 {
@@ -21,61 +24,44 @@ class AssignEmployeesToTeamAction
      */
     public function assign(AssignEmployeesToTeamDTO $dto): void
     {
+        Team::findOrFail($dto->teamId);
+
         DB::transaction(function () use ($dto) {
-            $team = Team::find($dto->teamId);
-            $supervisorId = $team?->supervisor_id;
+            $transfer = app(TransferEmployeeToTeamAction::class);
 
             foreach ($dto->employeeIds as $employeeId) {
-                // Marcar cualquier asignación previa como inactiva
-                TeamMember::where('employee_id', $employeeId)
-                    ->where('is_active', true)
-                    ->update(['is_active' => false, 'left_at' => now()]);
-
-                // Crear nueva asignación
-                TeamMember::create([
-                    'team_id' => $dto->teamId,
+                $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
                     'employee_id' => $employeeId,
-                    'joined_at' => now(),
-                    'is_active' => true,
-                ]);
-
-                // Sincronizar supervisor (parent_id): supervisor_id es users.id,
-                // parent_id es employees.id -> se resuelve el empleado del usuario.
-                $supervisorEmployeeId = $supervisorId
-                    ? (int) (Employee::where('user_id', $supervisorId)->value('id') ?? 0)
-                    : 0;
-
-                if ($supervisorEmployeeId && $employeeId !== $supervisorEmployeeId) {
-                    Employee::where('id', $employeeId)
-                        ->update(['parent_id' => $supervisorEmployeeId]);
-                }
+                    'team_id' => $dto->teamId,
+                ]));
             }
         });
     }
 
     /**
      * Desasigna empleados de un equipo.
+     *
+     * Solo actúa sobre empleados cuya membresía activa está en el equipo
+     * indicado; el resto se omite para no pisar transferencias posteriores.
      */
     public function unassign(AssignEmployeesToTeamDTO $dto): void
     {
         DB::transaction(function () use ($dto) {
-            $team = Team::find($dto->teamId);
-            $supervisorId = $team?->supervisor_id;
+            $transfer = app(TransferEmployeeToTeamAction::class);
 
-            TeamMember::where('team_id', $dto->teamId)
-                ->whereIn('employee_id', $dto->employeeIds)
-                ->where('is_active', true)
-                ->update(['is_active' => false, 'left_at' => now()]);
+            foreach ($dto->employeeIds as $employeeId) {
+                $active = TeamMember::where('employee_id', $employeeId)
+                    ->where('is_active', true)
+                    ->first();
 
-            // Limpiar parent_id solo si coincide con el supervisor del equipo (users.id -> employees.id).
-            $supervisorEmployeeId = $supervisorId
-                ? (int) (Employee::where('user_id', $supervisorId)->value('id') ?? 0)
-                : 0;
+                if ($active === null || (int) $active->team_id !== (int) $dto->teamId) {
+                    continue;
+                }
 
-            if ($supervisorEmployeeId) {
-                Employee::whereIn('id', $dto->employeeIds)
-                    ->where('parent_id', $supervisorEmployeeId)
-                    ->update(['parent_id' => null]);
+                $transfer->execute(TransferEmployeeToTeamDTO::fromArray([
+                    'employee_id' => $employeeId,
+                    'team_id' => null,
+                ]));
             }
         });
     }

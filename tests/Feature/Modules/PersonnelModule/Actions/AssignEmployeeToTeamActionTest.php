@@ -68,7 +68,7 @@ it('deactivates any previous active memberships for the employee', function () {
         ->and($oldMembership->left_at->format('Y-m-d'))->toBe(now()->format('Y-m-d'));
 });
 
-it('deactivates previous active membership in the SAME team before re-assigning with new date', function () {
+it('is idempotent when re-assigning to the SAME team', function () {
     $employee = Employee::factory()->create();
     $team = Team::factory()->create();
 
@@ -94,8 +94,6 @@ it('deactivates previous active membership in the SAME team before re-assigning 
         ->orderBy('joined_at')
         ->get();
 
-    expect($memberships)->toHaveCount(2)
-        ->and($memberships->first()->is_active)->toBeFalse()
-        ->and($memberships->last()->is_active)->toBeTrue()
-        ->and($memberships->last()->joined_at->format('Y-m-d'))->toBe(now()->format('Y-m-d'));
+    expect($memberships)->toHaveCount(1)
+        ->and($memberships->first()->is_active)->toBeTrue();
 });

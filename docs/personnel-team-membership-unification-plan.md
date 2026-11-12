@@ -40,12 +40,12 @@ Doble fuente sin escritor único:
 - [x] No conectar UI todavía. Solo unit test del action (`tests/Feature/Modules/PersonnelModule/Actions/TransferEmployeeToTeamActionTest.php`: transfer, cambio entre equipos, idempotencia, unassign null, puente supervisor, reglas).
 - Criterio de salida: action cubierto con test (transfer, unassign con `teamId=null`, idempotencia mismo equipo). Tests DB pendientes de CI con pgsql (en local falla `migrate:fresh` en SQLite por `CREATE OR REPLACE VIEW` de `AnalyticsModule/.../2026_07_28_000015...`, preexistente).
 
-### Fase 1 — Fix del escritor bulk (corrige stale `team_id`)
+### Fase 1 — Fix del escritor bulk (corrige stale `team_id`) ✅ 2026-11-12
 
-- [ ] Refactorizar `Actions/AssignEmployeesToTeamAction.php::assign/unassign` para delegar por id a `TransferEmployeeToTeamAction` (mantener firma bulk para no romper `ManageTeamAssignments.php:150,173`).
-- [ ] Verificar que `unassign` limpia `employees.team_id/parent_id` solo cuando corresponde (misma guarda que `RemoveEmployeeFromTeamAction.php:41-45`).
-- [ ] Deprecar divergencia con el singular `AssignEmployeeToTeamAction` / `RemoveEmployeeFromTeamAction`: hacer que también deleguen, o documentar cuál queda canónico.
-- Criterio de salida: test bulk (asignar 3 → `team_id` + `currentTeamMember` coinciden; desasignar → ambos null).
+- [x] Refactorizar `Actions/AssignEmployeesToTeamAction.php::assign/unassign` para delegar por id a `TransferEmployeeToTeamAction` (mantener firma bulk para no romper `ManageTeamAssignments.php:150,173`). `assign` hace `findOrFail` del equipo; `unassign` omite empleados cuya membresía activa no está en el equipo indicado.
+- [x] Verificar que `unassign` limpia `employees.team_id/parent_id` solo cuando corresponde: el bulk omite no-miembros; el singular `RemoveEmployeeFromTeamAction` conserva `firstOrFail` (lanza `ModelNotFoundException` si no hay membresía activa en ese equipo).
+- [x] Deprecar divergencia con el singular `AssignEmployeeToTeamAction` / `RemoveEmployeeFromTeamAction`: ambos delegan en `TransferEmployeeToTeamAction` (canónico). Cambio de semántica: re-asignar al mismo equipo ahora es idempotente (antes cerraba y recreaba); test `AssignEmployeeToTeamActionTest` actualizado.
+- Criterio de salida: test bulk (`tests/.../Actions/AssignEmployeesToTeamActionTest.php`: asignar 3 → `team_id` + `currentTeamMember` coinciden; desasignar → ambos null; skip de otro equipo). Tests DB pendientes de CI con pgsql (bloqueo local preexistente).
 
 ### Fase 2 — UI `/employees/teams/manage` sobre el servicio único
 
