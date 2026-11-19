@@ -1,5 +1,5 @@
-<div data-tour-auto="operations.control-tower">
-    {{-- ROW 1: Header --}}
+<div data-tour-auto="operations.control-tower" class="space-y-4 sm:space-y-5">
+    {{-- 1 · Encabezado operativo --}}
     <div data-tour="control-tower-header">
         <livewire:operations.control-tower.header-widget :selected-date="$selectedDate" :scope="$scope"
             :refresh-interval="$refreshInterval" :today-label="$todayLabel" :current-time="$currentTime"
@@ -7,68 +7,83 @@
             :team-id="$teamId" :key="'header'" />
     </div>
 
-    {{-- ROW 2: Hero 6-pack --}}
+    {{-- 2 · Indicadores principales --}}
     <div data-tour="control-tower-kpis">
         <livewire:operations.control-tower.hero-stats-widget :employee-ids="$employeeIds" :selected-date="$selectedDate"
             :key="'hero'" wire:key="hero-widget" />
     </div>
 
-    {{-- ROW 7: Equipos (1/2) | Colas (1/2) --}}
-    <div data-tour="control-tower-queues" class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
-        <livewire:operations.control-tower.team-performance-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'teams'" wire:key="teams-widget" />
-        <livewire:operations.control-tower.queue-table-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'queues'" wire:key="queues-widget" />
-    </div>
-
-    {{-- ROW 3: Estado Operacional (2/3) | Alertas (1/3) --}}
-    <div data-tour="control-tower-ops-status" class="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-6">
-        <div class="xl:col-span-2">
+    {{-- 3 · Estado operativo destacado (2/3) + Alertas (1/3) --}}
+    <div data-tour="control-tower-ops-status" class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+        <div class="xl:col-span-2 min-w-0">
             <livewire:operations.control-tower.operational-status-widget :employee-ids="$employeeIds"
                 :key="'ops-status'" wire:key="ops-status-widget" />
         </div>
-        <div class="xl:col-span-1">
+        <div class="xl:col-span-1 min-w-0">
             <livewire:operations.control-tower.alert-feed-widget :employee-ids="$employeeIds" :key="'alerts'"
                 wire:key="alerts-widget" />
         </div>
     </div>
 
-    {{-- ROW 4: Occupancy por Hora | SLA/ASA --}}
-    <div data-tour="control-tower-charts" class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
-        <livewire:operations.control-tower.occupancy-chart-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'occupancy'" wire:key="occupancy-widget" />
-        <livewire:operations.control-tower.sla-asa-chart-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'sla-asa'" wire:key="sla-asa-widget" />
+    {{-- 4 · Cobertura y adherencia --}}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="min-w-0">
+            <livewire:operations.control-tower.coverage-matrix-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'coverage'" wire:key="coverage-widget" />
+        </div>
+        <div class="min-w-0">
+            <livewire:operations.control-tower.adherence-heatmap-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'heatmap'" wire:key="heatmap-widget" />
+        </div>
     </div>
 
-    {{-- ROW 5: Adherencia Heatmap | Cobertura --}}
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-6 mt-6">
-        <livewire:operations.control-tower.adherence-heatmap-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'heatmap'" wire:key="heatmap-widget" />
-        <livewire:operations.control-tower.coverage-matrix-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'coverage'" wire:key="coverage-widget" />
+    {{-- 5 · Rendimiento de la operación --}}
+    <div data-tour="control-tower-charts" class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="min-w-0">
+            <livewire:operations.control-tower.occupancy-chart-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'occupancy'" wire:key="occupancy-widget" />
+        </div>
+        <div class="min-w-0">
+            <livewire:operations.control-tower.sla-asa-chart-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'sla-asa'" wire:key="sla-asa-widget" />
+        </div>
     </div>
 
-    {{-- ROW 6: Forecast vs Real (2/3) | Timeline del día (1/3) --}}
-    <div data-tour="control-tower-forecast" class="grid grid-cols-1 xl:grid-cols-3 gap-6 mt-6">
-        <div class="xl:col-span-2">
+    <div data-tour="control-tower-queues" class="min-w-0">
+        <livewire:operations.control-tower.queue-table-widget :employee-ids="$employeeIds"
+            :selected-date="$selectedDate" :key="'queues'" wire:key="queues-widget" />
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="min-w-0">
+            <livewire:operations.control-tower.team-performance-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'teams'" wire:key="teams-widget" />
+        </div>
+        <div data-tour="control-tower-forecast" class="min-w-0">
             <livewire:operations.control-tower.forecast-comparison-widget :selected-date="$selectedDate"
                 :key="'forecast'" wire:key="forecast-widget" />
         </div>
-        <div class="xl:col-span-1">
+    </div>
+
+    {{-- 6 · Centro de alertas y actividad --}}
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="min-w-0">
             <livewire:operations.control-tower.timeline-widget :selected-date="$selectedDate" :key="'timeline'"
                 wire:key="timeline-widget" />
         </div>
+        <div class="min-w-0">
+            <livewire:operations.control-tower.activity-feed-widget :selected-date="$selectedDate" :key="'activity'"
+                wire:key="activity-widget" />
+        </div>
     </div>
 
-
-
-    {{-- ROW 8: Pendientes (1/3) | Actividad Reciente (1/3) | Notificaciones (1/3) --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
-        <livewire:operations.control-tower.pending-approvals-widget :key="'pending'" wire:key="pending-widget" />
-        <livewire:operations.control-tower.activity-feed-widget :selected-date="$selectedDate" :key="'activity'"
-            wire:key="activity-widget" />
-        <livewire:operations.control-tower.notification-center-widget :employee-ids="$employeeIds"
-            :selected-date="$selectedDate" :key="'notifications'" wire:key="notifications-widget" />
+    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <div class="min-w-0">
+            <livewire:operations.control-tower.notification-center-widget :employee-ids="$employeeIds"
+                :selected-date="$selectedDate" :key="'notifications'" wire:key="notifications-widget" />
+        </div>
+        <div class="min-w-0">
+            <livewire:operations.control-tower.pending-approvals-widget :key="'pending'" wire:key="pending-widget" />
+        </div>
     </div>
 </div>
