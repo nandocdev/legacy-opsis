@@ -24,6 +24,8 @@ class TeamWeeklyPlanning extends Component
 
     public Team $team;
 
+    public bool $embedded = false;
+
     // Estado del modal de edición individual
     public bool $showEditModal = false;
 
@@ -100,6 +102,11 @@ class TeamWeeklyPlanning extends Component
         }
 
         return null;
+    }
+
+    public function openEmployee(int $employeeId): void
+    {
+        $this->dispatch('workspace-open-employee', teamId: $this->team->id, employeeId: $employeeId);
     }
 
     public function editAssignment(int $assignmentId): void

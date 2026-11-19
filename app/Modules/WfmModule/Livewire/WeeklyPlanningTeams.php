@@ -16,6 +16,8 @@ class WeeklyPlanningTeams extends Component
 {
     public WeeklySchedule $week;
 
+    public bool $embedded = false;
+
     public array $teamSchedules = [];
 
     public array $teamStart = [];
@@ -30,6 +32,11 @@ class WeeklyPlanningTeams extends Component
     {
         $this->week = $week;
         $this->loadTeamSchedules();
+    }
+
+    public function openTeam(int $teamId): void
+    {
+        $this->dispatch('workspace-open-team', teamId: $teamId);
     }
 
     public function loadTeamSchedules(): void

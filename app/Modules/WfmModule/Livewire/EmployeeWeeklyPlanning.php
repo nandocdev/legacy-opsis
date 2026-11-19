@@ -24,6 +24,8 @@ class EmployeeWeeklyPlanning extends Component
 
     public Employee $employee;
 
+    public bool $embedded = false;
+
     // Datos de la semana [day_of_week] => [fields]
     public array $assignments = [];
 

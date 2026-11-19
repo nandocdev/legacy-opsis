@@ -31,6 +31,8 @@ class ImportWeeklySchedule extends Component
 
     public array $availableSchedules = [];
 
+    public bool $embedded = false;
+
     /**
      * Inicializar el componente y verificar permisos.
      */

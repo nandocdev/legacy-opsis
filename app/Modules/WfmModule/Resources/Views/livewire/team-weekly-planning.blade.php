@@ -1,7 +1,9 @@
 <div class="p-6 lg:p-8 mx-auto flex-1 flex flex-col">
     <div data-tour="planning-header" class="flex items-center gap-4">
+        @if(!$embedded)
         <flux:button href="{{ route('schedules.planning.teams', ['week' => $week->id]) }}" icon="arrow-left"
             variant="ghost" wire:navigate />
+        @endif
         <div class="flex-1">
             <flux:heading size="xl">{{ __('Planificación de Equipo') }}: {{ $team->name }}</flux:heading>
             <flux:subheading class="mt-1">
@@ -111,8 +113,13 @@
                         </flux:table.cell>
 
                         <flux:table.cell align="end" class="py-1">
-                            <flux:button href="{{ route('schedules.planning.employee', ['week' => $week->id, 'employee' => $employee->id]) }}"
-                                variant="ghost" size="sm" icon="pencil-square" wire:navigate />
+                            @if($embedded)
+                                <flux:button wire:click="openEmployee({{ $employee->id }})"
+                                    variant="ghost" size="sm" icon="pencil-square" />
+                            @else
+                                <flux:button href="{{ route('schedules.planning.employee', ['week' => $week->id, 'employee' => $employee->id]) }}"
+                                    variant="ghost" size="sm" icon="pencil-square" wire:navigate />
+                            @endif
                         </flux:table.cell>
                     </flux:table.row>
                 @endforeach
