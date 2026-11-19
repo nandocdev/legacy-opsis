@@ -14,9 +14,8 @@
             "type": "local",
             "enabled": true,
             "command": [
-                "wsl.exe",
-                "/home/ferncastillo/.config/herd-lite/bin/php",
-                "/home/ferncastillo/Proyectos/php/horarios-wfm/artisan",
+                "php",
+                "artisan",
                 "boost:mcp"
             ]
         }
