@@ -1,12 +1,19 @@
 #!/bin/bash
 
 APP_DIR="/var/www/opsis"
+
+if [ ! -d "$APP_DIR" ]; then
+    APP_DIR=$(pwd)
+fi
+
 PID_FILE="/var/run/cisco-sync.pid"
 LOG_FILE="/var/log/cisco-sync.log"
 
 # Lista de comandos a ejecutar en segundo plano
 COMMANDS=(
     "php artisan cisco:sync --loop --interval=5"
+    "php artisan cuic:sync-realtime --loop --interval=15"
+    "php artisan cuic:sync --loop --interval=300 --minutes=60"
     
 )
 
