@@ -6,13 +6,18 @@
     'actionLabel' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center py-12 px-4']) }}>
-    <div class="p-3 rounded-full bg-wfm-surface mb-3 text-wfm-surface-muted">
-        <flux:icon :name="$icon" class="w-6 h-6" />
+{{--
+    Empty state — DESIGN.md § Empty, Loading & Error States.
+    Explain what's missing + next action. Operational language.
+--}}
+
+<div {{ $attributes->merge(['class' => 'flex flex-col items-center justify-center px-4 py-12']) }}>
+    <div class="mb-3 rounded bg-wfm-soft p-3 text-slate-400" style="border-radius:6px">
+        <flux:icon :name="$icon" class="h-6 w-6" />
     </div>
-    <p class="text-sm font-medium text-wfm-navy-800 dark:text-white">{{ $message }}</p>
+    <p class="type-headline-md text-slate-900">{{ $message }}</p>
     @if($description)
-        <p class="text-xs text-wfm-surface-muted mt-1 text-center max-w-xs">{{ $description }}</p>
+        <p class="type-body-dense mt-1 max-w-xs text-center text-slate-500">{{ $description }}</p>
     @endif
     @if($action && $actionLabel)
         <div class="mt-4">

@@ -26,7 +26,8 @@
     <div x-show="open"
         x-transition:enter="ease-out duration-200"
         x-transition:leave="ease-in duration-150"
-        class="fixed inset-0 bg-black/40"
+        class="fixed inset-0"
+        style="background-color: rgba(15, 23, 42, 0.6)"
         @click="open = false">
     </div>
 
