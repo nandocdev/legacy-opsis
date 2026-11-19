@@ -83,8 +83,8 @@ class LeaveRequestObserver
         $shortCode = match (strtolower($type)) {
             'vacation', 'vacaciones' => 'V.',
             'leave', 'licencia' => 'L.',
-            'compensatory', 'tiempo compensatorio' => 'T.C.',
-            'permiso', 'personal' => 'P',
+            'compensatory', 'compensatorio', 'tiempo compensatorio' => 'T.C.',
+            'cuatrimestral', 'permiso x artículo', 'permiso', 'personal' => 'P',
             'duelo' => 'D.',
             'enfermedad', 'sick' => 'C.M.',
             default => 'A.I.', // Ausencia injustificada como fallback

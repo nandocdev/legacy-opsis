@@ -93,17 +93,17 @@
             <tr>
                 <td style="width:20%;">
                     <strong>COMÚN</strong><br>
-                    <span class="checkbox">{{ $report->reason_type === \App\Enums\AbsenceReasonType::CommonIllness ? 'X' : '' }}</span>
+                    <span class="checkbox">{{ $report->reason_type === \App\Modules\WfmModule\Enums\AbsenceReasonType::CommonIllness ? 'X' : '' }}</span>
                 </td>
                 <td style="width:20%;">
                     <strong>RIESGOS</strong><br>
-                    <span class="checkbox">{{ $report->reason_type === \App\Enums\AbsenceReasonType::OccupationalRisk ? 'X' : '' }}</span>
+                    <span class="checkbox">{{ $report->reason_type === \App\Modules\WfmModule\Enums\AbsenceReasonType::OccupationalRisk ? 'X' : '' }}</span>
                 </td>
                 <td>
-                    <span class="checkbox">{{ $report->reason_type === \App\Enums\AbsenceReasonType::Bereavement ? 'X' : '' }}</span>
+                    <span class="checkbox">{{ $report->reason_type === \App\Modules\WfmModule\Enums\AbsenceReasonType::Bereavement ? 'X' : '' }}</span>
                 </td>
                 <td>
-                    <span class="checkbox">{{ $report->reason_type === \App\Enums\AbsenceReasonType::ChildBirth ? 'X' : '' }}</span>
+                    <span class="checkbox">{{ $report->reason_type === \App\Modules\WfmModule\Enums\AbsenceReasonType::ChildBirth ? 'X' : '' }}</span>
                 </td>
             </tr>
         </table>
