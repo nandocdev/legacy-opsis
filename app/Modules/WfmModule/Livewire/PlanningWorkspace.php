@@ -1,0 +1,345 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\WfmModule\Livewire;
+
+use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\WfmModule\Actions\PublishWeeklyScheduleAction;
+use App\Modules\WfmModule\Models\Schedule;
+use App\Modules\WfmModule\Models\WeeklySchedule;
+use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Modules\WfmModule\Services\ScheduleValidationService;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+
+class PlanningWorkspace extends Component
+{
+    public ?int $weekId = null;
+
+    public string $tab = 'resumen';
+
+    public ?int $teamId = null;
+
+    public ?int $employeeId = null;
+
+    public array $validation = [];
+
+    public bool $showPublishModal = false;
+
+    public function mount(?int $week = null): void
+    {
+        if ($week) {
+            $this->weekId = $week;
+        } else {
+            $today = Carbon::now()->toDateString();
+            $current = WeeklySchedule::where('week_start_date', '<=', $today)
+                ->where('week_end_date', '>=', $today)
+                ->first()
+                ?? WeeklySchedule::where('status', 'draft')->orderBy('week_start_date', 'desc')->first()
+                ?? WeeklySchedule::orderBy('week_start_date', 'desc')->first();
+
+            $this->weekId = $current?->id;
+        }
+
+        $this->validation = [];
+    }
+
+    public function selectWeek($weekId): void
+    {
+        $this->weekId = $weekId ? (int) $weekId : null;
+        $this->teamId = null;
+        $this->employeeId = null;
+        $this->validation = [];
+        $this->showPublishModal = false;
+    }
+
+    public function stepWeek(int $direction): void
+    {
+        $ids = WeeklySchedule::orderBy('week_start_date', 'asc')->pluck('id')->values();
+        $pos = $ids->search($this->weekId);
+
+        if ($pos === false) {
+            return;
+        }
+
+        $next = $ids->get($pos + $direction);
+
+        if ($next) {
+            $this->selectWeek((int) $next);
+        }
+    }
+
+    public function setTab(string $tab): void
+    {
+        if (in_array($tab, ['resumen', 'equipos', 'equipo', 'colaboradores', 'importar'], true)) {
+            $this->tab = $tab;
+        }
+    }
+
+    #[On('workspace-open-team')]
+    public function openTeam(int $teamId): void
+    {
+        $this->teamId = $teamId;
+        $this->employeeId = null;
+        $this->tab = 'equipo';
+    }
+
+    #[On('workspace-open-employee')]
+    public function openEmployee(int $teamId, int $employeeId): void
+    {
+        $this->teamId = $teamId;
+        $this->employeeId = $employeeId;
+        $this->tab = 'colaboradores';
+    }
+
+    private function scopedTeamIds()
+    {
+        $user = Auth::user();
+        $employee = $user->employee;
+
+        if ($user->hasRole(['admin', 'wfm', 'director'])) {
+            return Team::active()->pluck('id')->toArray();
+        }
+
+        return $employee ? $employee->getManagedTeamIds() : [];
+    }
+
+    private function scopedEmployees()
+    {
+        return Employee::query()->active()->whereIn('team_id', $this->scopedTeamIds());
+    }
+
+    public function kpis(): array
+    {
+        $week = WeeklySchedule::find($this->weekId);
+
+        if (! $week) {
+            return [];
+        }
+
+        $employeeIds = (clone $this->scopedEmployees())->pluck('id')->toArray();
+
+        $assignments = WeeklyScheduleAssignment::where('weekly_schedule_id', $week->id)
+            ->whereIn('employee_id', $employeeIds)
+            ->get();
+
+        $assignedIds = $assignments->pluck('employee_id')->unique();
+        $considered = count($employeeIds);
+        $assigned = $assignedIds->count();
+
+        $byTeam = Employee::whereIn('employees.id', $assignedIds)
+            ->join('teams', 'teams.id', '=', 'employees.team_id')
+            ->selectRaw('teams.name as team, COUNT(*) as total')
+            ->groupBy('teams.name')
+            ->orderByDesc('total')
+            ->take(8)
+            ->get()
+            ->toArray();
+
+        $scheduleIds = $assignments->pluck('schedule_id')->filter()->unique();
+        $scheduleNames = $scheduleIds->isNotEmpty()
+            ? Schedule::whereIn('id', $scheduleIds)->pluck('name', 'id')
+            : collect();
+        $byShift = $assignments->groupBy('schedule_id')->map(fn ($group, $sid) => [
+            'name' => $scheduleNames[$sid] ?? 'Sin turno',
+            'total' => $group->count(),
+        ])->sortByDesc('total')->take(8)->values()->toArray();
+
+        return [
+            'considered' => $considered,
+            'assigned' => $assigned,
+            'unassigned' => max(0, $considered - $assigned),
+            'shifts' => $assignments->count(),
+            'conflicts' => count($this->validation['errors'] ?? []) + count($this->validation['warnings'] ?? []),
+            'validated' => ! empty($this->validation),
+            'coverage' => $considered > 0 ? round(($assigned / $considered) * 100, 1) : 0,
+            'scheduled_ids' => $assignedIds->all(),
+            'by_team' => $byTeam,
+            'by_shift' => $byShift,
+        ];
+    }
+
+    private function validationHash(): ?string
+    {
+        if (! $this->weekId) {
+            return null;
+        }
+
+        $agg = WeeklyScheduleAssignment::where('weekly_schedule_id', $this->weekId)
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')
+            ->first();
+
+        return md5(($agg->total ?? 0).'|'.($agg->latest ?? ''));
+    }
+
+    public function runValidation(ScheduleValidationService $service): void
+    {
+        $week = WeeklySchedule::find($this->weekId);
+
+        if (! $week) {
+            return;
+        }
+
+        $errors = [];
+        $warnings = [];
+
+        for ($day = 1; $day <= 7; $day++) {
+            $date = $week->week_start_date->copy()->addDays($day - 1)->toDateString();
+
+            foreach ($service->detectScheduleConflicts($date) as $conflict) {
+                $entry = array_merge($conflict, ['date' => $date]);
+                if (($conflict['type'] ?? '') === 'shift_exception_collision') {
+                    $errors[] = $entry;
+                } else {
+                    $warnings[] = $entry;
+                }
+            }
+        }
+
+        $kpis = $this->kpis();
+
+        $assignedIds = collect($kpis['scheduled_ids'] ?? []);
+        $employeeIds = $this->scopedEmployees()->pluck('id')->toArray();
+        foreach (array_diff($employeeIds, $assignedIds->all()) as $missingId) {
+            $warnings[] = [
+                'type' => 'missing_assignment',
+                'employee_name' => 'ID '.$missingId,
+                'date' => $week->week_start_date->toDateString(),
+                'message' => 'Colaborador sin asignación en la semana.',
+            ];
+        }
+
+        $invalid = WeeklyScheduleAssignment::where('weekly_schedule_id', $week->id)->get()->filter(function ($a) use ($service) {
+            if (empty($a->start_time) || empty($a->end_time)) {
+                return true;
+            }
+
+            try {
+                return ! $service->validateTimes((string) $a->start_time, (string) $a->end_time);
+            } catch (\Throwable $th) {
+                return true;
+            }
+        });
+
+        foreach ($invalid as $assignment) {
+            $errors[] = [
+                'type' => 'invalid_times',
+                'employee_name' => 'ID '.$assignment->employee_id,
+                'date' => $week->week_start_date->copy()->addDays($assignment->day_of_week - 1)->toDateString(),
+                'message' => 'Horario inválido (inicio posterior al fin o incompleto).',
+            ];
+        }
+
+        $this->validation = [
+            'ran_at' => now()->format('d/m/Y H:i:s'),
+            'hash' => $this->validationHash(),
+            'errors' => $errors,
+            'warnings' => $warnings,
+        ];
+
+        if (empty($errors) && empty($warnings)) {
+            \Flux::toast('Validación completada: sin conflictos detectados.', variant: 'success');
+        } else {
+            \Flux::toast('Validación completada: '.count($errors).' errores, '.count($warnings).' advertencias.', variant: 'warning');
+        }
+    }
+
+    public function needsRevalidation(): bool
+    {
+        if (empty($this->validation)) {
+            return true;
+        }
+
+        return $this->validation['hash'] !== $this->validationHash();
+    }
+
+    public function openPublish(): void
+    {
+        $this->authorize('schedules.manage');
+        $this->showPublishModal = true;
+    }
+
+    public function publishWeek(PublishWeeklyScheduleAction $action): void
+    {
+        $this->authorize('schedules.manage');
+
+        if (! empty($this->validation['errors'])) {
+            \Flux::toast('Hay errores bloqueantes. Resuélvalos antes de publicar.', variant: 'danger');
+
+            return;
+        }
+
+        if ($this->needsRevalidation()) {
+            \Flux::toast('Ejecute la validación antes de publicar.', variant: 'warning');
+
+            return;
+        }
+
+        try {
+            $action->execute((int) $this->weekId);
+            $this->showPublishModal = false;
+            \Flux::toast('Semana publicada exitosamente.', variant: 'success');
+        } catch (\Throwable $e) {
+            \Flux::toast($e->getMessage(), variant: 'danger');
+        }
+    }
+
+    public function publishSummary(): array
+    {
+        $week = WeeklySchedule::find($this->weekId);
+
+        if (! $week) {
+            return [];
+        }
+
+        $employeeIds = $this->scopedEmployees()->pluck('id')->toArray();
+
+        $assignments = WeeklyScheduleAssignment::where('weekly_schedule_id', $week->id)
+            ->whereIn('employee_id', $employeeIds)
+            ->get();
+
+        $teamIds = Employee::whereIn('id', $assignments->pluck('employee_id')->unique())->pluck('team_id')->unique()->filter();
+
+        return [
+            'period' => $week->week_start_date->format('d M, Y').' – '.$week->week_end_date->format('d M, Y'),
+            'status' => $week->status,
+            'published_at' => $week->published_at?->format('d/m/Y H:i'),
+            'teams' => $teamIds->count(),
+            'employees' => $assignments->pluck('employee_id')->unique()->count(),
+            'assignments' => $assignments->count(),
+            'errors' => count($this->validation['errors'] ?? []),
+            'warnings' => count($this->validation['warnings'] ?? []),
+            'validated_at' => $this->validation['ran_at'] ?? null,
+            'stale' => $this->needsRevalidation(),
+        ];
+    }
+
+    public function render()
+    {
+        $week = $this->weekId ? WeeklySchedule::find($this->weekId) : null;
+
+        $weeks = WeeklySchedule::orderBy('week_start_date', 'desc')->take(12)->get();
+
+        $teams = Team::with('supervisor')->whereIn('id', $this->scopedTeamIds())->active()->orderBy('name')->get();
+
+        $employees = collect();
+        if ($this->teamId) {
+            $employees = Employee::active()->where('team_id', $this->teamId)->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
+        }
+
+        return view('wfm::livewire.planning-workspace', [
+            'week' => $week,
+            'weeks' => $weeks,
+            'teams' => $teams,
+            'employees' => $employees,
+            'selectedTeam' => $this->teamId ? Team::find($this->teamId) : null,
+            'selectedEmployee' => $this->employeeId ? Employee::find($this->employeeId) : null,
+            'kpis' => $this->kpis(),
+            'summary' => $this->publishSummary(),
+            'staleValidation' => $this->needsRevalidation(),
+        ])->layout('layouts.app', ['title' => 'Planificación Semanal']);
+    }
+}

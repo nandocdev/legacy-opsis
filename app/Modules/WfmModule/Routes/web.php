@@ -69,3 +69,5 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
 });
 use App\Modules\WfmModule\Livewire\RequestManager;
     Route::get('/request-manager', RequestManager::class)->name('request-manager');
+use App\Modules\WfmModule\Livewire\PlanningWorkspace;
+    Route::get('/planning/board/{week?}', PlanningWorkspace::class)->name('planning.board');
