@@ -1,483 +1,358 @@
-<div wire:poll.10s class="space-y-8">
-    {{-- Header con Estadísticas --}}
-    <div data-tour="realtime-header"
-        class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-md shadow-sm border border-slate-200 dark:border-slate-800">
-        <div class="space-y-1">
+<div @if(!$paused) wire:poll.10s @endif class="space-y-4 flex-1 flex flex-col">
+    {{-- Encabezado --}}
+    <div data-tour="realtime-header" class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 rounded-md border border-[#e5eeff] p-3 sm:p-4" style="background-color: #eff4ff;">
+        <div class="space-y-1 min-w-0">
             <div class="flex items-center gap-3">
-                <div class="p-2 bg-blue-50 dark:bg-blue-900/30 rounded-md">
-                    <flux:icon name="presentation-chart-line" class="size-6 text-blue-600 dark:text-blue-400" />
+                <div class="p-2 rounded-md bg-[#006398]/10">
+                    <flux:icon name="signal" class="size-6 text-[#006398]" />
                 </div>
-                <flux:heading size="xl" level="1" class="font-bold tracking-tight">Monitoreo en Tiempo Real
-                </flux:heading>
-                {{-- Reloj del Servidor --}}
-                <div x-data="{ 
-                serverTime: new Date('{{ now()->toIso8601String() }}'),
-                init() {
-                    setInterval(() => {
-                        this.serverTime = new Date(this.serverTime.getTime() + 1000);
-                    }, 1000);
-                }
-            }" class="flex items-center gap-4 pl-6 border-l border-slate-200 dark:border-slate-800">
-                    <div class="flex flex-col items-end">
-                        <div class="flex items-center gap-2 text-slate-900 dark:text-white">
-                            <span class="text-3xl font-bold font-mono tracking-tighter tabular-nums"
-                                x-text="serverTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })"></span>
-                        </div>
-                        <flux:text size="xs"
-                            class="uppercase font-semibold text-slate-400 tracking-widest whitespace-nowrap leading-none">
-                            Hora del Servidor</flux:text>
-                    </div>
-                    <div class="p-2.5 bg-slate-100 dark:bg-slate-800 rounded-md">
-                        <flux:icon name="clock" class="size-6 text-slate-500" variant="micro" />
-                    </div>
+                <div>
+                    <flux:heading size="xl" class="!text-slate-950">Tiempo Real</flux:heading>
+                    <p class="text-xs text-slate-500">Monitoreo de colaboradores, estados operativos y adherencia a la planificación.</p>
                 </div>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-1 text-[10px] font-black tracking-widest text-emerald-700">
+                    <span class="relative flex h-1.5 w-1.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span><span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span></span>
+                    EN VIVO
+                </span>
             </div>
-
-            <div class="flex items-center gap-2 pl-11">
+            <div class="flex items-center gap-2 pl-11 text-xs">
                 @if($stats['worker_active'])
-                    <div class="relative flex h-2 w-2">
-                        <span
-                            class="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
-                    </div>
-                    <flux:text size="xs" class="text-slate-500 dark:text-zinc-400 font-medium">Sincronización Activa • <span
-                            class="text-slate-800 dark:text-slate-200">{{ $stats['worker_last_update'] }}</span></flux:text>
+                    <span class="text-slate-500">Sincronización activa · <span class="text-slate-800 font-medium">{{ $stats['worker_last_update'] }}</span></span>
                 @else
-                    <div class="relative flex h-2 w-2">
-                        <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
-                    </div>
-                    <flux:text size="xs" class="text-red-500 dark:text-red-400 font-bold">Sincronización Retrasada • Último
-                        dato {{ $stats['worker_last_update'] }}</flux:text>
+                    <span class="text-rose-600 font-bold">Sincronización retrasada · Último dato {{ $stats['worker_last_update'] }}</span>
                 @endif
             </div>
         </div>
 
-        <div class="flex flex-col xl:flex-row items-center gap-4">
-            <x-wfm.tour-button :tour="'operations.realtime'" />
-            <div class="flex flex-wrap items-center gap-2">
-                {{-- Stat: Total --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-slate-50 border border-slate-200 dark:border-zinc-800 min-w-[80px]">
-                    <flux:text size="xs" class="uppercase font-semibold text-slate-400 tracking-widest">Total</flux:text>
-                    <flux:text size="lg" class="font-black text-slate-900 dark:text-zinc-100 leading-none mt-1">
-                        {{ $stats['total'] }}
-                    </flux:text>
-                </div>
-
-                <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
-
-                {{-- Stat: Listos --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-green-50 border border-green-200 rounded-md min-w-[80px]">
-                    <flux:text size="xs"
-                        class="uppercase font-bold text-green-600 dark:text-green-400 tracking-widest">Listos
-                    </flux:text>
-                    <flux:text size="lg" class="font-bold text-green-600 dark:text-green-500 leading-none mt-1">
-                        {{ $stats['ready'] }}
-                    </flux:text>
-                </div>
-
-                {{-- Stat: En Llamada --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-blue-50 border border-blue-200 rounded-md min-w-[80px]">
-                    <flux:text size="xs" class="uppercase font-bold text-blue-600 dark:text-blue-400 tracking-widest">
-                        Hablando</flux:text>
-                    <flux:text size="lg" class="font-bold text-blue-600 dark:text-blue-500 leading-none mt-1">
-                        {{ $stats['talking'] }}
-                    </flux:text>
-                </div>
-
-                {{-- Stat: No Listos --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-amber-50 border border-amber-200 rounded-md min-w-[80px]">
-                    <flux:text size="xs" class="uppercase font-bold text-amber-600 dark:text-amber-400 tracking-widest">
-                        Aux</flux:text>
-                    <flux:text size="lg" class="font-bold text-amber-500 dark:text-amber-500 leading-none mt-1">
-                        {{ $stats['not_ready'] }}
-                    </flux:text>
-                </div>
-
-                {{-- Stat: Ausentes --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-red-50 border border-red-200 rounded-md min-w-[80px]">
-                    <flux:text size="xs" class="uppercase font-bold text-red-600 dark:text-red-400 tracking-widest">
-                        Ausentes</flux:text>
-                    <flux:text size="lg" class="font-bold text-red-600 dark:text-red-500 leading-none mt-1">
-                        {{ $stats['absent_count'] }}
-                    </flux:text>
-                </div>
-
-                {{-- Stat: Desconectados --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 bg-slate-50 border border-slate-200 rounded-md min-w-[80px]">
-                    <flux:text size="xs"
-                        class="uppercase font-bold text-slate-600 dark:text-slate-400 tracking-widest">Desconec
-                    </flux:text>
-                    <flux:text size="lg" class="font-bold text-slate-600 dark:text-slate-300 leading-none mt-1">
-                        {{ $stats['disconnected_count'] }}
-                    </flux:text>
-                </div>
-
-                <div class="h-8 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
-
-                {{-- Stat: Adherencia --}}
-                <div
-                    class="flex flex-col items-center px-4 py-2 {{ $stats['adherence_percent'] < 85 ? 'bg-red-50 dark:bg-red-900/10 border-red-100 dark:border-red-800/20' : 'bg-blue-50 border border-blue-200' }} rounded-md border min-w-[100px]">
-                    <flux:text size="xs"
-                        class="uppercase font-bold {{ $stats['adherence_percent'] < 85 ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400' }} tracking-widest">
-                        Adherencia</flux:text>
-                    <flux:text size="lg"
-                        class="font-black {{ $stats['adherence_percent'] < 85 ? 'text-red-700 dark:text-red-500' : 'text-blue-700 dark:text-blue-500' }} leading-none mt-1">
-                        {{ $stats['adherence_percent'] }}%
-                    </flux:text>
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+            <div x-data="{
+                serverTime: new Date('{{ now()->toIso8601String() }}'),
+                timer: null,
+                init() {
+                    const base = this.serverTime.getTime();
+                    const wall = Date.now();
+                    this.timer = setInterval(() => { this.serverTime = new Date(base + (Date.now() - wall)); }, 1000);
+                },
+                destroy() { clearInterval(this.timer); }
+            }" class="flex items-center gap-3 sm:pr-1">
+                <div class="flex flex-col items-end">
+                    <span class="text-2xl font-bold font-mono tracking-tighter tabular-nums text-slate-950"
+                        x-text="serverTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })"></span>
+                    <span class="text-[10px] uppercase font-semibold text-slate-400 tracking-widest leading-none">Hora actual</span>
                 </div>
             </div>
-
-
+            <div class="flex items-center gap-2">
+                <flux:button size="sm" variant="outline" wire:click="$set('paused', {{ $paused ? 'false' : 'true' }})" icon="{{ $paused ? 'play' : 'pause' }}" aria-label="Pausar o reanudar actualización">{{ $paused ? 'Reanudar' : 'Pausar' }}</flux:button>
+                <flux:button size="sm" variant="outline" wire:click="$refresh" icon="arrow-path" aria-label="Actualizar ahora" />
+                <x-wfm.tour-button :tour="'operations.realtime'" />
+            </div>
         </div>
     </div>
 
-    {{-- Filtros y Tabla --}}
-    <flux:card data-tour="realtime-grid">
-        <div class="space-y-4">
-            {{-- Barra de herramientas superior --}}
-            <div data-tour="realtime-filters" class="flex flex-col md:flex-row gap-3">
-                <div class="flex-grow flex items-center gap-4">
-                    <flux:input wire:model.live.debounce.300ms="search" placeholder="Buscar por nombre o usuario..."
-                        icon="magnifying-glass" size="sm" class="flex-grow" />
+    {{-- KPIs compactos --}}
+    @php
+        $concurrency = $expectedShiftCount > 0 ? round(($connectedCount / $expectedShiftCount) * 100) : null;
+    @endphp
+    <div class="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" aria-label="Indicadores operativos">
+        <x-wfm.kpi :value="$connectedCount . '/' . $expectedShiftCount" label="Agentes conectados" :comparison="$concurrency !== null ? $concurrency . '% de concurrencia esperada' : 'sin base esperada'" icon="users" color="info" />
+        <x-wfm.kpi :value="($stats['adherence_percent'] ?? 0) . '%'" label="Adherencia global" icon="check-badge" :color="($stats['adherence_percent'] ?? 0) >= 85 ? 'success' : 'danger'" />
+        <x-wfm.kpi :value="$stats['non_adherent'] ?? 0" label="Fuera de adherencia" icon="exclamation-triangle" :color="($stats['non_adherent'] ?? 0) > 0 ? 'danger' : 'default'" />
+        <x-wfm.kpi :value="$alertsTotal" label="Alertas operativas" :comparison="$alertsCritical . ' críticas'" icon="bell" :color="$alertsCritical > 0 ? 'danger' : ($alertsTotal > 0 ? 'warning' : 'default')" />
+    </div>
 
-                    <flux:checkbox wire:model.live="onlyActive" label="Solo Activos" />
-                </div>
-
-                <div class="flex flex-col md:flex-row gap-3">
-                    <flux:select wire:model.live="teamId" size="sm" class="md:w-48">
-                        <option value="">Todos los equipos</option>
-                        @foreach($teams as $team)
-                            <option value="{{ $team->id }}">{{ $team->name }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:select wire:model.live="positionFilter" size="sm" class="md:w-48">
-                        <option value="">Todos los cargos</option>
-                        @foreach($positions as $position)
-                            <option value="{{ $position->id }}">{{ $position->name }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:select wire:model.live="queueFilter" size="sm" class="md:w-48">
-                        <option value="">Todas las colas</option>
-                        @foreach($queues as $queue)
-                            <option value="{{ $queue->name }}">{{ $queue->name }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:select wire:model.live="statusFilter" size="sm" class="md:w-48">
-                        <option value="">Todos los estados</option>
-                        <option value="READY">READY</option>
-                        <option value="NOT_READY">NOT_READY</option>
-                        <option value="TALKING">TALKING</option>
-                        <option value="WORK">WORK</option>
-                        <option value="RESERVED">RESERVED</option>
-                        <option value="LOGOUT">LOGOUT</option>
-                    </flux:select>
-
-                    <flux:select wire:model.live="reasonFilter" size="sm" class="md:w-48">
-                        <option value="">Todos los motivos</option>
-                        @foreach($reasons as $reason)
-                            <option value="{{ $reason }}">{{ $reason }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:select wire:model.live="expectedStateFilter" size="sm" class="md:w-48">
-                        <option value="">Todos los turnos</option>
-                        @foreach($expectedStateOptions as $type => $label)
-                            <option value="{{ $type }}">{{ $label }}</option>
-                        @endforeach
-                    </flux:select>
-
-                    <flux:button wire:click="clearFilters" size="sm" variant="filled" icon="x-mark">
-                        Limpiar Filtros
-                    </flux:button>
-                </div>
+    {{-- Filtros + chips rápidos --}}
+    <flux:card class="p-3 !rounded-md">
+        <div data-tour="realtime-filters" class="flex flex-col gap-2 lg:flex-row lg:items-end">
+            <div class="min-w-0 flex-1">
+                <flux:input wire:model.live.debounce.300ms="search" placeholder="Buscar por nombre o identificador…" icon="magnifying-glass" aria-label="Buscar colaboradores" />
             </div>
-
-            <flux:table>
-                <flux:table.columns>
-                    <flux:table.column class="sticky top-0 z-10" sortable :sorted="$sortField === 'agent'" :direction="$sortDirection"
-                        wire:click="sortBy('agent')">Agente</flux:table.column>
-
-                    <flux:table.column>Estado Programado</flux:table.column>
-                    <flux:table.column class="sticky top-0 z-10" sortable :sorted="$sortField === 'state'" :direction="$sortDirection"
-                        wire:click="sortBy('state')">Estado Real</flux:table.column>
-                    <flux:table.column>Alertas Operativas</flux:table.column>
-                    <flux:table.column class="sticky top-0 z-10" sortable :sorted="$sortField === 'duration'" :direction="$sortDirection"
-                        wire:click="sortBy('duration')" align="end">Duración</flux:table.column>
-                    <flux:table.column class="sticky top-0 z-10" align="end">Acciones</flux:table.column>
-                </flux:table.columns>
-
-                <flux:table.rows>
-                    @forelse($agents as $agent)
-                        @php
-                            $color = $agent->color_hex ?? match ($agent->current_state) {
-                                'READY' => 'green',
-                                'TALKING' => 'blue',
-                                'NOT_READY' => 'amber',
-                                'RESERVED' => 'slate',
-                                'WORK' => 'amber',
-                                'LOGOUT', 'OFFLINE' => 'zinc',
-                                default => 'zinc'
-                            };
-                            $displayName = $agent->display_name ?? $agent->current_state;
-                            $duration = $agent->current_duration;
-
-                            $isLogoutOrOffline = in_array($agent->current_state, ['LOGOUT', 'LOGGED_OUT', 'OFFLINE', 'UNKNOWN']);
-
-                            if ($isLogoutOrOffline) {
-                                $durationFormatted = '-';
-                            } else {
-                                $durationFormatted = sprintf('%02d:%02d:%02d', floor($duration / 3600), floor(($duration % 3600) / 60), $duration % 60);
-                            }
-                        @endphp
-                        <flux:table.row class="hover:bg-slate-50 transition-colors duration-150" :key="$agent->id"
-                            class="group {{ !$agent->is_adherent ? 'bg-red-50/30 dark:bg-red-950/10' : '' }}">
-                            <flux:table.cell class="py-2">
-                                <div class="flex items-center gap-3">
-                                    <div class="relative">
-                                        <flux:avatar :name="$agent->first_name . ' ' . $agent->last_name" size="sm"
-                                            class="ring-2 ring-slate-100 dark:ring-slate-800" />
-                                        <div class="absolute -bottom-1 -right-1">
-                                            @if($agent->is_adherent)
-                                                <div
-                                                    class="flex items-center justify-center w-4 h-4 rounded-full bg-white dark:bg-slate-900 shadow-sm">
-                                                    <flux:icon icon="check-circle" variant="micro" class="text-green-500" />
-                                                </div>
-                                            @else
-                                                <div
-                                                    class="flex items-center justify-center w-4 h-4 rounded-full bg-white dark:bg-slate-900 shadow-sm">
-                                                    <flux:icon icon="exclamation-circle" variant="micro" class="text-red-500" />
-                                                </div>
-                                            @endif
-                                        </div>
-                                    </div>
-                                    <div class="flex flex-col">
-                                        <span class="font-bold text-sm text-slate-900 dark:text-white leading-tight">
-                                            {{ $agent->first_name }} {{ $agent->last_name }}
-                                        </span>
-                                        <span
-                                            class="text-[10px] font-medium text-slate-500 uppercase tracking-tighter">{{ $agent->position_name ?? 'Sin cargo' }}
-                                            • {{ $agent->team_name ?? 'Sin equipo' }}</span>
-                                    </div>
-                                </div>
-                            </flux:table.cell>
-
-                            <flux:table.cell class="py-2">
-                                @if(isset($agent->expected_state))
-                                    <div class="flex flex-col">
-                                        <div class="flex items-center gap-2">
-                                            <div class="w-2 h-2 rounded-sm"
-                                                style="background-color: {{ $agent->expected_state['color'] }}"></div>
-                                            <span class="text-sm font-medium">{{ $agent->expected_state['label'] }}</span>
-                                        </div>
-                                        @if(isset($agent->expected_state['start_time']) && isset($agent->expected_state['end_time']))
-                                            <div class="ml-4 leading-none">
-                                                <flux:text size="xs" class="text-zinc-400 dark:text-slate-500 font-mono">
-                                                    {{ \Carbon\Carbon::parse($agent->expected_state['start_time'])->format('H:i') }}
-                                                    - {{ \Carbon\Carbon::parse($agent->expected_state['end_time'])->format('H:i') }}
-                                                </flux:text>
-                                            </div>
-                                        @endif
-                                    </div>
-                                @endif
-                            </flux:table.cell>
-
-                            <flux:table.cell class="py-2">
-                                <div class="flex flex-col gap-1">
-                                    <flux:badge :color="$color" size="sm" class="font-semibold w-fit rounded-md">
-                                        {{ $displayName }}
-                                    </flux:badge>
-                                    @if($agent->current_queue && $agent->current_state === 'TALKING')
-                                        <span
-                                            class="text-[10px] text-blue-600 dark:text-blue-400 font-bold uppercase truncate max-w-[120px]">
-                                            <flux:icon icon="phone" variant="micro" class="mr-1 inline" />
-                                            {{ $agent->current_queue }}
-                                        </span>
-                                    @elseif($agent->reason_code && !in_array($agent->current_state, ['READY', 'TALKING']))
-                                        <span class="text-[10px] text-slate-500 italic truncate max-w-[120px]">
-                                            {{ $agent->reason_code }}
-                                        </span>
-                                    @endif
-                                </div>
-                            </flux:table.cell>
-
-                            <flux:table.cell align="end">
-                                <div class="flex justify-end gap-1 flex-wrap">
-                                    @foreach($agent->alerts as $alert)
-                                        <flux:tooltip :content="$alert['label']">
-                                            <flux:badge :variant="$alert['level'] === 'critical' ? 'solid' : 'outline'"
-                                                :color="$alert['level'] === 'critical' ? 'red' : 'amber'" size="sm"
-                                                class="cursor-help">
-                                                <flux:icon
-                                                    :icon="match($alert['type']) {
-                                                                                                                                                        'LATE_LOGIN' => 'clock',
-                                                                                                                                                        'NO_SHOW' => 'x-circle',
-                                                                                                                                                        'DISCONNECTED' => 'no-symbol',
-                                                                                                                                                        'PERSONAL_TIME' => 'user-minus',
-                                                                                                                                                        'AHT' => 'phone-arrow-up-right',
-                                                                                                                                                        'ADHERENCE' => 'exclamation-triangle',
-                                                                                                                                                        default => 'information-circle'
-                                                                                                                                                    }"
-                                                    variant="micro" class="mr-1" />
-                                                {{ $alert['label'] }}
-                                            </flux:badge>
-                                        </flux:tooltip>
-                                    @endforeach
-                                </div>
-                            </flux:table.cell>
-
-                            <flux:table.cell align="end">
-                                <div class="flex flex-col items-end">
-                                    <span
-                                        class="font-mono font-semibold text-sm {{ count($agent->alerts) > 0 ? 'text-red-600 dark:text-red-400' : 'text-slate-900 dark:text-white' }} tabular-nums">
-                                        {{ $durationFormatted }}
-                                    </span>
-                                </div>
-                            </flux:table.cell>
-
-                            <flux:table.cell align="end">
-                                <flux:button.group>
-                                    <flux:button variant="filled" size="sm" icon="eye"
-                                        wire:click="showDetails({{ $agent->emp_id }})" />
-
-                                    @if($currentWeekId)
-                                        <flux:button variant="filled" size="sm" icon="calendar"
-                                            href="{{ route('schedules.planning.employee', ['week' => $currentWeekId, 'employee' => $agent->emp_id]) }}"
-                                            wire:navigate />
-                                    @endif
-                                </flux:button.group>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @empty
-                        <flux:table.row>
-                            <flux:table.cell colspan="5" class="text-center py-20">
-                                <div class="flex flex-col items-center">
-                                    <div class="p-4 bg-zinc-50 dark:bg-slate-900 rounded-full mb-4">
-                                        <flux:icon icon="users" class="size-10 text-slate-300 dark:text-slate-700" />
-                                    </div>
-                                    <flux:heading>Sin agentes activos</flux:heading>
-                                    <flux:text class="text-sm">No se encontraron agentes que coincidan con los filtros
-                                        aplicados.</flux:text>
-                                </div>
-                            </flux:table.cell>
-                        </flux:table.row>
-                    @endforelse
-                </flux:table.rows>
-            </flux:table>
-
-            @if($agents->hasPages())
-                <div class="pt-4 border-t border-zinc-100 dark:border-zinc-800">
-                    {{ $agents->links() }}
-                </div>
-            @endif
+            <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex gap-2">
+                <flux:select wire:model.live="teamId" aria-label="Equipo" class="lg:w-40">
+                    <option value="">Equipos</option>
+                    @foreach($teams as $team)
+                        <option value="{{ $team->id }}">{{ $team->name }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="statusFilter" aria-label="Estado operativo" class="lg:w-40">
+                    <option value="">Estados</option>
+                    <option value="READY">READY</option>
+                    <option value="NOT_READY">NOT_READY</option>
+                    <option value="TALKING">TALKING</option>
+                    <option value="WORK">WORK</option>
+                    <option value="RESERVED">RESERVED</option>
+                    <option value="LOGOUT">LOGOUT</option>
+                </flux:select>
+                <flux:select wire:model.live="expectedStateFilter" aria-label="Planificado" class="lg:w-44">
+                    <option value="">Planificado</option>
+                    @foreach($expectedStateOptions as $type => $label)
+                        <option value="{{ $type }}">{{ $label }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="queueFilter" aria-label="Cola" class="lg:w-40">
+                    <option value="">Colas</option>
+                    @foreach($queues as $queue)
+                        <option value="{{ $queue->name }}">{{ $queue->name }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="reasonFilter" aria-label="Motivo" class="lg:w-40">
+                    <option value="">Motivos</option>
+                    @foreach($reasons as $reason)
+                        <option value="{{ $reason }}">{{ $reason }}</option>
+                    @endforeach
+                </flux:select>
+                <flux:select wire:model.live="positionFilter" aria-label="Cargo" class="lg:w-40">
+                    <option value="">Cargos</option>
+                    @foreach($positions as $position)
+                        <option value="{{ $position->id }}">{{ $position->name }}</option>
+                    @endforeach
+                </flux:select>
+            </div>
+        </div>
+        <div class="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtros rápidos">
+            @foreach(['' => 'Todos', 'adherent' => 'En adherencia', 'non_adherent' => 'Fuera de adherencia', 'alerts' => 'Con alertas', 'disconnected' => 'Desconectados'] as $key => $label)
+                <button type="button" wire:click="$set('quickFilter', {{ $key === '' ? 'null' : "'$key'" }})"
+                    class="rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors {{ $quickFilter === $key || ($key === '' && $quickFilter === null) ? 'border-[#006398] bg-[#006398] text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300' }}">
+                    {{ $label }} <span class="tabular-nums opacity-80">({{ $quickCounts[$key === '' ? 'all' : $key] ?? 0 }})</span>
+                </button>
+            @endforeach
+            <label class="ml-1 inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-600">
+                <flux:checkbox wire:model.live="onlyActive" /> Solo activos
+            </label>
+            <div class="ml-auto flex items-center gap-2">
+                <button type="button" wire:click="$set('density', '{{ $density === 'compact' ? 'comfortable' : 'compact' }}')" class="text-[11px] font-semibold text-[#006398] hover:underline">Densidad: {{ $density === 'compact' ? 'compacta' : 'amplia' }}</button>
+                <p class="text-xs text-slate-500 tabular-nums" wire:loading.remove>{{ $agents->total() }} registro(s)</p>
+                <p class="text-xs text-[#006398] font-medium" wire:loading>Actualizando…</p>
+                <flux:button wire:click="clearFilters" size="sm" variant="ghost" icon="x-mark">Limpiar</flux:button>
+            </div>
         </div>
     </flux:card>
 
-    {{-- Modal de Detalles del Agente --}}
-    <flux:modal name="agent-details-modal" class="md:w-[600px] space-y-4">
+    {{-- Área de trabajo: tabla + panel lateral --}}
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">
+        <flux:card data-tour="realtime-grid" class="p-0 overflow-hidden !rounded-md lg:col-span-2 min-w-0">
+            <div class="overflow-x-auto">
+                <table class="w-full min-w-[880px] text-left border-collapse text-sm">
+                    <thead>
+                        <tr class="border-b bg-slate-50 sticky top-0 z-10">
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer" wire:click="sortBy('agent')">Agente {{ $sortField === 'agent' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Organización</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Programado / Real</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Adherencia</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Alertas</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 text-right cursor-pointer" wire:click="sortBy('duration')">Duración {{ $sortField === 'duration' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3"></th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y">
+                        @forelse($agents as $agent)
+                            @php
+                                $color = $agent->color_hex ?? match ($agent->current_state) {
+                                    'READY' => 'green', 'TALKING' => 'blue', 'NOT_READY' => 'amber',
+                                    'RESERVED' => 'slate', 'WORK' => 'amber', 'LOGOUT', 'OFFLINE' => 'zinc', default => 'zinc'
+                                };
+                                $duration = $agent->current_duration;
+                                $isOffline = in_array($agent->current_state, ['LOGOUT', 'LOGGED_OUT', 'OFFLINE', 'UNKNOWN']);
+                                $durationFormatted = $isOffline ? '—' : sprintf('%02d:%02d:%02d', floor($duration / 3600), floor(($duration % 3600) / 60), $duration % 60);
+                                $rowPad = $density === 'compact' ? 'py-1.5' : 'py-3';
+                            @endphp
+                            <tr @class(['hover:bg-slate-50/70 transition-colors', 'bg-rose-50/40' => !$agent->is_adherent])>
+                                <td class="py-1.5 px-3 {{ $rowPad }}">
+                                    <div class="flex items-center gap-2">
+                                        <flux:avatar :name="$agent->first_name . ' ' . $agent->last_name" size="xs" class="shrink-0" />
+                                        <div class="min-w-0">
+                                            <p class="text-xs font-bold text-slate-900 truncate">{{ $agent->first_name }} {{ $agent->last_name }}</p>
+                                            <p class="text-[10px] text-slate-500 font-mono">#{{ $agent->emp_id }}</p>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="px-3 {{ $rowPad }}">
+                                    <p class="text-[11px] text-slate-700">{{ $agent->position_name ?? '—' }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $agent->team_name ?? 'Sin equipo' }}</p>
+                                </td>
+                                <td class="px-3 {{ $rowPad }}">
+                                    <p class="text-[11px] text-slate-500 flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background-color: {{ $agent->expected_state['color'] ?? '#6b7280' }}"></span>{{ $agent->expected_state['label'] ?? '—' }}</p>
+                                    <p class="mt-0.5"><flux:badge :color="$color" size="sm">{{ $agent->display_name ?? $agent->current_state }}</flux:badge></p>
+                                    @if($agent->current_queue && $agent->current_state === 'TALKING')
+                                        <p class="text-[10px] text-[#006398] font-semibold uppercase truncate max-w-[140px]">{{ $agent->current_queue }}</p>
+                                    @elseif($agent->reason_code)
+                                        <p class="text-[10px] text-slate-500 italic truncate max-w-[140px]">{{ $agent->reason_code }}</p>
+                                    @endif
+                                </td>
+                                <td class="px-3 {{ $rowPad }}">
+                                    @if($agent->is_adherent)
+                                        <x-wfm.agent-status status="available" label="Coincide" size="xs" />
+                                    @else
+                                        <x-wfm.agent-status status="busy" label="Desviación" size="xs" />
+                                    @endif
+                                </td>
+                                <td class="px-3 {{ $rowPad }}">
+                                    @forelse($agent->alerts as $alert)
+                                        <p class="text-[11px] font-medium {{ $alert['level'] === 'critical' ? 'text-rose-700' : 'text-amber-700' }} whitespace-nowrap" title="{{ $alert['label'] }}">{{ $alert['label'] }}</p>
+                                    @empty
+                                        <span class="text-[11px] text-slate-300">—</span>
+                                    @endforelse
+                                </td>
+                                <td class="px-3 {{ $rowPad }} text-right font-mono font-bold tabular-nums text-sm {{ count($agent->alerts) > 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $durationFormatted }}</td>
+                                <td class="px-3 {{ $rowPad }} text-right whitespace-nowrap">
+                                    <flux:button variant="ghost" size="xs" icon="eye" wire:click="showDetails({{ $agent->emp_id }})" aria-label="Ver detalle" />
+                                    @if($currentWeekId)
+                                        <flux:button variant="ghost" size="xs" icon="calendar" href="{{ route('schedules.planning.employee', ['week' => $currentWeekId, 'employee' => $agent->emp_id]) }}" wire:navigate aria-label="Ver horario" />
+                                    @endif
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="p-0">
+                                <div class="flex flex-col items-center py-10 text-center">
+                                    <flux:icon name="users" class="mb-3 size-8 text-slate-300" />
+                                    <flux:heading size="sm">Sin colaboradores</flux:heading>
+                                    <flux:subheading>No se encontraron registros con los filtros aplicados.</flux:subheading>
+                                </div>
+                            </td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+            @if($agents->hasPages())
+                <div class="p-3 border-t">{{ $agents->links() }}</div>
+            @endif
+        </flux:card>
+
+        {{-- Panel lateral de telemetría --}}
+        <aside class="space-y-3 lg:sticky lg:top-4 min-w-0" aria-label="Telemetría">
+            <x-wfm.section title="Alertas activas" :description="$alertsTotal . ' en la vista filtrada'">
+                @if($alertsFeed->isEmpty())
+                    <p class="text-[11px] text-slate-400">Sin alertas activas.</p>
+                @else
+                    <ul class="max-h-64 overflow-y-auto space-y-1.5">
+                        @foreach($alertsFeed as $al)
+                            <li>
+                                <button type="button" wire:click="showDetails({{ $al['agent_id'] }})" class="w-full text-left flex items-center gap-2 rounded-[4px] border px-2 py-1.5 text-[11px] transition-colors {{ $al['level'] === 'critical' ? 'border-rose-200 bg-rose-50/60 hover:bg-rose-50' : 'border-amber-200 bg-amber-50/60 hover:bg-amber-50' }}">
+                                    <span class="font-bold text-slate-800 truncate">{{ $al['agent_name'] }}</span>
+                                    <span class="ml-auto shrink-0 font-semibold {{ $al['level'] === 'critical' ? 'text-rose-700' : 'text-amber-700' }}">{{ $al['label'] }}</span>
+                                    <span class="font-mono tabular-nums text-slate-500 shrink-0">{{ gmdate('i:s', min($al['duration'], 3599)) }}</span>
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </x-wfm.section>
+
+            <x-wfm.section title="Colas y actividad" description="Derivado de los agentes visibles">
+                @if($queuesSummary->isEmpty())
+                    <p class="text-[11px] text-slate-400">Sin actividad en colas en este momento.</p>
+                @else
+                    <ul class="space-y-1.5">
+                        @foreach($queuesSummary as $q)
+                            <li class="flex items-center justify-between gap-2 rounded-[4px] border border-slate-200 px-2 py-1.5 text-[11px]">
+                                <span class="font-bold text-slate-800 truncate">{{ $q['queue'] }}</span>
+                                <span class="tabular-nums text-slate-600 shrink-0">{{ $q['attending'] }} atendiendo · {{ $q['total'] }} vinculados</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                    <p class="mt-1.5 text-[10px] text-slate-400">Llamadas en espera y nivel de servicio no disponibles en la telemetría actual.</p>
+                @endif
+            </x-wfm.section>
+
+            <x-wfm.section title="Distribución de estados">
+                @php $distTotal = max($distribution->sum(), 1); @endphp
+                <div class="flex h-3 overflow-hidden rounded-full" role="img" aria-label="Distribución de estados">
+                    @foreach($distribution as $state => $count)
+                        <div class="{{ match($state) { 'TALKING' => 'bg-[#0284c7]', 'READY' => 'bg-emerald-500', 'WORK' => 'bg-violet-500', 'RESERVED' => 'bg-cyan-500', 'NOT_READY' => 'bg-amber-500', default => 'bg-slate-300' } }}" style="width: {{ max(2, ($count / $distTotal) * 100) }}%" title="{{ $state }}: {{ $count }}"></div>
+                    @endforeach
+                </div>
+                <ul class="mt-2 space-y-1">
+                    @foreach($distribution as $state => $count)
+                        <li class="flex items-center justify-between text-[11px]">
+                            <span class="font-medium text-slate-600">{{ $state }}</span>
+                            <span class="font-mono font-bold tabular-nums text-slate-800">{{ $count }} <span class="font-normal text-slate-400">({{ round(($count / $distTotal) * 100) }}%)</span></span>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-wfm.section>
+
+            <x-wfm.section title="Referencia de adherencia" description="Umbrales configurados">
+                @php
+                    $fmt = fn($s) => $s >= 60 ? intdiv((int) $s, 60) . ' min' : (int) $s . ' s';
+                    $thresholds = [
+                        'Auxiliar prolongado' => $operationalSettings['personal_time_threshold'] ?? null,
+                        'Reservado atascado' => $operationalSettings['stuck_reserved_threshold'] ?? null,
+                        'Llamada prolongada' => $operationalSettings['long_talking_threshold'] ?? null,
+                        'Exceso de extra' => $operationalSettings['overtime_threshold'] ?? null,
+                        'Gracia de adherencia' => $operationalSettings['adherence_alert_threshold'] ?? null,
+                    ];
+                @endphp
+                <ul class="space-y-1">
+                    @foreach($thresholds as $label => $val)
+                        <li class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-600">{{ $label }}</span>
+                            <span class="font-mono font-bold tabular-nums text-slate-800">{{ $val === null ? '—' : $fmt($val) }}</span>
+                        </li>
+                    @endforeach
+                </ul>
+            </x-wfm.section>
+        </aside>
+    </div>
+
+    {{-- Detalle del colaborador --}}
+    <flux:modal name="agent-details-modal" class="md:w-[680px] space-y-4">
         @if($selectedAgent)
-            <div class="flex items-center gap-4">
-                <flux:avatar :name="$selectedAgent->first_name . ' ' . $selectedAgent->last_name" size="lg" />
-                <div>
-                    <flux:heading size="lg">{{ $selectedAgent->first_name }} {{ $selectedAgent->last_name }}</flux:heading>
+            <div class="flex items-center gap-3">
+                <flux:avatar :name="$selectedAgent->first_name . ' ' . $selectedAgent->last_name" size="sm" />
+                <div class="min-w-0">
+                    <flux:heading size="lg" class="truncate">{{ $selectedAgent->first_name }} {{ $selectedAgent->last_name }}</flux:heading>
                     <flux:subheading>{{ $selectedAgent->position_name }} • {{ $selectedAgent->team_name }}</flux:subheading>
                 </div>
+                <div class="ml-auto flex gap-1.5 shrink-0">
+                    <flux:badge size="sm" :color="$selectedAgent->is_adherent ? 'green' : 'red'">{{ $selectedAgent->is_adherent ? 'Coincide' : 'Desviación' }}</flux:badge>
+                </div>
             </div>
 
-            <flux:separator />
-
-            <div class="grid grid-cols-2 gap-4">
-                <flux:card class="p-3 bg-zinc-50 dark:bg-slate-900/50">
-                    <flux:text size="xs" class="uppercase font-bold text-slate-500">Estado Actual</flux:text>
-                    <div class="flex items-center gap-2 mt-1">
-                        <flux:badge size="sm" class="rounded-md">{{ $selectedAgent->current_state }}</flux:badge>
-                        @if($selectedAgent->reason_code)
-                            <flux:text size="sm" class="italic">({{ $selectedAgent->reason_code }})</flux:text>
-                        @endif
-                        @if($selectedAgent->current_queue && $selectedAgent->current_state === 'TALKING')
-                            <flux:badge size="sm" class="rounded-md" color="blue" icon="phone">{{ $selectedAgent->current_queue }}</flux:badge>
-                        @endif
-                    </div>
-                </flux:card>
-                <flux:card class="p-3 bg-zinc-50 dark:bg-slate-900/50">
-                    <flux:text size="xs" class="uppercase font-bold text-slate-500">Último Cambio</flux:text>
-                    <flux:text size="sm" class="mt-1 font-mono">
-                        {{ \Carbon\Carbon::parse($selectedAgent->last_changed_at)->format('H:i:s') }}
-                        ({{ \Carbon\Carbon::parse($selectedAgent->last_changed_at)->diffForHumans() }})
-                    </flux:text>
-                </flux:card>
-            </div>
-
-            @php
-                $expected = $selectedAgent->expected_state;
-            @endphp
-
-            <flux:card class="p-4 border-l-4" style="border-left-color: {{ $expected['color'] ?? '#6b7280' }}">
-                <div class="flex justify-between items-start">
-                    <div>
-                        <flux:text size="xs" class="uppercase font-bold text-slate-500">Expectativa de Turno</flux:text>
-                        <flux:heading size="sm" class="mt-1">{{ $expected['label'] }}</flux:heading>
-                    </div>
-                    @if(isset($expected['start_time']) && isset($expected['end_time']))
-                        <div class="text-right">
-                            <flux:text size="xs" class="uppercase font-bold text-slate-500">Horario</flux:text>
-                            <flux:text size="sm" font="mono" class="block mt-1">
-                                {{ \Carbon\Carbon::parse($expected['start_time'])->format('H:i') }} -
-                                {{ \Carbon\Carbon::parse($expected['end_time'])->format('H:i') }}
-                            </flux:text>
-                        </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div class="rounded-[4px] border border-slate-200 p-3">
+                    <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">Estado observado (Cisco)</p>
+                    <p class="text-sm font-bold font-mono">{{ $selectedAgent->current_state }}{{ $selectedAgent->reason_code ? ' · ' . $selectedAgent->reason_code : '' }}</p>
+                    <p class="text-[11px] text-slate-500 tabular-nums">Desde {{ $selectedAgent->last_changed_at ? \Carbon\Carbon::parse($selectedAgent->last_changed_at)->format('H:i:s') : '—' }}</p>
+                    @if($selectedAgent->current_queue && $selectedAgent->current_state === 'TALKING')
+                        <p class="mt-1 text-[11px] font-bold text-[#006398] uppercase">{{ $selectedAgent->current_queue }}</p>
                     @endif
                 </div>
-            </flux:card>
-
-            <div class="space-y-4">
-                <flux:heading size="sm">Línea de Tiempo del Día (Últimos Eventos)</flux:heading>
-                <div class="space-y-2 max-h-[300px] overflow-y-auto pr-2">
-                    @forelse($agentEvents as $event)
-                        <div
-                            class="flex items-center justify-between p-2 rounded-md border border-zinc-100 dark:border-zinc-800 bg-white dark:bg-slate-900">
-                            <div class="flex items-center gap-3">
-                                <div class="w-2 h-2 rounded-sm bg-zinc-300 dark:bg-zinc-600"></div>
-                                <div class="flex flex-col">
-                                    <flux:text size="sm" font="bold">{{ $event->agent_state }}</flux:text>
-                                    <flux:text size="xs" class="text-slate-500">{{ $event->reason_code ?? 'Sin motivo' }}
-                                    </flux:text>
-                                </div>
-                            </div>
-                            <div class="flex flex-col items-end">
-                                <flux:text size="xs" font="mono">
-                                    {{ \Carbon\Carbon::parse($event->transition_time)->format('H:i:s') }}
-                                </flux:text>
-                                @if($event->duration)
-                                    <flux:text size="xs" class="text-zinc-400">
-                                        {{ sprintf('%02d:%02d', floor($event->duration / 60), $event->duration % 60) }}
-                                    </flux:text>
-                                @endif
-                            </div>
-                        </div>
-                    @empty
-                        <flux:text size="sm" class="text-center py-4 text-slate-500">No hay eventos registrados para hoy.
-                        </flux:text>
-                    @endforelse
+                <div class="rounded-[4px] border border-slate-200 p-3" style="border-left: 3px solid {{ $selectedAgent->expected_state['color'] ?? '#6b7280' }};">
+                    <p class="text-[10px] font-bold uppercase tracking-wide text-slate-500 mb-1">Actividad esperada (planificación)</p>
+                    <p class="text-sm font-bold">{{ $selectedAgent->expected_state['label'] ?? 'Sin dato' }}</p>
+                    @if(isset($selectedAgent->expected_state['start_time']) && isset($selectedAgent->expected_state['end_time']))
+                        <p class="text-[11px] text-slate-500 tabular-nums">{{ \Carbon\Carbon::parse($selectedAgent->expected_state['start_time'])->format('H:i') }} – {{ \Carbon\Carbon::parse($selectedAgent->expected_state['end_time'])->format('H:i') }}</p>
+                    @endif
                 </div>
             </div>
 
-            <div class="flex justify-end gap-3">
-                <flux:button x-on:click="$dispatch('modal-close', { name: 'agent-details-modal' })">Cerrar</flux:button>
+            <div class="rounded-[4px] border border-[#006398]/25 bg-[#006398]/5 p-3">
+                <div class="flex items-center justify-between gap-2">
+                    <p class="text-[10px] font-bold uppercase tracking-wide text-[#00476e]">Adherencia real · hoy</p>
+                    @if(!empty($selectedAgent->real_adherence))
+                        <p class="text-xl font-black tabular-nums {{ $selectedAgent->real_adherence['percentage'] >= 85 ? 'text-emerald-700' : 'text-rose-700' }}">{{ $selectedAgent->real_adherence['percentage'] }}%</p>
+                    @endif
+                </div>
+                @if(!empty($selectedAgent->real_adherence))
+                    <p class="mt-1 text-[11px] text-slate-600 tabular-nums">
+                        {{ gmdate('H:i:s', (int) $selectedAgent->real_adherence['adherent_seconds']) }} adherentes
+                        de {{ gmdate('H:i:s', (int) $selectedAgent->real_adherence['scheduled_seconds']) }} programados.
+                        Esperado: {{ $selectedAgent->expected_state['label'] ?? '—' }} · Observado: {{ $selectedAgent->current_state }}.
+                        Calculado por el caso de uso de adherencia real.
+                    </p>
+                @else
+                    <p class="mt-1 text-[11px] text-slate-500">Sin información suficiente para calcular la adherencia de hoy.</p>
+                @endif
+            </div>
+
+            <div>
+                <flux:heading size="sm" class="mb-1">Línea de tiempo de hoy</flux:heading>
+                <livewire:operations.agent-timeline :employeeId="$selectedAgent->employee_id" wire:key="timeline-{{ $selectedAgent->employee_id }}" />
+            </div>
+
+            <div class="flex justify-end gap-2">
+                <flux:modal.close><flux:button variant="subtle">Cerrar</flux:button></flux:modal.close>
                 @if($currentWeekId)
-                    <flux:button variant="primary" icon="calendar"
-                        href="{{ route('schedules.planning.employee', ['week' => $currentWeekId, 'employee' => $selectedAgent->employee_id]) }}"
-                        wire:navigate>
-                        Ver Horario Completo
-                    </flux:button>
+                    <flux:button variant="outline" size="sm" icon="calendar" href="{{ route('schedules.planning.employee', ['week' => $currentWeekId, 'employee' => $selectedAgent->employee_id]) }}" wire:navigate>Ver horario</flux:button>
                 @endif
             </div>
         @endif

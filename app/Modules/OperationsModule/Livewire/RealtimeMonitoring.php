@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
@@ -45,6 +46,14 @@ class RealtimeMonitoring extends Component
     public string $sortField = 'first_name';
 
     public string $sortDirection = 'asc';
+
+    public ?string $quickFilter = null;
+
+    public bool $paused = false;
+
+    public string $density = 'compact';
+
+    public array $quickCounts = [];
 
     public ?int $currentWeekId = null;
 
@@ -128,6 +137,7 @@ class RealtimeMonitoring extends Component
     public function showDetails(
         int $empId,
         TelemetryRealtimeRepositoryInterface $realtimeRepo,
+        CalculateRealAdherenceAction $adherenceAction,
     ) {
         $telemetryService = app(TelemetryServiceInterface::class);
         $expectedStateAction = app(ExpectedAgentStateInterface::class);
@@ -137,6 +147,13 @@ class RealtimeMonitoring extends Component
         if ($employee) {
             $real = $telemetryService->getBatchCurrentStates([$empId])[$empId] ?? null;
             $expected = $expectedStateAction->execute($empId);
+
+            try {
+                $realAdherence = $adherenceAction->execute($employee, now()->startOfDay(), now()->endOfDay());
+            } catch (\Throwable $th) {
+                report($th);
+                $realAdherence = null;
+            }
 
             $this->selectedAgent = (object) [
                 'id' => $employee->id,
@@ -150,6 +167,9 @@ class RealtimeMonitoring extends Component
                 'reason_code' => $real?->reason_code,
                 'current_queue' => ($real->metadata['call_info']['queue_name'] ?? ($real->metadata['queue_name'] ?? ($real->metadata['csq_name'] ?? null))),
                 'expected_state' => $expected,
+                'expected_type' => $expected['type'] ?? 'OFF',
+                'is_adherent' => isset($real) ? MetricFormulas::checkAdherence(strtoupper($real->current_state ?? 'OFFLINE'), $expected['type'] ?? null) : false,
+                'real_adherence' => $realAdherence,
             ];
 
             $this->agentEvents = $realtimeRepo->getAgentHistory($empId, now()->toDateString());
@@ -282,6 +302,25 @@ class RealtimeMonitoring extends Component
             return true;
         });
 
+        $offlineStates = ['LOGOUT', 'LOGGED_OUT', 'OFFLINE', 'UNKNOWN'];
+        $this->quickCounts = [
+            'all' => $collection->count(),
+            'adherent' => $collection->where('is_adherent', true)->count(),
+            'non_adherent' => $collection->where('is_adherent', false)->count(),
+            'alerts' => $collection->filter(fn ($a) => count($a->alerts) > 0)->count(),
+            'disconnected' => $collection->filter(fn ($a) => in_array($a->current_state, $offlineStates, true))->count(),
+        ];
+
+        if ($this->quickFilter === 'adherent') {
+            $collection = $collection->where('is_adherent', true);
+        } elseif ($this->quickFilter === 'non_adherent') {
+            $collection = $collection->where('is_adherent', false);
+        } elseif ($this->quickFilter === 'alerts') {
+            $collection = $collection->filter(fn ($a) => count($a->alerts) > 0);
+        } elseif ($this->quickFilter === 'disconnected') {
+            $collection = $collection->filter(fn ($a) => in_array($a->current_state, $offlineStates, true));
+        }
+
         if ($this->sortField === 'agent') {
             $collection = $collection->sortBy(fn ($a) => $a->first_name.' '.$a->last_name, SORT_NATURAL, $this->sortDirection === 'desc');
         } elseif ($this->sortField === 'duration') {
@@ -294,17 +333,7 @@ class RealtimeMonitoring extends Component
 
         $this->calculateStatsFromCollection($collection);
 
-        $perPage = 15;
-        $currentPage = Paginator::resolveCurrentPage();
-        $items = $collection->forPage($currentPage, $perPage)->values();
-
-        return new LengthAwarePaginator(
-            $items,
-            $collection->count(),
-            $perPage,
-            $currentPage,
-            ['path' => Paginator::resolveCurrentPath()]
-        );
+        return $collection;
     }
 
     private function calculateAdherence(?string $real, ?string $expectedType): bool
@@ -441,8 +470,49 @@ class RealtimeMonitoring extends Component
         $employee = auth()->user()->employee;
         $isPowerUser = auth()->user()->can('viewAny', CallRecord::class);
 
+        $collection = $this->loadData();
+
+        $perPage = 15;
+        $currentPage = Paginator::resolveCurrentPage();
+        $agents = new LengthAwarePaginator(
+            $collection->forPage($currentPage, $perPage)->values(),
+            $collection->count(),
+            $perPage,
+            $currentPage,
+            ['path' => Paginator::resolveCurrentPath()]
+        );
+
+        $alertsFeed = $collection->flatMap(fn ($a) => collect($a->alerts)->map(fn ($al) => array_merge($al, [
+            'agent_id' => $a->emp_id,
+            'agent_name' => $a->first_name.' '.$a->last_name,
+            'duration' => $a->current_duration,
+        ])))->sortByDesc(fn ($al) => $al['level'] === 'critical')->take(12)->values();
+
+        $queuesSummary = $collection->filter(fn ($a) => ! empty($a->current_queue))->groupBy('current_queue')->map(function ($members, $queue) {
+            return [
+                'queue' => $queue,
+                'attending' => $members->where('current_state', 'TALKING')->count(),
+                'total' => $members->count(),
+                'longest' => $members->max('current_duration') ?? 0,
+            ];
+        })->sortByDesc('attending')->take(8)->values();
+
+        $distribution = $collection->groupBy('current_state')->map->count()->sortDesc();
+
+        $connected = $collection->filter(fn ($a) => ! in_array($a->current_state, ['OFFLINE', 'LOGOUT', 'LOGGED_OUT', 'UNKNOWN'], true));
+        $expectedShift = $collection->where('expected_type', 'SHIFT')->count();
+        $alertsCritical = $collection->flatMap(fn ($a) => $a->alerts)->where('level', 'critical')->count();
+        $alertsTotal = $collection->flatMap(fn ($a) => $a->alerts)->count();
+
         return view('operations::livewire.realtime-monitoring', [
-            'agents' => $this->loadData(),
+            'agents' => $agents,
+            'alertsFeed' => $alertsFeed,
+            'queuesSummary' => $queuesSummary,
+            'distribution' => $distribution,
+            'connectedCount' => $connected->count(),
+            'expectedShiftCount' => $expectedShift,
+            'alertsCritical' => $alertsCritical,
+            'alertsTotal' => $alertsTotal,
             'teams' => $isPowerUser
                 ? Team::all()
                 : Team::whereIn('id', $employee?->getManagedTeamIds() ?? [])->get(),
