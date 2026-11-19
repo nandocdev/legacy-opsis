@@ -4,14 +4,19 @@
     'empty' => 'Sin alertas activas',
 ])
 
-<div {{ $attributes->merge(['class' => 'card-wfm']) }}>
+{{--
+    Alert list — DESIGN.md § Operational Alerts. Info/Warning/Critical/Success.
+    Critical prominent without covering UI. Timestamp + scope + view action.
+--}}
+
+<div {{ $attributes->merge(['class' => 'rounded-md border border-wfm-hairline bg-white']) }} style="border-radius:6px">
     @if($title)
-        <div class="flex items-center justify-between px-3 py-2.5 border-b border-wfm-surface-border">
-            <h3 class="text-sm font-semibold text-wfm-navy-800 dark:text-white flex items-center gap-2">
-                <flux:icon.exclamation-triangle class="w-4 h-4 text-wfm-warning" />
+        <div class="flex items-center justify-between border-b border-wfm-hairline px-3.5 py-2.5">
+            <h3 class="type-headline-md flex items-center gap-2 text-slate-900">
+                <flux:icon.exclamation-triangle class="h-4 w-4 text-wfm-warning" />
                 {{ $title }}
                 @if(count($alerts) > 0)
-                    <span class="inline-flex items-center justify-center min-w-[1.25rem] h-5 px-1.5 rounded-full bg-wfm-danger/10 text-[10px] font-bold text-wfm-danger">
+                    <span class="inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-rose-50 px-1.5 text-[10px] font-bold text-rose-700">
                         {{ count($alerts) }}
                     </span>
                 @endif
@@ -20,36 +25,36 @@
         </div>
     @endif
 
-    <div class="divide-y divide-wfm-surface-border">
+    <div class="divide-y divide-wfm-hairline">
         @forelse($alerts as $alert)
             @php
                 $level = $alert['level'] ?? 'info';
                 $styles = [
-                    'critical' => ['bg' => 'bg-wfm-danger/5', 'dot' => 'bg-wfm-danger', 'text' => 'text-wfm-danger'],
-                    'warning'  => ['bg' => 'bg-wfm-warning/5', 'dot' => 'bg-wfm-warning', 'text' => 'text-wfm-warning'],
-                    'info'     => ['bg' => 'bg-wfm-info/5', 'dot' => 'bg-wfm-info', 'text' => 'text-wfm-info'],
-                    'success'  => ['bg' => 'bg-wfm-success/5', 'dot' => 'bg-wfm-success', 'text' => 'text-wfm-success'],
+                    'critical' => ['bg' => 'bg-rose-50/50', 'dot' => 'bg-wfm-exception', 'text' => 'text-rose-700'],
+                    'warning'  => ['bg' => 'bg-amber-50/50', 'dot' => 'bg-wfm-break', 'text' => 'text-amber-700'],
+                    'info'     => ['bg' => 'bg-sky-50/50', 'dot' => 'bg-wfm-active', 'text' => 'text-sky-700'],
+                    'success'  => ['bg' => 'bg-emerald-50/50', 'dot' => 'bg-wfm-available', 'text' => 'text-emerald-700'],
                 ];
                 $s = $styles[$level] ?? $styles['info'];
             @endphp
-            <div class="{{ $s['bg'] }} px-3 py-2.5 flex items-start gap-2.5">
-                <span class="mt-1 w-2 h-2 rounded-full flex-shrink-0 {{ $s['dot'] }}"></span>
+            <div class="{{ $s['bg'] }} flex items-start gap-2.5 px-3.5 py-2.5">
+                <span class="mt-1 h-2 w-2 flex-shrink-0 rounded-full {{ $s['dot'] }}" aria-hidden="true"></span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-xs font-medium {{ $s['text'] }}">{{ $alert['message'] ?? $alert }}</p>
+                    <p class="type-body-dense {{ $s['text'] }}">{{ $alert['message'] ?? $alert }}</p>
                     @if(isset($alert['time']))
-                        <p class="text-[10px] text-wfm-surface-muted mt-0.5">{{ $alert['time'] }}</p>
+                        <p class="mt-0.5 text-[11px] tabular-data text-slate-500">{{ $alert['time'] }}</p>
                     @endif
                 </div>
                 @if(isset($alert['action']))
-                    <button class="text-[10px] font-semibold text-wfm-navy-500 hover:text-wfm-navy-700 flex-shrink-0" {{ isset($alert['actionWire']) ? "wire:click=\"{$alert['actionWire']}\"" : '' }}>
+                    <button type="button" class="flex-shrink-0 text-[11px] font-semibold text-slate-600 hover:text-slate-900" {{ isset($alert['actionWire']) ? "wire:click=\"{$alert['actionWire']}\"" : '' }}>
                         {{ $alert['action'] }}
                     </button>
                 @endif
             </div>
         @empty
             <div class="px-3 py-6 text-center">
-                <flux:icon.check-circle class="w-4 h-4 mx-auto mb-1 text-wfm-success" />
-                <p class="text-xs text-wfm-surface-muted">{{ $empty }}</p>
+                <flux:icon.check-circle class="mx-auto mb-1 h-4 w-4 text-emerald-500" />
+                <p class="type-body-dense text-slate-500">{{ $empty }}</p>
             </div>
         @endforelse
     </div>
