@@ -17,6 +17,7 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
@@ -38,6 +39,22 @@ class MyTeam extends Component
     public bool $showIncidentModal = false;
 
     public IncidentForm $incidentForm;
+
+    public string $search = '';
+
+    public string $stateFilter = '';
+
+    public string $situationFilter = '';
+
+    public string $sortDir = 'asc';
+
+    public $detailMemberId = null;
+
+    public array $statesByEmployee = [];
+
+    public array $coverage = [];
+
+    public array $memberDetail = [];
 
     public function mount(): void
     {
@@ -68,6 +85,23 @@ class MyTeam extends Component
     {
         $this->weekStart = Carbon::parse($this->date)->startOfWeek()->toDateString();
         $this->weekEnd = Carbon::parse($this->date)->endOfWeek()->toDateString();
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'stateFilter', 'situationFilter']);
+    }
+
+    public function showMember(int $memberId): void
+    {
+        $this->detailMemberId = $memberId;
+        $this->dispatch('modal-show', name: 'member-details');
+    }
+
+    public function closeMember(): void
+    {
+        $this->detailMemberId = null;
+        $this->dispatch('modal-close', name: 'member-details');
     }
 
     public function openIncidentModal($employeeId, $date): void
@@ -213,7 +247,16 @@ class MyTeam extends Component
             $query->whereIn('id', $allVisibleIds);
         }
 
-        $members = $query->with(['position'])->orderBy('first_name')->get();
+        $members = $query->with(['position', 'team.supervisor'])
+            ->when(filled($this->search), function ($q) {
+                $term = '%'.strtolower(trim($this->search)).'%';
+                $q->where(fn ($sq) => $sq
+                    ->whereRaw('LOWER(first_name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(last_name) LIKE ?', [$term])
+                    ->orWhereRaw('CAST(employee_number AS TEXT) LIKE ?', [$term]));
+            })
+            ->orderBy('first_name', $this->sortDir === 'desc' ? 'desc' : 'asc')
+            ->get();
         $memberIds = $members->pluck('id')->toArray();
 
         $weeklySchedule = WeeklySchedule::where('week_start_date', $this->weekStart)->first();
@@ -265,6 +308,26 @@ class MyTeam extends Component
             ->take(5)
             ->get();
 
+        $this->statesByEmployee = [];
+        if (! empty($memberIds)) {
+            $states = app(TelemetryRealtimeRepositoryInterface::class)->getRealtimeStates($memberIds);
+            foreach ($states as $state) {
+                $current = strtoupper($state->current_state ?? 'OFFLINE');
+                $this->statesByEmployee[$state->employee_id] = [
+                    'state' => $current,
+                    'reason' => $state->reason_code ?? null,
+                    'connected' => ! in_array($current, ['LOGOUT', 'OFFLINE', 'UNKNOWN'], true),
+                ];
+            }
+        }
+
+        $this->buildCoverage($assignments);
+
+        $this->memberDetail = [];
+        if ($this->detailMemberId && in_array($this->detailMemberId, $memberIds, true)) {
+            $this->memberDetail = $this->buildMemberDetail((int) $this->detailMemberId, $members, $assignments, $exceptions, $pendingRequests);
+        }
+
         return view('wfm::livewire.my-team', [
             'members' => $members,
             'assignments' => $assignments,
@@ -277,6 +340,75 @@ class MyTeam extends Component
             'recentSwaps' => $recentSwaps,
             'upcomingExceptions' => $upcomingExceptions,
         ]);
+    }
+
+    private function buildCoverage($assignments): void
+    {
+        $hours = range(6, 22);
+        $counts = array_fill_keys($hours, 0);
+
+        $todayDow = Carbon::parse($this->date)->dayOfWeekIso;
+
+        foreach ($assignments->flatten() as $assignment) {
+            if ((int) $assignment->day_of_week !== $todayDow) {
+                continue;
+            }
+
+            try {
+                $startMin = Carbon::parse($assignment->start_time)->hour * 60 + Carbon::parse($assignment->start_time)->minute;
+                $endMin = Carbon::parse($assignment->end_time)->hour * 60 + Carbon::parse($assignment->end_time)->minute;
+                if ($endMin <= $startMin) {
+                    $endMin += 24 * 60;
+                }
+
+                foreach ($hours as $hour) {
+                    if ($startMin < ($hour + 1) * 60 && $endMin > $hour * 60) {
+                        $counts[$hour]++;
+                    }
+                }
+            } catch (\Throwable $th) {
+            }
+        }
+
+        $this->coverage = [
+            'hours' => $counts,
+            'peak' => max($counts),
+            'empty_hours' => array_keys(array_filter($counts, fn ($c) => $c === 0)),
+        ];
+    }
+
+    private function buildMemberDetail(int $memberId, $members, $assignments, $exceptions, $pendingRequests): array
+    {
+        $member = $members->firstWhere('id', $memberId);
+
+        if (! $member) {
+            return [];
+        }
+
+        $todayDow = Carbon::parse($this->date)->dayOfWeekIso;
+
+        $leaves = LeaveRequest::where('employee_id', $memberId)
+            ->orderBy('start_time', 'desc')
+            ->take(10)
+            ->get();
+
+        $swaps = collect();
+        if ($member->user_id) {
+            $swaps = ShiftSwapRequest::with(['requester.employee', 'recipient.employee'])
+                ->where(fn ($q) => $q->where('requester_id', $member->user_id)->orWhere('recipient_id', $member->user_id))
+                ->orderBy('start_date', 'desc')
+                ->take(5)
+                ->get();
+        }
+
+        return [
+            'member' => $member,
+            'todayAssignment' => $assignments->get($memberId)?->firstWhere('day_of_week', $todayDow),
+            'exceptions' => $exceptions->get($memberId) ?? collect(),
+            'pending' => $pendingRequests[$memberId] ?? collect(),
+            'leaves' => $leaves,
+            'swaps' => $swaps,
+        ];
     }
 
     protected function getWeekDays(): array
