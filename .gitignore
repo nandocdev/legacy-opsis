@@ -28,3 +28,4 @@ package-lock.json
 
 .gemini/
 gha-creds-*.json
+storage/framework/views/*.php

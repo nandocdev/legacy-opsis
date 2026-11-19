@@ -1,1 +1,0 @@
-<div class="h-24 bg-zinc-100 dark:bg-zinc-800 rounded-xl animate-pulse"></div><?php /**PATH /var/www/opsis/storage/framework/views/17fa7e65041184ec8e62a25ca325d540.blade.php ENDPATH**/ ?>
