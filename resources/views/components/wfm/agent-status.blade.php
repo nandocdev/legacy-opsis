@@ -5,32 +5,41 @@
     'size' => 'sm',
 ])
 
+{{--
+    Operational-state indicator — DESIGN.md § Colors (Operational State).
+    Active #0284c7 · Available #10b981 · Break #f59e0b · Offline #64748b · Exception #f43f5e.
+    Operational ≠ compliance: do NOT encode adherence here. Use <x-wfm.adherence-badge> separately.
+    Always dot + text (+ icon context). Never color-only.
+--}}
+
 @php
-    $statuses = [
-        'available'  => ['dot' => 'bg-wfm-success', 'text' => 'text-wfm-success', 'label' => 'Disponible',    'icon' => 'check-circle'],
-        'busy'       => ['dot' => 'bg-wfm-danger',  'text' => 'text-wfm-danger',  'label' => 'En llamada',   'icon' => 'phone'],
-        'break'      => ['dot' => 'bg-wfm-warning', 'text' => 'text-wfm-warning', 'label' => 'Break',        'icon' => 'cup-hot'],
-        'training'   => ['dot' => 'bg-wfm-info',    'text' => 'text-wfm-info',    'label' => 'Capacitación', 'icon' => 'academic-cap'],
-        'offline'    => ['dot' => 'bg-gray-400',    'text' => 'text-gray-400',    'label' => 'Offline',      'icon' => 'x-circle'],
-        'lunch'      => ['dot' => 'bg-wfm-warning', 'text' => 'text-wfm-warning', 'label' => 'Almuerzo',     'icon' => 'cake'],
-        'meeting'    => ['dot' => 'bg-wfm-info',    'text' => 'text-wfm-info',    'label' => 'Reunión',      'icon' => 'users'],
-        'wrapup'     => ['dot' => 'bg-amber-400',   'text' => 'text-amber-500',   'label' => 'Post-llamada', 'icon' => 'document-text'],
+    $states = [
+        'active'    => ['dot' => 'dot-wfm-active',    'badge' => 'badge-wfm-activo',       'label' => 'En llamada',   'icon' => 'phone'],
+        'available' => ['dot' => 'dot-wfm-available', 'badge' => 'badge-wfm-adherente',    'label' => 'Disponible',   'icon' => 'check-circle'],
+        'break'     => ['dot' => 'dot-wfm-break',     'badge' => 'badge-wfm-pausa',        'label' => 'En pausa',     'icon' => 'pause-circle'],
+        'offline'   => ['dot' => 'dot-wfm-offline',   'badge' => 'badge-wfm-desconectado', 'label' => 'Desconectado', 'icon' => 'x-circle'],
+        'exception' => ['dot' => 'dot-wfm-exception', 'badge' => 'badge-wfm-critical',     'label' => 'Excepción',    'icon' => 'exclamation-triangle'],
+        // Aliases operativos habituales → dimensión operacional
+        'busy'      => ['dot' => 'dot-wfm-active',    'badge' => 'badge-wfm-activo',       'label' => 'En llamada',   'icon' => 'phone'],
+        'lunch'     => ['dot' => 'dot-wfm-break',     'badge' => 'badge-wfm-pausa',        'label' => 'Almuerzo',     'icon' => 'cake'],
+        'meeting'   => ['dot' => 'dot-wfm-active',    'badge' => 'badge-wfm-info',         'label' => 'Reunión',      'icon' => 'users'],
+        'training'  => ['dot' => 'dot-wfm-active',    'badge' => 'badge-wfm-info',         'label' => 'Capacitación', 'icon' => 'academic-cap'],
+        'wrapup'    => ['dot' => 'dot-wfm-break',     'badge' => 'badge-wfm-pausa',        'label' => 'Post-llamada', 'icon' => 'document-text'],
     ];
-    $s = $statuses[$status] ?? ['dot' => 'bg-gray-400', 'text' => 'text-gray-400', 'label' => $label ?? $status, 'icon' => 'question-mark-circle'];
+    $s = $states[$status] ?? ['dot' => 'dot-wfm-offline', 'badge' => 'badge-wfm-neutral', 'label' => $label ?? $status, 'icon' => 'question-mark-circle'];
     $displayLabel = $label ?? $s['label'];
-    $sizeClass = $size === 'xs' ? 'text-[10px]' : 'text-xs';
+    $sizeClass = $size === 'xs' ? 'text-[11px]' : 'text-xs';
 @endphp
 
-<span {{ $attributes->merge(['class' => "inline-flex items-center gap-1.5 {$sizeClass} font-medium {$s['text']}"]) }}
-    @if($slot) x-data x-tooltip="{ text: '{{ $displayLabel }}' }" @endif>
+<span {{ $attributes->merge(['class' => $s['badge'], 'role' => 'status']) }}>
     @if($pulse)
-        <span class="live-pulse">
+        <span class="live-pulse" aria-hidden="true">
             <span class="live-pulse-dot"></span>
             <span class="live-pulse-ring"></span>
         </span>
     @else
-        <span class="status-dot {{ $s['dot'] }}"></span>
+        <span class="{{ $s['dot'] }}" aria-hidden="true"></span>
     @endif
-    <span>{{ $displayLabel }}</span>
+    <span class="{{ $sizeClass }}">{{ $displayLabel }}</span>
     {{ $slot ?? '' }}
 </span>
