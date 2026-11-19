@@ -1,6 +1,6 @@
 @if(isset($item['submenu']) && !empty($item['submenu']))
     <div x-data="{ open: {{ $item['is_active'] ? 'true' : 'false' }} }" class="w-full">
-        <button @click="open = !open"
+        <button type="button" @click="open = !open"
             class="wfm-sidebar-item w-full text-left min-h-[36px] {{ $item['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
             @if(isset($item['icon']))
                 <flux:icon :name="$item['icon']" class="w-3.5 h-3.5 flex-shrink-0" />
@@ -10,12 +10,13 @@
         </button>
 
         <div x-show="open"
+             x-cloak
              class="mt-0.5 space-y-0.5 ml-4 border-l border-wfm-surface-border pl-2">
             @foreach($item['submenu'] as $subItem)
                 @if(isset($subItem['submenu']) && !empty($subItem['submenu']))
                     {{-- Nested submenu (like Administración > Empleados) --}}
                     <div x-data="{ open: {{ $subItem['is_active'] ? 'true' : 'false' }} }" class="w-full">
-                        <button @click="open = !open"
+                        <button type="button" @click="open = !open"
                             class="wfm-sidebar-item w-full text-left min-h-[34px] {{ $subItem['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
                             @if(isset($subItem['icon']))
                                 <flux:icon :name="$subItem['icon']" class="w-3.5 h-3.5 flex-shrink-0" />
@@ -23,7 +24,7 @@
                             <span class="flex-1 truncate text-left">{{ $subItem['label'] }}</span>
                             <flux:icon name="chevron-down" class="w-3 h-3 text-wfm-surface-muted transition-transform duration-200" x-bind:class="{ 'rotate-180': open }" />
                         </button>
-                        <div x-show="open" class="mt-0.5 space-y-0.5 ml-3 border-l border-wfm-surface-border pl-1.5">
+                        <div x-show="open" x-cloak class="mt-0.5 space-y-0.5 ml-3 border-l border-wfm-surface-border pl-1.5">
                             @foreach($subItem['submenu'] as $nestedItem)
                                 @include('layouts.app.partials.menu-item', ['item' => $nestedItem])
                             @endforeach
