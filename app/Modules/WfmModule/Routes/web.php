@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\WfmModule\Livewire\EmployeeWeeklyPlanning;
 use App\Modules\WfmModule\Livewire\ImportWeeklySchedule;
+use App\Modules\WfmModule\Livewire\LeaveManagement;
 use App\Modules\WfmModule\Livewire\LeaveRequestHistory;
 use App\Modules\WfmModule\Livewire\ManageAbsenceReasons;
 use App\Modules\WfmModule\Livewire\ManageActivityTypes;
@@ -20,6 +21,7 @@ use App\Modules\WfmModule\Livewire\OperationalSettings;
 use App\Modules\WfmModule\Livewire\RequestLeave;
 use App\Modules\WfmModule\Livewire\RequestShiftSwap;
 use App\Modules\WfmModule\Livewire\RequestSummary;
+use App\Modules\WfmModule\Livewire\SwapManagement;
 use App\Modules\WfmModule\Livewire\SwapRequestHistory;
 use App\Modules\WfmModule\Livewire\TeamDashboard;
 use App\Modules\WfmModule\Livewire\TeamWeeklyPlanning;
@@ -35,8 +37,10 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
     Route::get('/my-team', MyTeam::class)->name('my-team');
     Route::get('/swap-request', RequestShiftSwap::class)->name('swap-request');
     Route::get('/swap-history', SwapRequestHistory::class)->name('swap-history');
+    Route::get('/swap-management', SwapManagement::class)->name('swap-management');
     Route::get('/leave-request/{type?}', RequestLeave::class)->name('leave-request');
     Route::get('/leave-history', LeaveRequestHistory::class)->name('leave-history');
+    Route::get('/leave-management', LeaveManagement::class)->name('leave-management');
 
     // Operación (Coordinador/WFM)
 

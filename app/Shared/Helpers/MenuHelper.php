@@ -46,10 +46,8 @@ class MenuHelper
                 'submenu' => [
                     ['label' => __('Mi Horario'), 'route' => 'schedules.my-schedule', 'pattern' => 'schedules/my-schedule*', 'icon' => 'calendar'],
                     ['label' => __('Mi Jornada'), 'route' => 'schedules.my-day', 'pattern' => 'schedules/my-day*', 'icon' => 'clock'],
-                    ['label' => __('Solicitar Permiso'), 'route' => 'schedules.leave-request', 'pattern' => 'schedules/leave-request*', 'icon' => 'document-plus'],
-                    ['label' => __('Solicitar Cambio de Turno'), 'route' => 'schedules.swap-request', 'pattern' => 'schedules/swap-request*', 'icon' => 'arrows-right-left'],
-                    ['label' => __('Historial de Permisos'), 'route' => 'schedules.leave-history', 'pattern' => 'schedules/leave-history*', 'icon' => 'clipboard-document-list'],
-                    ['label' => __('Historial de Cambios'), 'route' => 'schedules.swap-history', 'pattern' => 'schedules/swap-history*', 'icon' => 'inbox'],
+                    ['label' => __('Gestionar Permisos'), 'route' => 'schedules.leave-management', 'pattern' => 'schedules/leave-management*|schedules/leave-request*|schedules/leave-history*', 'icon' => 'clipboard-document-check'],
+                    ['label' => __('Gestionar Cambios'), 'route' => 'schedules.swap-management', 'pattern' => 'schedules/swap-management*|schedules/swap-request*|schedules/swap-history*', 'icon' => 'arrows-right-left'],
                 ],
             ],
 
