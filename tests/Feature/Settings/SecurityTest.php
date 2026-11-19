@@ -125,3 +125,17 @@ test('correct password must be provided to update password', function () {
 
     $response->assertHasErrors(['current_password']);
 });
+
+test('password form submits through Livewire instead of a native POST fallback', function () {
+    $user = User::factory()->create();
+
+    $html = $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->get(route('security.edit'))
+        ->assertOk()
+        ->getContent();
+
+    expect($html)
+        ->toContain('wire:submit.prevent="updatePassword"')
+        ->not->toContain('<form method="POST" wire:submit="updatePassword"');
+});

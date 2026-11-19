@@ -5,7 +5,8 @@ use App\Modules\CoreModule\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
-new class extends Component {
+new class extends Component
+{
     use PasswordValidationRules;
 
     public string $password = '';
@@ -13,7 +14,8 @@ new class extends Component {
     /**
      * Delete the currently authenticated user.
      */
-    public function deleteUser(Logout $logout): void {
+    public function deleteUser(Logout $logout): void
+    {
         $this->validate([
             'password' => $this->currentPasswordRules(),
         ]);
@@ -27,7 +29,7 @@ new class extends Component {
 }; ?>
 
 <flux:modal name="confirm-user-deletion" :show="$errors->isNotEmpty()" focusable class="max-w-lg">
-    <form method="POST" wire:submit="deleteUser" class="space-y-4">
+    <form wire:submit.prevent="deleteUser" class="space-y-4">
         <div>
             <flux:heading size="lg">{{ __('Are you sure you want to delete your account?') }}</flux:heading>
 

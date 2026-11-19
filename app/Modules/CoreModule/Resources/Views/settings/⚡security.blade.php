@@ -10,11 +10,14 @@ use Livewire\Attributes\On;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Security settings')] class extends Component {
+new #[Title('Security settings')] class extends Component
+{
     use PasswordValidationRules;
 
     public string $current_password = '';
+
     public string $password = '';
+
     public string $password_confirmation = '';
 
     public bool $canManageTwoFactor;
@@ -26,7 +29,8 @@ new #[Title('Security settings')] class extends Component {
     /**
      * Mount the component.
      */
-    public function mount(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void {
+    public function mount(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
+    {
         $this->canManageTwoFactor = Features::canManageTwoFactorAuthentication();
 
         if ($this->canManageTwoFactor) {
@@ -42,13 +46,14 @@ new #[Title('Security settings')] class extends Component {
     /**
      * Update the password for the currently authenticated user.
      */
-    public function updatePassword() {
+    public function updatePassword()
+    {
         $user = Auth::user();
-        
+
         $rules = [
             'password' => $this->passwordRules(),
         ];
-        
+
         if (! $user->force_password_change) {
             $rules['current_password'] = $this->currentPasswordRules();
         }
@@ -66,7 +71,7 @@ new #[Title('Security settings')] class extends Component {
         ])->save();
 
         // Enviar notificación por correo
-        $user->notify(new \App\Modules\CoreModule\Notifications\PasswordChangedNotification());
+        $user->notify(new \App\Modules\CoreModule\Notifications\PasswordChangedNotification);
 
         $this->reset('current_password', 'password', 'password_confirmation');
 
@@ -85,14 +90,16 @@ new #[Title('Security settings')] class extends Component {
      * Handle the two-factor authentication enabled event.
      */
     #[On('two-factor-enabled')]
-    public function onTwoFactorEnabled(): void {
+    public function onTwoFactorEnabled(): void
+    {
         $this->twoFactorEnabled = true;
     }
 
     /**
      * Disable two-factor authentication for the user.
      */
-    public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void {
+    public function disable(DisableTwoFactorAuthentication $disableTwoFactorAuthentication): void
+    {
         $disableTwoFactorAuthentication(auth()->user());
 
         $this->twoFactorEnabled = false;
@@ -105,7 +112,7 @@ new #[Title('Security settings')] class extends Component {
     <flux:heading class="sr-only">{{ __('Security settings') }}</flux:heading>
 
     <x-pages::settings.layout :heading="__('Update password')" :subheading="__('Ensure your account is using a long, random password to stay secure')">
-        <form method="POST" wire:submit="updatePassword" class="mt-8 space-y-4">
+        <form wire:submit.prevent="updatePassword" class="mt-8 space-y-4">
             @if(! auth()->user()->force_password_change)
                 <flux:input wire:model="current_password" :label="__('Current password')" type="password" required
                     autocomplete="current-password" viewable />

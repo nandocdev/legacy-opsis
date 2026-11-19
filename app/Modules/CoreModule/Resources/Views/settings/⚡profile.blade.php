@@ -3,34 +3,43 @@
 use App\Modules\CoreModule\Concerns\ProfileValidationRules;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
-new #[Title('Configuración de Perfil')] class extends Component {
+new #[Title('Configuración de Perfil')] class extends Component
+{
     use ProfileValidationRules;
 
     public string $name = '';
+
     public string $email = '';
 
     // Datos de Empleado (si aplica)
     public bool $hasEmployee = false;
+
     public string $employee_number = '';
+
     public string $position_name = '';
+
     public string $department_name = '';
+
     public string $hire_date = '';
 
     // Datos editables de Empleado
     public string $phone = '';
+
     public string $mobile_phone = '';
+
     public string $address = '';
 
     /**
      * Mount the component.
      */
-    public function mount(): void {
+    public function mount(): void
+    {
         $user = Auth::user();
         $user->load('employee.position', 'employee.department');
 
@@ -53,7 +62,8 @@ new #[Title('Configuración de Perfil')] class extends Component {
     /**
      * Update the profile information for the currently authenticated user.
      */
-    public function updateProfileInformation(): void {
+    public function updateProfileInformation(): void
+    {
         $user = Auth::user();
 
         $validated = $this->validate(array_merge(
@@ -94,7 +104,8 @@ new #[Title('Configuración de Perfil')] class extends Component {
     /**
      * Send an email verification notification to the current user.
      */
-    public function resendVerificationNotification(): void {
+    public function resendVerificationNotification(): void
+    {
         $user = Auth::user();
 
         if ($user->hasVerifiedEmail()) {
@@ -109,13 +120,15 @@ new #[Title('Configuración de Perfil')] class extends Component {
     }
 
     #[Computed]
-    public function hasUnverifiedEmail(): bool {
-        return Auth::user() instanceof MustVerifyEmail && !Auth::user()->hasVerifiedEmail();
+    public function hasUnverifiedEmail(): bool
+    {
+        return Auth::user() instanceof MustVerifyEmail && ! Auth::user()->hasVerifiedEmail();
     }
 
     #[Computed]
-    public function showDeleteUser(): bool {
-        return !Auth::user() instanceof MustVerifyEmail
+    public function showDeleteUser(): bool
+    {
+        return ! Auth::user() instanceof MustVerifyEmail
             || (Auth::user() instanceof MustVerifyEmail && Auth::user()->hasVerifiedEmail());
     }
 }; ?>
@@ -126,7 +139,7 @@ new #[Title('Configuración de Perfil')] class extends Component {
     <flux:heading class="sr-only">{{ __('Configuración de Perfil') }}</flux:heading>
 
     <x-core::settings.layout :heading="__('Mi Perfil de Funcionario')" :subheading="__('Gestiona tu información personal e institucional.')">
-        <form wire:submit="updateProfileInformation" class="space-y-8 mt-8">
+        <form wire:submit.prevent="updateProfileInformation" class="space-y-8 mt-8">
 
             <!-- Sección: Información de Cuenta (Acceso) -->
             <div
