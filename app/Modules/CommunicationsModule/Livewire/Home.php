@@ -373,7 +373,7 @@ class Home extends Component
             'recentNotifications' => $recentNotifications,
             'featuredShoutout' => $featuredShoutout,
             'employees' => $employees,
-        ])->layout('layouts.app', [
+        ])->layout('layouts.guest', [
             'title' => 'Comunicaciones',
         ]);
     }
