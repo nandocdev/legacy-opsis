@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@600;700&family=Work+Sans:wght@400;500;600;700&display=swap');
 @import 'tailwindcss';
 @import '../../vendor/livewire/flux/dist/flux.css';
 
@@ -10,9 +10,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-    /* typography — compact, monospace for data, sans for UI */
-    --font-family-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
-    --font-family-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
+    /* ── Control Tower WFM — typography ────────────────────
+       Hanken Grotesk: headings, nav, KPI values, landmarks.
+       Work Sans: operational data, tables, forms, body. */
+    --font-display: 'Hanken Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-family-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-family-mono: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
 
     /* ── Neutral scale (Slate) ─────────────────────────── */
     /* Legacy wfm-navy aliases now resolve to Slate so existing views stay neutral. */
@@ -28,21 +32,48 @@
     --color-wfm-navy-900: #0f172a;
     --color-wfm-navy-950: #020617;
 
-    /* Info blue — only interactive/semantic use */
-    --color-wfm-blue-50: #eff6ff;
-    --color-wfm-blue-100: #dbeafe;
-    --color-wfm-blue-200: #bfdbfe;
-    --color-wfm-blue-300: #93c5fd;
-    --color-wfm-blue-400: #60a5fa;
-    --color-wfm-blue-500: #3b82f6;
-    --color-wfm-blue-600: #2563eb;
-    --color-wfm-blue-700: #1d4ed8;
+    /* ── Structural framework (DESIGN.md) ──────────────── */
+    --color-wfm-command: #0f172a;
+    --color-wfm-subnavy: #1e293b;
+    --color-wfm-canvas: #f8fafc;
+    --color-wfm-card: #ffffff;
+    --color-wfm-soft: #f1f5f9;
+    --color-wfm-hairline: #e2e8f0;
+    --color-wfm-strong: #cbd5e1;
 
-    /* Semantic — never custom colors */
-    --color-wfm-success: #16a34a;
+    /* ── Semantic interactive tokens (DESIGN.md) ───────── */
+    --color-wfm-action: #0f172a;
+    --color-wfm-operational: #0284c7;
+    --color-wfm-tertiary: #0d9488;
+
+    /* ── Operational state (DESIGN.md — ≠ compliance) ──── */
+    --color-wfm-active: #0284c7;
+    --color-wfm-available: #10b981;
+    --color-wfm-break: #f59e0b;
+    --color-wfm-offline: #64748b;
+    --color-wfm-exception: #f43f5e;
+
+    /* ── Compliance / adherence state (DESIGN.md) ──────── */
+    --color-wfm-adherent: #10b981;
+    --color-wfm-adherence-warn: #f59e0b;
+    --color-wfm-non-adherent: #f43f5e;
+    --color-wfm-unknown: #64748b;
+
+    /* Info blue — operational use only */
+    --color-wfm-blue-50: #f0f9ff;
+    --color-wfm-blue-100: #e0f2fe;
+    --color-wfm-blue-200: #bae6fd;
+    --color-wfm-blue-300: #7dd3fc;
+    --color-wfm-blue-400: #38bdf8;
+    --color-wfm-blue-500: #0284c7;
+    --color-wfm-blue-600: #0369a1;
+    --color-wfm-blue-700: #075985;
+
+    /* Semantic — aligned to DESIGN.md state palette */
+    --color-wfm-success: #10b981;
     --color-wfm-warning: #f59e0b;
-    --color-wfm-danger: #dc2626;
-    --color-wfm-info: #2563eb;
+    --color-wfm-danger: #f43f5e;
+    --color-wfm-info: #0284c7;
 
     /* Surface */
     --color-wfm-surface: #f8fafc;
@@ -52,7 +83,7 @@
     --color-wfm-surface-muted: #64748b;
 
     /* ── Flux mapping ─────────────────────────────────── */
-    --color-accent: #000000;
+    --color-accent: #0f172a;
     --color-accent-content: #0f172a;
     --color-accent-foreground: #ffffff;
 
@@ -148,9 +179,12 @@
 /* ── KPI value ───────────────────────────────────────── */
 @utility kpi-value {
     @apply text-2xl font-bold tracking-tight text-slate-900 dark:text-white;
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
 }
 @utility kpi-label {
     @apply text-xs font-medium text-wfm-surface-muted uppercase tracking-wider;
+    font-family: var(--font-display);
 }
 @utility kpi-trend-up {
     @apply text-xs font-semibold text-wfm-success;
@@ -160,6 +194,334 @@
 }
 @utility kpi-target {
     @apply text-xs text-wfm-surface-muted;
+}
+
+/* ════════════════════════════════════════════════════════
+   CONTROL TOWER WFM — DESIGN.md implementation
+   Precision + Density + Time + State + Action
+   Light-first. Borders over shadows. Radius ≤ 6px.
+   ════════════════════════════════════════════════════════ */
+
+/* ── Typography scale (DESIGN.md) ─────────────────────── */
+@utility type-display-kpi {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 36px;
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+}
+@utility type-kpi-val {
+    font-family: var(--font-display);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+}
+@utility type-headline-lg {
+    font-family: var(--font-display);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 26px;
+    letter-spacing: -0.015em;
+}
+@utility type-headline-md {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 20px;
+    letter-spacing: -0.01em;
+}
+@utility type-body-base {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+}
+@utility type-body-dense {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 16px;
+}
+@utility type-label-caps {
+    font-family: var(--font-display);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+@utility type-data {
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 16px;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
+}
+@utility tabular-data {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ── Buttons (DESIGN.md § Components/Buttons) ───────────
+   Primary #0f172a · Operational #0284c7 · 4px radius.
+   Dense: 6px 12px · Regular: 8px 16px. */
+@utility btn-wfm-base {
+    @apply inline-flex items-center justify-center gap-1.5 rounded text-xs font-semibold transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    border-radius: 4px;
+    min-height: 32px;
+    padding: 6px 12px;
+}
+@utility btn-wfm-primary {
+    @apply btn-wfm-base bg-wfm-command text-white hover:bg-wfm-subnavy active:bg-wfm-subnavy focus-visible:outline-wfm-command;
+}
+@utility btn-wfm-operational {
+    @apply btn-wfm-base text-white focus-visible:outline-wfm-operational;
+    background-color: var(--color-wfm-operational);
+    &:hover { background-color: #0369a1; }
+    &:active { background-color: #075985; }
+}
+@utility btn-wfm-secondary {
+    @apply btn-wfm-base bg-white text-wfm-command hover:bg-wfm-soft active:bg-wfm-hairline focus-visible:outline-wfm-operational;
+    border: 1px solid var(--color-wfm-strong);
+}
+@utility btn-wfm-ghost {
+    @apply btn-wfm-base bg-transparent text-slate-600 hover:bg-wfm-soft hover:text-wfm-command focus-visible:outline-wfm-operational;
+}
+@utility btn-wfm-destructive {
+    @apply btn-wfm-base text-white focus-visible:outline-wfm-exception;
+    background-color: var(--color-wfm-exception);
+    &:hover { background-color: #e11d48; }
+    &:active { background-color: #be123c; }
+}
+
+/* ── Status badges (DESIGN.md § Status Badges) ──────────
+   h:20px · padding 2px 8px · 11px/600 · radius 3px.
+   Never color-only: always pair with text/icon. */
+@utility badge-wfm-base {
+    @apply inline-flex items-center gap-1 rounded border font-semibold whitespace-nowrap;
+    height: 20px;
+    padding: 2px 8px;
+    font-size: 11px;
+    line-height: 16px;
+    border-radius: 3px;
+    font-family: var(--font-sans);
+}
+@utility badge-wfm-adherente {
+    @apply badge-wfm-base;
+    background-color: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+}
+@utility badge-wfm-no-adherente {
+    @apply badge-wfm-base;
+    background-color: #fff1f2;
+    color: #be123c;
+    border-color: #fecdd3;
+}
+@utility badge-wfm-pausa {
+    @apply badge-wfm-base;
+    background-color: #fffbeb;
+    color: #b45309;
+    border-color: #fde68a;
+}
+@utility badge-wfm-activo {
+    @apply badge-wfm-base;
+    background-color: #f0f9ff;
+    color: #0369a1;
+    border-color: #bae6fd;
+}
+@utility badge-wfm-desconectado {
+    @apply badge-wfm-base;
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+@utility badge-wfm-critical {
+    @apply badge-wfm-base;
+    background-color: #fff1f2;
+    color: #be123c;
+    border-color: #fecdd3;
+}
+@utility badge-wfm-info {
+    @apply badge-wfm-base;
+    background-color: #f0f9ff;
+    color: #0369a1;
+    border-color: #bae6fd;
+}
+@utility badge-wfm-neutral {
+    @apply badge-wfm-base;
+    background-color: #f1f5f9;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+/* ── Data tables (DESIGN.md § Data Tables) ──────────────
+   Wrap 1px/4px · th 32px #f8fafc · td 34px · 12px data. */
+@utility table-wfm-wrap {
+    @apply overflow-hidden bg-white;
+    border: 1px solid var(--color-wfm-hairline);
+    border-radius: 4px;
+}
+@utility table-wfm-head-cell {
+    @apply px-2.5 py-0 text-left font-semibold uppercase whitespace-nowrap text-wfm-surface-muted;
+    background-color: var(--color-wfm-canvas);
+    height: 32px;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    font-family: var(--font-display);
+}
+@utility table-wfm-cell {
+    @apply px-2.5 whitespace-nowrap;
+    height: 34px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 12px;
+    font-family: var(--font-sans);
+}
+@utility table-wfm-cell-numeric {
+    @apply table-wfm-cell text-right;
+    font-variant-numeric: tabular-nums;
+}
+@utility table-wfm-row-hover {
+    &:hover { background-color: var(--color-wfm-canvas); }
+}
+
+/* ── Inputs & filters (DESIGN.md § Inputs) ──────────────
+   bg #fff · border #cbd5e1 · 4px · h 32/36 · focus #0284c7. */
+@utility input-wfm {
+    @apply w-full rounded text-wfm-command placeholder:text-wfm-surface-muted focus:outline-none;
+    background-color: #ffffff;
+    border: 1px solid var(--color-wfm-strong);
+    border-radius: 4px;
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-family: var(--font-sans);
+    &:focus {
+        border-color: var(--color-wfm-operational);
+        box-shadow: 0 0 0 1px var(--color-wfm-operational);
+    }
+    &:disabled {
+        @apply opacity-50 pointer-events-none bg-wfm-soft;
+    }
+}
+@utility filter-bar-wfm {
+    @apply flex items-center gap-2 flex-wrap w-full rounded-md border border-wfm-hairline bg-white px-2.5 py-2;
+}
+
+/* ── KPI cards (DESIGN.md § KPI Cards) ──────────────────
+   bg #fff · 1px #e2e8f0 · 6px · pad 12px 14px.
+   Label caps · value 24px/700 tabular · 2px inset accent. */
+@utility kpi-card-wfm {
+    @apply bg-white relative;
+    border: 1px solid var(--color-wfm-hairline);
+    border-radius: 6px;
+    padding: 12px 14px;
+}
+@utility kpi-card-accent-healthy {
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-adherent);
+}
+@utility kpi-card-accent-warning {
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-adherence-warn);
+}
+@utility kpi-card-accent-critical {
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-non-adherent);
+}
+@utility kpi-card-accent-live {
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-active);
+}
+
+/* ── Operational alerts (DESIGN.md § Operational Alerts) */
+@utility op-alert-wfm {
+    @apply rounded-md border bg-white px-3 py-2.5 flex items-start gap-2.5;
+}
+@utility op-alert-info {
+    border-color: #bae6fd;
+    border-left: 2px solid var(--color-wfm-active);
+}
+@utility op-alert-warning {
+    border-color: #fde68a;
+    border-left: 2px solid var(--color-wfm-adherence-warn);
+}
+@utility op-alert-critical {
+    border-color: #fecdd3;
+    border-left: 2px solid var(--color-wfm-non-adherent);
+}
+@utility op-alert-success {
+    border-color: #a7f3d0;
+    border-left: 2px solid var(--color-wfm-adherent);
+}
+
+/* ── Operational state dots (DESIGN.md § Colors) ────────
+   Operational ≠ compliance. Always pair dot + text/icon. */
+@utility dot-wfm-active {
+    @apply status-dot;
+    background-color: var(--color-wfm-active);
+}
+@utility dot-wfm-available {
+    @apply status-dot;
+    background-color: var(--color-wfm-available);
+}
+@utility dot-wfm-break {
+    @apply status-dot;
+    background-color: var(--color-wfm-break);
+}
+@utility dot-wfm-offline {
+    @apply status-dot;
+    background-color: var(--color-wfm-offline);
+}
+@utility dot-wfm-exception {
+    @apply status-dot;
+    background-color: var(--color-wfm-exception);
+}
+
+/* ── Schedule grid cells (DESIGN.md § Schedule Grid) ────
+   Conflict must be explicit — never color-only. */
+@utility sched-cell {
+    @apply rounded border border-wfm-hairline bg-white text-[11px] px-1.5 py-1 transition-colors;
+    min-height: 28px;
+}
+@utility sched-cell-selected {
+    border-color: var(--color-wfm-operational);
+    box-shadow: 0 0 0 1px var(--color-wfm-operational);
+}
+@utility sched-cell-conflict {
+    background-color: #fff1f2;
+    border-color: var(--color-wfm-non-adherent);
+    border-style: dashed;
+}
+@utility sched-cell-locked {
+    @apply bg-wfm-soft opacity-60 pointer-events-none;
+}
+@utility sched-cell-modified {
+    border-color: var(--color-wfm-adherence-warn);
+    border-style: dotted;
+}
+
+/* ── Command sidebar (DESIGN.md § Layout) ───────────────
+   224px fixed · collapse ~64px · mobile drawer.
+   Deep slate command structure. */
+@utility command-sidebar {
+    width: 14rem;
+    background-color: var(--color-wfm-command);
+    color: #e2e8f0;
+}
+@utility command-sidebar-item {
+    @apply flex items-center gap-2.5 rounded px-2.5 py-1.5 text-xs font-medium transition-colors select-none;
+    color: #cbd5e1;
+    &:hover {
+        background-color: var(--color-wfm-subnavy);
+        color: #ffffff;
+    }
+}
+@utility command-sidebar-item-active {
+    background-color: var(--color-wfm-subnavy);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-operational);
 }
 
 /* ── Compact Sidebar overrides (Flux) ─────────────────── */
@@ -218,18 +580,34 @@
     @apply relative inline-flex h-2 w-2 rounded-full bg-wfm-success;
 }
 
-/* ── Compact sidebar ─────────────────────────────────── */
+/* ── Compact sidebar — Command navy (DESIGN.md) ─────────── */
 @utility wfm-sidebar-item {
     @apply flex items-center gap-2.5 px-2.5 py-2 sm:py-1.5 rounded text-xs font-medium transition-colors select-none active:scale-[0.99];
+    color: #cbd5e1;
+    font-family: var(--font-display);
+    &:hover {
+        background-color: var(--color-wfm-subnavy);
+        color: #ffffff;
+    }
 }
 @utility wfm-sidebar-item-active {
-    @apply bg-slate-100 text-slate-900 font-semibold dark:bg-slate-800 dark:text-white;
+    background-color: var(--color-wfm-subnavy);
+    color: #ffffff;
+    font-weight: 600;
+    box-shadow: inset 2px 0 0 0 var(--color-wfm-operational);
 }
 @utility wfm-sidebar-item-inactive {
-    @apply text-wfm-surface-muted hover:bg-wfm-surface-hover hover:text-wfm-navy-700 dark:hover:text-white;
+    color: #94a3b8;
+    &:hover {
+        background-color: var(--color-wfm-subnavy);
+        color: #ffffff;
+    }
 }
 @utility wfm-sidebar-group {
-    @apply text-[10px] font-semibold uppercase tracking-widest text-wfm-surface-muted px-2.5 pb-1 pt-3;
+    @apply text-[10px] font-semibold uppercase tracking-widest px-2.5 pb-1 pt-3;
+    color: #64748b;
+    font-family: var(--font-display);
+    letter-spacing: 0.08em;
 }
 
 /* ── Mobile Scroll & Touch Optimization ─────────────── */
