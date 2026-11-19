@@ -4,16 +4,22 @@
     'clearWire' => null,
 ])
 
-<div {{ $attributes->merge(['class' => 'flex items-center gap-2 flex-wrap w-full']) }}>
-    <span class="text-[10px] font-semibold uppercase tracking-wider text-wfm-surface-muted">{{ $label }}</span>
+{{--
+    Filter bar — DESIGN.md § Inputs & Filters.
+    Visible on desktop for central workflows; drawer on mobile.
+    date-range · search · select · multi-select · status · queue/team · reset.
+--}}
 
-    <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
+<div {{ $attributes->merge(['class' => 'filter-bar-wfm']) }}>
+    <span class="type-label-caps flex-shrink-0 text-slate-500">{{ $label }}</span>
+
+    <div class="flex min-w-0 flex-1 flex-wrap items-center gap-2">
         {{ $slot }}
     </div>
 
     @if($clear && $clearWire)
-        <button wire:click="{{ $clearWire }}"
-            class="text-xs font-medium text-wfm-surface-muted hover:text-wfm-navy-700 dark:hover:text-white transition-colors px-2 py-1 rounded hover:bg-wfm-surface-hover">
+        <button type="button" wire:click="{{ $clearWire }}"
+            class="btn-wfm-ghost flex-shrink-0" style="min-height:28px">
             Limpiar
         </button>
     @endif

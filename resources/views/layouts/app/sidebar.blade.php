@@ -5,12 +5,12 @@
     @include('partials.head')
 </head>
 
-<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+<body class="min-h-dvh bg-wfm-canvas text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
     @php($authUser = auth()->user())
 
     <div class="flex min-h-dvh">
         <flux:sidebar sticky collapsible="mobile"
-            class="border-e border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900">
+            class="border-e border-slate-800 bg-wfm-command text-xs text-slate-200">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ $authUser ? route('dashboard') : route('home') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
@@ -59,7 +59,7 @@
                     <livewire:core.shared.notification-bell />
                 </flux:sidebar.nav>
 
-                <div class="border-t border-slate-200 px-2.5 py-2 dark:border-slate-800">
+                <div class="border-t border-white/10 px-2.5 py-2">
                     <flux:dropdown position="bottom" align="start">
                         <flux:sidebar.profile :name="$authUser->name" :initials="$authUser->initials()"
                             icon:trailing="chevrons-up-down" data-test="sidebar-menu-button" />

@@ -1,7 +1,9 @@
 <div class="p-6 lg:p-8  mx-auto flex-1 flex flex-col">
     <div data-tour="planning-header" class="flex items-center gap-4">
+        @if(!$embedded)
         <flux:button href="{{ route('schedules.planning.team', ['week' => $week->id, 'team' => $employee->team_id]) }}"
             icon="arrow-left" variant="ghost" wire:navigate />
+        @endif
         <div class="flex-1">
             <flux:heading size="xl">{{ __('Editar Horario Semanal') }}: {{ $employee->full_name }}</flux:heading>
             <flux:subheading class="mt-1">
@@ -84,11 +86,13 @@
         </div>
 
         <div data-tour="planning-actions" class="flex justify-end gap-3">
+            @if(!$embedded)
             <flux:button
                 href="{{ route('schedules.planning.team', ['week' => $week->id, 'team' => $employee->team_id]) }}"
                 variant="ghost" wire:navigate>
                 {{ __('Cancelar') }}
             </flux:button>
+            @endif
             <flux:button type="submit" variant="primary">
                 {{ __('Guardar Horario Semanal') }}
             </flux:button>

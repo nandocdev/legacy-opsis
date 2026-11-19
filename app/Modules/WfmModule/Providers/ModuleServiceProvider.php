@@ -13,6 +13,7 @@ use App\Modules\WfmModule\Listeners\SendLeaveRequestNotification;
 use App\Modules\WfmModule\Listeners\SendScheduleNotification;
 use App\Modules\WfmModule\Listeners\SendShiftSwapNotification;
 use App\Modules\WfmModule\Livewire\EmployeeWeeklyPlanning;
+use App\Modules\WfmModule\Livewire\ImportWeeklySchedule;
 use App\Modules\WfmModule\Livewire\ManageAbsenceReasons;
 use App\Modules\WfmModule\Livewire\ManageActivityTypes;
 use App\Modules\WfmModule\Livewire\ManageAgentStates;
@@ -136,6 +137,7 @@ class ModuleServiceProvider extends ServiceProvider
         Livewire::component('wfm.manage-scheduled-activities', ManageScheduledActivities::class);
         Livewire::component('wfm.weekly-planning', WeeklyPlanning::class);
         Livewire::component('wfm.weekly-planning-teams', WeeklyPlanningTeams::class);
+        Livewire::component('wfm.import-weekly-schedule', ImportWeeklySchedule::class);
         Livewire::component('wfm.team-weekly-planning', TeamWeeklyPlanning::class);
         Livewire::component('wfm.employee-weekly-planning', EmployeeWeeklyPlanning::class);
         Livewire::component('wfm.my-schedule', MySchedule::class);

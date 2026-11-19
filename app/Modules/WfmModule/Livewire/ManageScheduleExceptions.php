@@ -11,7 +11,10 @@ use App\Modules\WfmModule\DTOs\AbsenceReportDTO;
 use App\Modules\WfmModule\Enums\AbsenceReasonType;
 use App\Modules\WfmModule\Livewire\Forms\ExceptionForm;
 use App\Modules\WfmModule\Models\AbsenceReasonCode;
+use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\ScheduleException;
+use App\Modules\WfmModule\Models\WeeklySchedule;
+use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -35,7 +38,58 @@ class ManageScheduleExceptions extends Component
 
     public string $reasonFilter = '';
 
+    public string $originFilter = '';
+
     public ?int $teamFilter = null;
+
+    public ?int $detailId = null;
+
+    public $detailException = null;
+
+    public $detailAssignment = null;
+
+    public $detailIntraday;
+
+    public $previewAssignment = null;
+
+    public function updated($name): void
+    {
+        if (in_array($name, ['form.employee_id', 'form.start_at'], true)) {
+            $this->loadPreviewAssignment();
+        }
+
+        if (in_array($name, ['search', 'dateFrom', 'dateTo', 'reasonFilter', 'teamFilter', 'originFilter'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    private function loadPreviewAssignment(): void
+    {
+        $this->previewAssignment = null;
+
+        try {
+            if (empty($this->form->employee_id) || empty($this->form->start_at)) {
+                return;
+            }
+
+            $date = Carbon::parse($this->form->start_at);
+
+            $week = WeeklySchedule::whereDate('week_start_date', '<=', $date->toDateString())
+                ->whereDate('week_end_date', '>=', $date->toDateString())
+                ->first();
+
+            if (! $week) {
+                return;
+            }
+
+            $this->previewAssignment = WeeklyScheduleAssignment::with('schedule')
+                ->where('weekly_schedule_id', $week->id)
+                ->where('employee_id', $this->form->employee_id)
+                ->where('day_of_week', $date->dayOfWeekIso)
+                ->first();
+        } catch (\Throwable $th) {
+        }
+    }
 
     public bool $showF1Preview = false;
 
@@ -76,14 +130,23 @@ class ManageScheduleExceptions extends Component
     {
         $this->form->reset();
         $this->selectedExceptionId = null;
+        $this->previewAssignment = null;
         $this->showCreateModal = true;
     }
 
     public function edit(int $id): void
     {
         $exception = ScheduleException::findOrFail($id);
+
+        if ($exception->origin_type) {
+            \Flux::toast(__('Esta excepción fue generada por un proceso (permiso aprobado) y debe gestionarse desde su solicitud de origen.'), variant: 'warning');
+
+            return;
+        }
+
         $this->selectedExceptionId = $id;
         $this->form->setException($exception);
+        $this->loadPreviewAssignment();
         $this->showCreateModal = true;
     }
 
@@ -189,8 +252,68 @@ class ManageScheduleExceptions extends Component
 
     public function delete(int $id): void
     {
-        ScheduleException::destroy($id);
+        $exception = ScheduleException::findOrFail($id);
+
+        if ($exception->origin_type) {
+            \Flux::toast(__('No se puede eliminar: está vinculada a una solicitud aprobada. Cancele o modifique la solicitud de origen.'), variant: 'danger');
+
+            return;
+        }
+
+        $exception->delete();
         \Flux::toast(__('Excepción eliminada.'));
+    }
+
+    public function showDetail(int $id): void
+    {
+        $exception = ScheduleException::with(['employee.team', 'reason', 'creator'])->findOrFail($id);
+
+        $this->detailId = $id;
+        $this->detailException = $exception;
+        $this->detailAssignment = null;
+        $this->detailIntraday = collect();
+
+        $dayOfWeek = $exception->start_at->dayOfWeekIso;
+
+        $week = WeeklySchedule::whereDate('week_start_date', '<=', $exception->start_at->toDateString())
+            ->whereDate('week_end_date', '>=', $exception->start_at->toDateString())
+            ->first();
+
+        if ($week) {
+            $this->detailAssignment = WeeklyScheduleAssignment::with('schedule')
+                ->where('weekly_schedule_id', $week->id)
+                ->where('employee_id', $exception->employee_id)
+                ->where('day_of_week', $dayOfWeek)
+                ->first();
+        }
+
+        $this->detailIntraday = IntradayActivity::with('activityType')
+            ->where('employee_id', $exception->employee_id)
+            ->whereRaw('time_range && tstzrange(?, ?)', [
+                $exception->start_at->toIso8601String(),
+                $exception->end_at->toIso8601String(),
+            ])
+            ->get();
+
+        $this->dispatch('modal-show', name: 'exception-details');
+    }
+
+    public function closeDetail(): void
+    {
+        $this->detailId = null;
+        $this->detailException = null;
+        $this->detailAssignment = null;
+        $this->detailIntraday = collect();
+        $this->dispatch('modal-close', name: 'exception-details');
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'reasonFilter', 'originFilter', 'teamFilter']);
+        $this->dateFrom = now()->startOfMonth()->toDateString();
+        $this->dateTo = now()->endOfMonth()->toDateString();
+        $this->statusFilter = ['active', 'pending'];
+        $this->resetPage();
     }
 
     public function updatedStatusFilter(): void
@@ -198,13 +321,16 @@ class ManageScheduleExceptions extends Component
         $this->resetPage();
     }
 
-    public function render()
+    public function updatedOriginFilter(): void
     {
-        $user = Auth::user();
-        $employee = $user->employee;
+        $this->resetPage();
+    }
+
+    private function filteredQuery(bool $withStatus = true)
+    {
         $now = now();
 
-        $exceptions = ScheduleException::query()
+        return ScheduleException::query()
             ->with(['employee', 'reason', 'creator'])
             ->when($this->search, function ($query) {
                 $query->whereHas('employee', function ($q) {
@@ -217,7 +343,9 @@ class ManageScheduleExceptions extends Component
             ->when($this->dateFrom, fn ($q) => $q->whereDate('end_at', '>=', $this->dateFrom))
             ->when($this->dateTo, fn ($q) => $q->whereDate('start_at', '<=', $this->dateTo))
             ->when($this->reasonFilter, fn ($q) => $q->where('absence_reason_code_id', $this->reasonFilter))
-            ->when(count($this->statusFilter) < 3, function ($query) use ($now) {
+            ->when($this->originFilter === 'manual', fn ($q) => $q->whereNull('origin_type'))
+            ->when($this->originFilter === 'linked', fn ($q) => $q->whereNotNull('origin_type'))
+            ->when($withStatus && count($this->statusFilter) < 3, function ($query) use ($now) {
                 $query->where(function ($q) use ($now) {
                     if (in_array('active', $this->statusFilter)) {
                         $q->orWhere(function ($sq) use ($now) {
@@ -232,7 +360,30 @@ class ManageScheduleExceptions extends Component
                         $q->orWhereDate('end_at', '<', $now->toDateString());
                     }
                 });
-            })
+            });
+    }
+
+    private function kpiCounts(): array
+    {
+        $base = $this->filteredQuery(false)->reorder();
+        $today = now()->toDateString();
+
+        return [
+            'total' => (clone $base)->count(),
+            'active' => (clone $base)->whereDate('start_at', '<=', $today)->whereDate('end_at', '>=', $today)->count(),
+            'employees' => (clone $base)->distinct()->count('employee_id'),
+            'full_day' => (clone $base)->where('is_full_day', true)->count(),
+            'partial' => (clone $base)->where('is_full_day', false)->count(),
+        ];
+    }
+
+    public function render()
+    {
+        $user = Auth::user();
+        $employee = $user->employee;
+        $now = now();
+
+        $exceptions = $this->filteredQuery()
             ->orderBy('start_at', 'desc')
             ->paginate(15);
 
@@ -246,6 +397,7 @@ class ManageScheduleExceptions extends Component
             'reasons' => AbsenceReasonCode::all(),
             'managedTeams' => $managedTeams,
             'now' => $now,
+            'kpis' => $this->kpiCounts(),
         ]);
     }
 }

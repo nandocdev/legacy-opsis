@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
+use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveShiftSwapAction;
 use App\Modules\WfmModule\Actions\RejectShiftSwapAction;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
@@ -23,6 +24,35 @@ class WfmSwapApprovals extends Component
 
     public string $currentTab = 'pending';
 
+    public string $search = '';
+
+    public string $statusFilter = '';
+
+    public string $teamFilter = '';
+
+    public string $fromDate = '';
+
+    public string $toDate = '';
+
+    public $decisionId = null;
+
+    public string $decisionKind = '';
+
+    public string $decisionComment = '';
+
+    public function updated($name): void
+    {
+        if (in_array($name, ['search', 'statusFilter', 'teamFilter', 'fromDate', 'toDate', 'currentTab'], true)) {
+            $this->resetPage();
+        }
+    }
+
+    public function clearFilters(): void
+    {
+        $this->reset(['search', 'statusFilter', 'teamFilter', 'fromDate', 'toDate']);
+        $this->resetPage();
+    }
+
     public $selectedRequest = null;
 
     public $requesterShift = null;
@@ -39,8 +69,8 @@ class WfmSwapApprovals extends Component
         $this->selectedRequest = ShiftSwapRequest::with([
             'requester',
             'recipient',
-            'requester.employee.team',
-            'recipient.employee.team',
+            'requester.employee.team.supervisor',
+            'recipient.employee.team.supervisor',
             'approvals',
             'approvals.approver',
         ])->findOrFail($requestId);
@@ -142,9 +172,111 @@ class WfmSwapApprovals extends Component
         }
     }
 
-    public function render()
+    public function openDecision($requestId, string $kind)
+    {
+        if (! in_array($kind, ['approve', 'reject'], true)) {
+            return;
+        }
+
+        $this->decisionId = $requestId;
+        $this->decisionKind = $kind;
+        $this->decisionComment = '';
+        $this->showDetails($requestId);
+        $this->dispatch('modal-show', name: 'swap-decision');
+    }
+
+    public function confirmDecision(ApproveShiftSwapAction $approveAction, RejectShiftSwapAction $rejectAction)
+    {
+        if (! $this->decisionId) {
+            return;
+        }
+
+        $this->validate([
+            'decisionComment' => $this->decisionKind === 'reject' ? 'required|string|min:5' : 'nullable|string',
+        ], [], ['decisionComment' => 'motivo']);
+
+        try {
+            $this->authorize('wfm.swaps.manage');
+
+            if ($this->decisionKind === 'reject') {
+                $rejectAction->execute((int) $this->decisionId, (int) Auth::id(), $this->decisionComment);
+                \Flux::toast('Cambio de turno rechazado.');
+            } else {
+                $approveAction->execute((int) $this->decisionId, (int) Auth::id());
+                \Flux::toast('Cambio de turno aprobado y aplicado correctamente.', variant: 'success');
+            }
+        } catch (\Throwable $e) {
+            \Flux::toast('Error al resolver: '.$e->getMessage(), variant: 'danger');
+        }
+
+        $this->decisionId = null;
+        $this->decisionKind = '';
+        $this->decisionComment = '';
+        $this->dispatch('modal-close', name: 'swap-decision');
+        $this->selectedRequest = null;
+    }
+
+    private function baseQuery()
     {
         $query = ShiftSwapRequest::with(['requester.employee.team', 'recipient.employee.team']);
+
+        if (filled($this->search)) {
+            $term = '%'.strtolower(trim($this->search)).'%';
+            $query->where(function ($q) use ($term) {
+                if (is_numeric(trim($this->search))) {
+                    $q->where('id', (int) trim($this->search));
+                }
+                $q->orWhereHas('requester.employee', fn ($sq) => $sq
+                    ->whereRaw('LOWER(first_name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(last_name) LIKE ?', [$term]));
+                $q->orWhereHas('recipient.employee', fn ($sq) => $sq
+                    ->whereRaw('LOWER(first_name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(last_name) LIKE ?', [$term]));
+            });
+        }
+
+        if (filled($this->statusFilter)) {
+            $query->where('status', $this->statusFilter);
+        }
+
+        if (filled($this->teamFilter)) {
+            $teamId = (int) $this->teamFilter;
+            $query->where(fn ($q) => $q
+                ->whereHas('requester.employee', fn ($sq) => $sq->where('team_id', $teamId))
+                ->orWhereHas('recipient.employee', fn ($sq) => $sq->where('team_id', $teamId)));
+        }
+
+        if (filled($this->fromDate)) {
+            $query->whereDate('start_date', '>=', $this->fromDate);
+        }
+
+        if (filled($this->toDate)) {
+            $query->whereDate('start_date', '<=', $this->toDate);
+        }
+
+        return $query;
+    }
+
+    private function kpiCounts(): array
+    {
+        $base = $this->baseQuery()->reorder();
+
+        return [
+            'ready' => (clone $base)->where('status', 'accepted')->count(),
+            'awaiting_peer' => (clone $base)->where('status', 'pending')->count(),
+            'approved' => (clone $base)->where('status', 'approved')->count(),
+            'rejected' => (clone $base)->where('status', 'rejected')->count(),
+        ];
+    }
+
+    public function teamsForFilter()
+    {
+        return Team::active()->orderBy('name')->get(['id', 'name']);
+    }
+
+    public function render()
+    {
+        $query = $this->baseQuery();
 
         if ($this->currentTab === 'pending') {
             $query->whereIn('status', ['pending', 'accepted'])
@@ -159,6 +291,8 @@ class WfmSwapApprovals extends Component
 
         return view('wfm::livewire.wfm-swap-approvals', [
             'requests' => $requests,
+            'kpis' => $this->kpiCounts(),
+            'teams' => $this->teamsForFilter(),
         ])->layout('layouts.app');
     }
 }

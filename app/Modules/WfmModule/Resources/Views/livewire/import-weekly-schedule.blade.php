@@ -1,9 +1,11 @@
 <div class="space-y-6">
+    @if(empty($embedded))
     <x-wfm.page-header title="Importar Horario por CSV" description="Semana del {{ $week->week_start_date->format('d M') }} al {{ $week->week_end_date->format('d M, Y') }}" tour="wfm.import-weekly">
         <x-slot:actions>
-            <flux:button href="{{ route('schedules.planning.teams', ['week' => $week->id]) }}" icon="arrow-left" variant="ghost" wire:navigate>Volver</flux:button>
+            <flux:button href="{{ route('schedules.planning.board', ['week' => $week->id]) }}" icon="arrow-left" variant="ghost" wire:navigate>Volver</flux:button>
         </x-slot:actions>
     </x-wfm.page-header>
+    @endif
 
     <x-wfm.section title="Seleccionar Archivo" description="Carga un archivo CSV con los horarios de los agentes y define los días correspondientes del periodo semanal.">
         <div class="space-y-4">
@@ -69,7 +71,7 @@
             @endif
 
             <div class="flex justify-end gap-3 pt-4 border-t border-wfm-surface-border">
-                <flux:button variant="ghost" href="{{ route('schedules.planning.teams', ['week' => $week->id]) }}" wire:navigate>
+                <flux:button variant="ghost" href="{{ route('schedules.planning.board', ['week' => $week->id]) }}" wire:navigate>
                     Cancelar
                 </flux:button>
                 @if(!empty($importedData))

@@ -6,7 +6,7 @@ export const tourDefinitions = {
     // 🗓 Planificación Semanal (matriz de horarios por equipo / empleado)
     'wfm-planning': {
         title: 'Planificación Semanal',
-        version: 1,
+        version: 2,
         steps: [
             {
                 element: '[data-tour="planning-header"]',
@@ -39,9 +39,71 @@ export const tourDefinitions = {
                 element: '[data-tour="planning-actions"]',
                 popover: {
                     title: 'Guardado',
-                    description: 'Guarda los cambios del horario. La publicación de la semana se gestiona desde el listado de semanas.',
+                    description: 'Guarda los cambios del horario. La publicación se realiza desde el tablero de la semana, tras validar y revisar el cierre.',
                     side: 'top',
                     align: 'start',
+                },
+            },
+        ],
+    },
+
+    // 🗓 Planning Workspace (tablero semanal: contexto, validación y publicación)
+    'wfm-planning-workspace': {
+        title: 'Tablero de Planificación',
+        version: 1,
+        steps: [
+            {
+                element: '[data-tour="workspace-header"]',
+                popover: {
+                    title: 'Selección de semana',
+                    description: 'El tablero trabaja sobre una semana concreta: cambia de semana, navega a la anterior o siguiente, y verifica si está en borrador o publicada.',
+                    side: 'bottom',
+                    align: 'start',
+                },
+            },
+            {
+                element: '[data-tour="workspace-kpis"]',
+                popover: {
+                    title: 'Indicadores y estado',
+                    description: 'Colaboradores considerados, asignados, sin asignación, turnos, conflictos y cobertura. Prioriza lo que impide publicar.',
+                    side: 'bottom',
+                    align: 'center',
+                },
+            },
+            {
+                element: '[data-tour="workspace-tabs"]',
+                popover: {
+                    title: 'Perspectivas',
+                    description: 'Alterna entre Resumen, Equipos, Por equipo, Colaboradores e Importar sin perder el contexto de la semana.',
+                    side: 'bottom',
+                    align: 'start',
+                },
+            },
+            {
+                element: '[data-tour="workspace-validation"]',
+                popover: {
+                    title: 'Validación',
+                    description: 'Ejecuta la validación para detectar solapes, horarios inválidos y asignaciones faltantes. Si modificas asignaciones, reejecútala.',
+                    side: 'top',
+                    align: 'center',
+                },
+            },
+            {
+                element: '[data-tour="workspace-review"]',
+                popover: {
+                    title: 'Revisión pre-publicación',
+                    description: 'Comprueba que la semana está completa y consistente: asignaciones, validación vigente y cero errores bloqueantes.',
+                    side: 'top',
+                    align: 'center',
+                },
+            },
+            {
+                element: '[data-tour="workspace-publish"]',
+                popover: {
+                    title: 'Publicación',
+                    description: 'Convierte el borrador en horario oficial. Solo se habilita con la revisión completa y sin errores bloqueantes.',
+                    side: 'top',
+                    align: 'end',
                 },
             },
         ],

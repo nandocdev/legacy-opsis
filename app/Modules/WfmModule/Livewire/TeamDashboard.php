@@ -8,6 +8,11 @@ use App\Modules\ConnectModule\Models\AgentCallPerformance;
 use App\Modules\OperationsModule\Actions\GetEmployeePerformanceAction;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\WfmModule\Models\LeaveRequest;
+use App\Modules\WfmModule\Models\ScheduleException;
+use App\Modules\WfmModule\Models\ShiftSwapRequest;
+use App\Modules\WfmModule\Models\WeeklySchedule;
+use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\WfmModule\ExpectedAgentStateInterface;
@@ -34,6 +39,16 @@ class TeamDashboard extends Component
     public array $alerts = [];
 
     public array $roster = [];
+
+    public array $pendingRequests = [];
+
+    public array $teamExceptions = [];
+
+    public array $coverage = [];
+
+    public array $schedulesByEmployee = [];
+
+    public string $dataRefreshedAt = '';
 
     public string $ahtChartOptions = '{}';
 
@@ -81,6 +96,10 @@ class TeamDashboard extends Component
             $this->teamKpis = [];
             $this->stateDistribution = [];
             $this->alerts = [];
+            $this->pendingRequests = [];
+            $this->teamExceptions = [];
+            $this->coverage = [];
+            $this->schedulesByEmployee = [];
             $this->ahtChartOptions = '{}';
 
             return;
@@ -103,6 +122,10 @@ class TeamDashboard extends Component
         $this->buildStateDistribution($employeeIds);
         $this->buildAlerts($employeeIds, $today, $dayOfWeek);
         $this->buildAhtChartData($employeeIds, $today);
+        $this->buildPendingRequests($employeeIds);
+        $this->buildTeamExceptions($employeeIds, $today);
+        $this->buildCoverage($employeeIds, $today);
+        $this->dataRefreshedAt = now()->format('H:i:s');
     }
 
     private function resolveTeams(): Collection
@@ -439,6 +462,166 @@ class TeamDashboard extends Component
             'grid' => ['borderColor' => '#e2e8f0', 'strokeDashArray' => 2],
             'noData' => ['text' => 'Sin datos de AHT para la fecha seleccionada'],
         ]);
+    }
+
+    private function buildPendingRequests(array $employeeIds): void
+    {
+        $items = [];
+
+        $leaves = LeaveRequest::with('employee')
+            ->whereIn('employee_id', $employeeIds)
+            ->where('status', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        foreach ($leaves as $leave) {
+            $items[] = [
+                'kind' => 'Permiso',
+                'employee' => $leave->employee?->full_name ?? '—',
+                'detail' => match ($leave->type) {
+                    'cuatrimestral' => 'Cuatrimestral',
+                    'compensatory' => 'Compensatorio',
+                    default => ucfirst((string) $leave->type),
+                },
+                'date' => $leave->start_time?->format('d M, Y H:i') ?? '—',
+                'requested_at' => $leave->created_at,
+                'route' => 'schedules.leave-management',
+            ];
+        }
+
+        $userIds = Employee::whereIn('id', $employeeIds)->pluck('user_id')->filter()->toArray();
+
+        $swaps = ShiftSwapRequest::with(['requester.employee', 'recipient.employee'])
+            ->whereIn('status', ['pending', 'accepted'])
+            ->where(fn ($q) => $q->whereIn('requester_id', $userIds)->orWhereIn('recipient_id', $userIds))
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        foreach ($swaps as $swap) {
+            $items[] = [
+                'kind' => 'Intercambio',
+                'employee' => ($swap->requester?->employee?->full_name ?? '—').' ⇄ '.($swap->recipient?->employee?->full_name ?? '—'),
+                'detail' => $swap->status === 'accepted' ? 'Aceptado por par' : 'Pendiente de par',
+                'date' => $swap->start_date?->format('d M, Y') ?? '—',
+                'requested_at' => $swap->created_at,
+                'route' => 'schedules.swap-management',
+            ];
+        }
+
+        $this->pendingRequests = collect($items)
+            ->sortByDesc('requested_at')
+            ->take(8)
+            ->values()
+            ->toArray();
+    }
+
+    private function buildTeamExceptions(array $employeeIds, string $today): void
+    {
+        $dayStart = Carbon::parse($today)->startOfDay();
+        $dayEnd = Carbon::parse($today)->endOfDay();
+
+        $items = [];
+
+        $exceptions = ScheduleException::with(['employee', 'reason'])
+            ->whereIn('employee_id', $employeeIds)
+            ->where('start_at', '<=', $dayEnd)
+            ->where('end_at', '>=', $dayStart)
+            ->orderBy('start_at')
+            ->take(10)
+            ->get();
+
+        foreach ($exceptions as $ex) {
+            $items[] = [
+                'employee' => $ex->employee?->full_name ?? '—',
+                'reason' => $ex->reason?->name ?? 'Excepción',
+                'range' => $ex->start_at->format('H:i').' – '.$ex->end_at->format('H:i'),
+                'remarks' => $ex->remarks,
+            ];
+        }
+
+        $leaves = LeaveRequest::with('employee')
+            ->whereIn('employee_id', $employeeIds)
+            ->where('status', 'approved')
+            ->where('start_time', '<=', $dayEnd)
+            ->where('end_time', '>=', $dayStart)
+            ->orderBy('start_time')
+            ->take(10)
+            ->get();
+
+        foreach ($leaves as $leave) {
+            $items[] = [
+                'employee' => $leave->employee?->full_name ?? '—',
+                'reason' => 'Permiso aprobado',
+                'range' => $leave->start_time->format('H:i').' – '.$leave->end_time->format('H:i'),
+                'remarks' => $leave->reason,
+            ];
+        }
+
+        $this->teamExceptions = $items;
+    }
+
+    private function buildCoverage(array $employeeIds, string $today): void
+    {
+        $hours = range(6, 22);
+        $counts = array_fill_keys($hours, 0);
+
+        $week = WeeklySchedule::whereDate('week_start_date', '<=', $today)
+            ->whereDate('week_end_date', '>=', $today)
+            ->first();
+
+        $schedules = [];
+
+        if ($week) {
+            $assignments = WeeklyScheduleAssignment::with('schedule')
+                ->where('weekly_schedule_id', $week->id)
+                ->whereIn('employee_id', $employeeIds)
+                ->get();
+
+            foreach ($assignments as $assignment) {
+                $assignmentDate = $week->week_start_date->copy()->addDays($assignment->day_of_week - 1);
+
+                if ($assignmentDate->toDateString() !== $today) {
+                    continue;
+                }
+
+                $schedules[$assignment->employee_id] = [
+                    'start' => Carbon::parse($assignment->start_time)->format('H:i'),
+                    'end' => Carbon::parse($assignment->end_time)->format('H:i'),
+                    'name' => $assignment->schedule->name ?? '',
+                ];
+
+                try {
+                    $startMin = Carbon::parse($assignment->start_time)->hour * 60 + Carbon::parse($assignment->start_time)->minute;
+                    $endMin = Carbon::parse($assignment->end_time)->hour * 60 + Carbon::parse($assignment->end_time)->minute;
+                    if ($endMin <= $startMin) {
+                        $endMin += 24 * 60;
+                    }
+
+                    foreach ($hours as $hour) {
+                        if ($startMin < ($hour + 1) * 60 && $endMin > $hour * 60) {
+                            $counts[$hour]++;
+                        }
+                    }
+                } catch (\Throwable $th) {
+                }
+            }
+        }
+
+        $this->schedulesByEmployee = $schedules;
+
+        $peak = max($counts);
+        $valley = min($counts);
+
+        $this->coverage = [
+            'hours' => $counts,
+            'peak' => $peak,
+            'peak_hours' => array_keys($counts, $peak),
+            'valley' => $valley,
+            'empty_hours' => array_keys(array_filter($counts, fn ($c) => $c === 0)),
+            'scheduled' => count($schedules),
+        ];
     }
 
     public function render()

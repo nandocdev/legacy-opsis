@@ -1,8 +1,13 @@
 <div class="p-6 lg:p-8 space-y-8 flex-1 flex flex-col">
     <div class="flex items-center justify-between gap-4 mb-8">
+        @if(!$embedded)
         <div class="flex items-center gap-4">
             <flux:button href="{{ route('schedules.planning') }}" icon="arrow-left" variant="ghost" wire:navigate />
             <div>
+        @else
+        <div class="flex items-center gap-4">
+            <div>
+        @endif
                 <flux:heading size="xl">{{ __('Gestión de Equipos') }}</flux:heading>
                 <flux:subheading class="mt-2">
                     {{ __('Semana del') }} {{ $week->week_start_date->format('d M') }} {{ __('al') }}
@@ -10,11 +15,13 @@
                 </flux:subheading>
             </div>
         </div>
+        @if(!$embedded)
         <flux:button href="{{ route('schedules.planning.import', ['week' => $week->id]) }}" variant="primary" icon="document-arrow-up" wire:navigate>
             {{ __('Importar Horario') }}
         </flux:button>
+        @endif
 
-       
+        
     </div>
 
     <flux:table>
@@ -66,11 +73,18 @@
                                 size="sm" icon="check">
                                 {{ __('Asignar') }}
                             </flux:button>
-                            <flux:button
-                                href="{{ route('schedules.planning.team', ['week' => $week->id, 'team' => $team->id]) }}"
-                                variant="subtle" size="sm" icon="eye" wire:navigate>
-                                {{ __('Ver Detalle') }}
-                            </flux:button>
+                            @if($embedded)
+                                <flux:button wire:click="openTeam({{ $team->id }})"
+                                    variant="subtle" size="sm" icon="eye">
+                                    {{ __('Ver Detalle') }}
+                                </flux:button>
+                            @else
+                                <flux:button
+                                    href="{{ route('schedules.planning.team', ['week' => $week->id, 'team' => $team->id]) }}"
+                                    variant="subtle" size="sm" icon="eye" wire:navigate>
+                                    {{ __('Ver Detalle') }}
+                                </flux:button>
+                            @endif
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

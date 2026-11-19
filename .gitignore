@@ -29,3 +29,8 @@ package-lock.json
 .gemini/
 gha-creds-*.json
 storage/framework/views/*.php
+
+/bootstrap/cache/*.php
+!/bootstrap/cache/.gitignore
+
+/storage/logs/*.log
