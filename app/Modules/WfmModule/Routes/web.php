@@ -18,7 +18,9 @@ use App\Modules\WfmModule\Livewire\MyDay;
 use App\Modules\WfmModule\Livewire\MySchedule;
 use App\Modules\WfmModule\Livewire\MyTeam;
 use App\Modules\WfmModule\Livewire\OperationalSettings;
+use App\Modules\WfmModule\Livewire\PlanningWorkspace;
 use App\Modules\WfmModule\Livewire\RequestLeave;
+use App\Modules\WfmModule\Livewire\RequestManager;
 use App\Modules\WfmModule\Livewire\RequestShiftSwap;
 use App\Modules\WfmModule\Livewire\RequestSummary;
 use App\Modules\WfmModule\Livewire\SwapManagement;
@@ -46,7 +48,9 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
 
     Route::get('/wfm-approvals', WfmSwapApprovals::class)->name('wfm-approvals')->can('wfm.swaps.manage');
     Route::get('/manager-approvals', ManagerApprovals::class)->name('manager-approvals');
+    Route::get('/request-manager', RequestManager::class)->name('request-manager');
     Route::get('/planning', WeeklyPlanning::class)->name('planning');
+    Route::get('/planning/board/{week?}', PlanningWorkspace::class)->name('planning.board');
     Route::get('/team-dashboard', TeamDashboard::class)->name('team-dashboard');
     Route::get('/intraday-activities/manage', ManageIntradayActivities::class)->name('intraday-activities.manage');
     Route::get('/exceptions', ManageScheduleExceptions::class)->name('exceptions');
@@ -67,7 +71,3 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
         ->name('request-summary')
         ->can('reports.requests');
 });
-use App\Modules\WfmModule\Livewire\RequestManager;
-    Route::get('/request-manager', RequestManager::class)->name('request-manager');
-use App\Modules\WfmModule\Livewire\PlanningWorkspace;
-    Route::get('/planning/board/{week?}', PlanningWorkspace::class)->name('planning.board');
