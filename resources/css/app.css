@@ -14,21 +14,21 @@
     --font-family-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
     --font-family-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', monospace;
 
-    /* ── WFM Color Palette ────────────────────────────── */
-    /* Primary: Institutional Navy */
-    --color-wfm-navy-50: #e8edf3;
-    --color-wfm-navy-100: #c5d1e2;
-    --color-wfm-navy-200: #9eb2cf;
-    --color-wfm-navy-300: #7793bb;
-    --color-wfm-navy-400: #5a7bac;
-    --color-wfm-navy-500: #3d639d;
-    --color-wfm-navy-600: #315c8a;
-    --color-wfm-navy-700: #1e3a5f;
-    --color-wfm-navy-800: #162e4a;
-    --color-wfm-navy-900: #0f1f33;
-    --color-wfm-navy-950: #08101a;
+    /* ── Neutral scale (Slate) ─────────────────────────── */
+    /* Legacy wfm-navy aliases now resolve to Slate so existing views stay neutral. */
+    --color-wfm-navy-50: #f8fafc;
+    --color-wfm-navy-100: #f1f5f9;
+    --color-wfm-navy-200: #e2e8f0;
+    --color-wfm-navy-300: #cbd5e1;
+    --color-wfm-navy-400: #94a3b8;
+    --color-wfm-navy-500: #64748b;
+    --color-wfm-navy-600: #475569;
+    --color-wfm-navy-700: #334155;
+    --color-wfm-navy-800: #1e293b;
+    --color-wfm-navy-900: #0f172a;
+    --color-wfm-navy-950: #020617;
 
-    /* Accent: crisp blue for interactive elements */
+    /* Info blue — only interactive/semantic use */
     --color-wfm-blue-50: #eff6ff;
     --color-wfm-blue-100: #dbeafe;
     --color-wfm-blue-200: #bfdbfe;
@@ -38,23 +38,23 @@
     --color-wfm-blue-600: #2563eb;
     --color-wfm-blue-700: #1d4ed8;
 
-    /* Semantic */
+    /* Semantic — never custom colors */
     --color-wfm-success: #16a34a;
     --color-wfm-warning: #f59e0b;
     --color-wfm-danger: #dc2626;
-    --color-wfm-info: #3b82f6;
+    --color-wfm-info: #2563eb;
 
     /* Surface */
-    --color-wfm-surface: #f4f6f8;
+    --color-wfm-surface: #f8fafc;
     --color-wfm-surface-card: #ffffff;
-    --color-wfm-surface-hover: #eef1f4;
-    --color-wfm-surface-border: #d1d5db;
-    --color-wfm-surface-muted: #9ca3af;
+    --color-wfm-surface-hover: #f1f5f9;
+    --color-wfm-surface-border: #e2e8f0;
+    --color-wfm-surface-muted: #64748b;
 
     /* ── Flux mapping ─────────────────────────────────── */
-    --color-accent: var(--color-wfm-navy-700);
-    --color-accent-content: var(--color-wfm-navy-900);
-    --color-accent-foreground: var(--color-white);
+    --color-accent: #000000;
+    --color-accent-content: #0f172a;
+    --color-accent-foreground: #ffffff;
 
     --color-success: var(--color-wfm-success);
     --color-warning: var(--color-wfm-warning);
@@ -78,8 +78,8 @@
     --color-zinc-950: var(--color-slate-950);
 
     /* ── Radius constraint: max 6px ────────────────────── */
-    --radius-sm: 3px;
-    --radius-md: 4px;
+    --radius-sm: 4px;
+    --radius-md: 6px;
     --radius-lg: 6px;
     --radius-xl: 6px;
     --radius-2xl: 6px;
@@ -91,18 +91,18 @@
 
 @layer theme {
     .dark {
-        --color-accent: var(--color-wfm-blue-400);
-        --color-accent-content: var(--color-wfm-blue-200);
-        --color-accent-foreground: var(--color-wfm-navy-900);
+        --color-accent: #f1f5f9;
+        --color-accent-content: #ffffff;
+        --color-accent-foreground: #0f172a;
 
-        --color-app: #0f1117;
-        --color-card: #1a1d2e;
+        --color-app: #020617;
+        --color-card: #0f172a;
 
-        --color-wfm-surface: #0f1117;
-        --color-wfm-surface-card: #1a1d2e;
-        --color-wfm-surface-hover: #252840;
-        --color-wfm-surface-border: #2d3148;
-        --color-wfm-surface-muted: #6b7294;
+        --color-wfm-surface: #020617;
+        --color-wfm-surface-card: #0f172a;
+        --color-wfm-surface-hover: #1e293b;
+        --color-wfm-surface-border: #334155;
+        --color-wfm-surface-muted: #94a3b8;
     }
 }
 
@@ -147,7 +147,7 @@
 
 /* ── KPI value ───────────────────────────────────────── */
 @utility kpi-value {
-    @apply text-2xl font-bold tracking-tight text-wfm-navy-800 dark:text-white;
+    @apply text-2xl font-bold tracking-tight text-slate-900 dark:text-white;
 }
 @utility kpi-label {
     @apply text-xs font-medium text-wfm-surface-muted uppercase tracking-wider;
@@ -223,7 +223,7 @@
     @apply flex items-center gap-2.5 px-2.5 py-2 sm:py-1.5 rounded text-xs font-medium transition-colors select-none active:scale-[0.99];
 }
 @utility wfm-sidebar-item-active {
-    @apply bg-wfm-navy-100 text-wfm-navy-800 dark:bg-wfm-navy-800 dark:text-wfm-blue-200 font-semibold;
+    @apply bg-slate-100 text-slate-900 font-semibold dark:bg-slate-800 dark:text-white;
 }
 @utility wfm-sidebar-item-inactive {
     @apply text-wfm-surface-muted hover:bg-wfm-surface-hover hover:text-wfm-navy-700 dark:hover:text-white;

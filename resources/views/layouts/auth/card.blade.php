@@ -1,26 +1,27 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
-    <head>
-        @include('partials.head')
-    </head>
-    <body class="min-h-screen bg-neutral-100 antialiased dark:bg-linear- dark: dark:">
-        <div class="bg-muted flex min-h-svh flex-col items-center justify-center gap-4 p-4 md:p-8">
-            <div class="flex w-full max-w-md flex-col gap-4">
-                <a href="{{ route('home') }}" class="flex flex-col items-center gap-2 font-medium" wire:navigate>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                    </span>
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
-                    <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
-                </a>
+<head>
+    @include('partials.head')
+</head>
 
-                <div class="flex flex-col gap-4">
-                    <div class="rounded-md border bg-white dark:bg-stone-950 dark:border-stone-800 text-stone-800 shadow-xs">
-                        <div class="px-8 py-8">{{ $slot }}</div>
-                    </div>
-                </div>
+<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
+    <div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-4 sm:p-8">
+        <div class="flex w-full max-w-sm flex-col gap-4">
+            <a href="{{ route('home') }}" wire:navigate class="flex flex-col items-center gap-2 font-medium">
+                <span class="flex size-9 items-center justify-center rounded-md">
+                    <x-app-logo-icon class="size-9" />
+                </span>
+                <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
+            </a>
+
+            <div class="rounded-md bg-white p-8 shadow-sm dark:bg-slate-900">
+                {{ $slot }}
             </div>
         </div>
-        @fluxScripts
-    </body>
+    </div>
+
+    @fluxScripts
+</body>
+
 </html>

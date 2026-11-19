@@ -1,16 +1,16 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
 </head>
 
-<body class="min-h-dvh bg-wfm-surface dark:bg-zinc-950">
+<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
     @php($authUser = auth()->user())
 
     <div class="flex min-h-dvh">
         <flux:sidebar sticky collapsible="mobile"
-            class="border-e border-wfm-surface-border bg-wfm-surface-card dark:bg-zinc-900 text-xs">
+            class="border-e border-slate-200 bg-white text-xs dark:border-slate-800 dark:bg-slate-900">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ $authUser ? route('dashboard') : route('home') }}" wire:navigate />
                 <flux:sidebar.collapse class="lg:hidden" />
@@ -24,12 +24,12 @@
                 @else
                     <a href="{{ route('home') }}" wire:navigate
                         class="wfm-sidebar-item {{ request()->routeIs('home') ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
-                        <flux:icon name="home" class="w-3.5 h-3.5 flex-shrink-0" />
-                        <span class="flex-1 truncate">Inicio</span>
+                        <flux:icon name="home" class="size-3.5 flex-shrink-0" />
+                        <span class="flex-1 truncate">{{ __('Inicio') }}</span>
                     </a>
                     <a href="{{ route('login') }}" class="wfm-sidebar-item wfm-sidebar-item-inactive">
-                        <flux:icon name="arrow-right-end-on-rectangle" class="w-3.5 h-3.5 flex-shrink-0" />
-                        <span class="flex-1 truncate">Iniciar sesión</span>
+                        <flux:icon name="arrow-right-end-on-rectangle" class="size-3.5 flex-shrink-0" />
+                        <span class="flex-1 truncate">{{ __('Iniciar sesión') }}</span>
                     </a>
                 @endif
             </flux:sidebar.nav>
@@ -43,14 +43,14 @@
                             <form method="POST" action="{{ route('logout') }}" class="w-full">
                                 @csrf
                                 <button type="submit" class="wfm-sidebar-item w-full text-left wfm-sidebar-item-inactive">
-                                    <flux:icon name="arrow-right-start-on-rectangle" class="w-3.5 h-3.5 flex-shrink-0" />
+                                    <flux:icon name="arrow-right-start-on-rectangle" class="size-3.5 flex-shrink-0" />
                                     <span class="flex-1 truncate">{{ __('Cerrar Sesión') }}</span>
                                 </button>
                             </form>
                         @else
                             <a href="{{ isset($item['route']) ? route($item['route']) : '#' }}" wire:navigate
                                 class="wfm-sidebar-item {{ $item['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
-                                <flux:icon :name="$item['icon']" class="w-3.5 h-3.5 flex-shrink-0" />
+                                <flux:icon :name="$item['icon']" class="size-3.5 flex-shrink-0" />
                                 <span class="flex-1 truncate">{{ $item['label'] }}</span>
                             </a>
                         @endif
@@ -59,7 +59,7 @@
                     <livewire:core.shared.notification-bell />
                 </flux:sidebar.nav>
 
-                <div class="px-2.5 py-2 border-t border-wfm-surface-border">
+                <div class="border-t border-slate-200 px-2.5 py-2 dark:border-slate-800">
                     <flux:dropdown position="bottom" align="start">
                         <flux:sidebar.profile :name="$authUser->name" :initials="$authUser->initials()"
                             icon:trailing="chevrons-up-down" data-test="sidebar-menu-button" />
@@ -91,11 +91,10 @@
             @endif
         </flux:sidebar>
 
-        <div class="flex-1 flex flex-col min-h-dvh">
-
-            <!-- Mobile Header -->
+        <div class="flex min-h-dvh flex-1 flex-col">
+            {{-- Cabecera móvil --}}
             <flux:header
-                class="lg:hidden border-b border-wfm-surface-border bg-wfm-surface-card dark:bg-zinc-900 px-3 sm:px-4 py-2">
+                class="border-b border-slate-200 bg-white px-3 py-2 sm:px-4 dark:border-slate-800 dark:bg-slate-900">
                 <div class="flex items-center gap-2">
                     <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
                     <x-app-logo href="{{ $authUser ? route('dashboard') : route('home') }}" wire:navigate />
@@ -112,7 +111,8 @@
                                         <flux:avatar :name="$authUser?->name ?? 'Invitado'"
                                             :initials="$authUser?->initials() ?? 'NA'" class="!size-7" />
                                         <div class="grid flex-1 text-start text-xs leading-tight">
-                                            <flux:heading class="truncate text-xs">{{ $authUser?->name ?? 'Invitado' }}
+                                            <flux:heading class="truncate text-xs">
+                                                {{ $authUser?->name ?? 'Invitado' }}
                                             </flux:heading>
                                             <flux:text class="truncate text-[10px]">
                                                 {{ $authUser?->email ?? 'Sin sesión' }}
@@ -124,7 +124,8 @@
                             @if($authUser)
                                 <flux:menu.separator />
                                 <flux:menu.radio.group>
-                                    <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate class="!text-xs">
+                                    <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate
+                                        class="!text-xs">
                                         {{ __('Configuración') }}
                                     </flux:menu.item>
                                 </flux:menu.radio.group>
@@ -140,12 +141,7 @@
                         </flux:menu>
                     </flux:dropdown>
                 </div>
-
             </flux:header>
-
-
-
-
 
             {{ $slot }}
             <livewire:core.toast />

@@ -41,7 +41,7 @@
                         @endif
                         <span class="flex-1 truncate">{{ $subItem['label'] }}</span>
                         @if(!empty($subItem['badge']))
-                            <span class="inline-flex items-center justify-center min-w-[1.125rem] h-4 px-1 rounded-full bg-wfm-danger/10 text-[10px] font-bold text-wfm-danger">{{ $subItem['badge'] }}</span>
+                            <span class="inline-flex items-center justify-center min-w-[1.125rem] h-4 px-1 rounded-sm bg-wfm-danger/10 text-[10px] font-semibold text-wfm-danger">{{ $subItem['badge'] }}</span>
                         @endif
                     </a>
                 @endif
@@ -58,7 +58,7 @@
         @endif
         <span class="flex-1 truncate">{{ $item['label'] }}</span>
         @if(!empty($item['badge']))
-            <span class="inline-flex items-center justify-center min-w-[1.125rem] h-4 px-1 rounded-full bg-wfm-danger/10 text-[10px] font-bold text-wfm-danger">{{ $item['badge'] }}</span>
+            <span class="inline-flex items-center justify-center min-w-[1.125rem] h-4 px-1 rounded-sm bg-wfm-danger/10 text-[10px] font-semibold text-wfm-danger">{{ $item['badge'] }}</span>
         @endif
     </a>
 @endif

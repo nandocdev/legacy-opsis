@@ -1,22 +1,27 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     @include('partials.head')
 </head>
 
-<body class="min-h-screen bg-white antialiased dark:bg-linear- dark: dark:">
+<body class="min-h-dvh bg-slate-50 text-slate-900 antialiased dark:bg-slate-950 dark:text-slate-100">
     <div
-        class="relative grid h-dvh flex-col items-center justify-center px-8 sm:px-0 lg:max-w-none lg:grid-cols-2 lg:px-0">
+        class="grid min-h-dvh grid-cols-1 items-center justify-center lg:max-w-none lg:grid-cols-2">
+        {{-- Panel institucional --}}
         <div
-            class="bg-muted relative hidden h-full flex-col p-8 text-white lg:flex dark:border-e dark:border-neutral-800">
-            <div class="absolute inset-0 bg-neutral-900">
-                <img src="{{ asset('img/login_banner_premium.png') }}" alt="Antigravity Workforce Management" class="w-full h-full object-cover opacity-80">
-                <div class="absolute inset-0 bg-linear-"></div>
+            class="relative hidden h-dvh flex-col overflow-hidden border-e border-slate-200 bg-slate-100 p-8 text-slate-900 lg:flex dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100">
+            <div class="absolute inset-0">
+                <img src="{{ asset('img/login_banner_premium.png') }}"
+                    alt="Antigravity Workforce Management"
+                    class="h-full w-full object-cover opacity-60" />
+                <div class="absolute inset-0 bg-slate-950/50"></div>
             </div>
-            <a href="{{ route('home') }}" class="relative z-20 flex items-center text-lg font-medium" wire:navigate>
-                <span class="flex h-10 w-10 items-center justify-center rounded-md">
-                    <x-app-logo-icon class="me-2 h-7 fill-current text-white" />
+
+            <a href="{{ route('home') }}" wire:navigate
+                class="relative z-20 flex items-center gap-2 text-base font-semibold text-white">
+                <span class="flex size-10 items-center justify-center rounded-md">
+                    <x-app-logo-icon class="size-7" />
                 </span>
                 {{ config('app.name', 'Laravel') }}
             </a>
@@ -26,28 +31,31 @@
             @endphp
 
             <div class="relative z-20 mt-auto">
-                <blockquote class="space-y-2">
-                    <flux:heading size="lg">&ldquo;{{ trim($message) }}&rdquo;</flux:heading>
+                <blockquote class="space-y-2 text-white">
+                    <flux:heading size="lg" class="font-medium text-white dark:text-white">&ldquo;{{ trim($message) }}&rdquo;</flux:heading>
                     <footer>
-                        <flux:heading>{{ trim($author) }}</flux:heading>
+                        <flux:text class="text-sm text-slate-200">{{ trim($author) }}</flux:text>
                     </footer>
                 </blockquote>
             </div>
         </div>
-        <div class="w-full lg:p-8">
-            <div class="mx-auto flex w-full flex-col justify-center space-y-4 sm:w-[350px]">
-                <a href="{{ route('home') }}" class="z-20 flex flex-col items-center gap-2 font-medium lg:hidden"
-                    wire:navigate>
-                    <span class="flex h-9 w-9 items-center justify-center rounded-md">
-                        <x-app-logo-icon class="size-9 fill-current text-black dark:text-white" />
-                    </span>
 
-                    <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
-                </a>
+        {{-- Panel del formulario --}}
+        <div class="flex w-full flex-col items-center justify-center px-4 py-8 sm:px-8 lg:p-8">
+            <a href="{{ route('home') }}" wire:navigate
+                class="z-20 mb-6 flex flex-col items-center gap-2 font-medium lg:hidden">
+                <span class="flex size-9 items-center justify-center rounded-md">
+                    <x-app-logo-icon class="size-9" />
+                </span>
+                <span class="sr-only">{{ config('app.name', 'Laravel') }}</span>
+            </a>
+
+            <div class="mx-auto flex w-full max-w-[380px] flex-col gap-4">
                 {{ $slot }}
             </div>
         </div>
     </div>
+
     @fluxScripts
 </body>
 
