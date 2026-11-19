@@ -67,3 +67,5 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
         ->name('request-summary')
         ->can('reports.requests');
 });
+use App\Modules\WfmModule\Livewire\RequestManager;
+    Route::get('/request-manager', RequestManager::class)->name('request-manager');

@@ -38,7 +38,7 @@ class ReportingFrameworkIndex extends Component
                 'title' => 'Gestión de Ausentismo (Capa 4)',
                 'description' => 'Control de permisos, incapacidades y flujos de aprobación.',
                 'items' => [
-                    ['label' => 'Resumen de Solicitudes', 'route' => 'schedules.request-summary', 'icon' => 'envelope-open'],
+                    ['label' => 'Solicitudes y Aprobaciones', 'route' => 'schedules.request-manager', 'icon' => 'envelope-open'],
                     ['label' => 'Inventario de Staffing', 'route' => 'personnel.staffing-summary', 'icon' => 'user-group'],
                 ],
             ],

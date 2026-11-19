@@ -59,9 +59,7 @@ class MenuHelper
                 'submenu' => [
                     ['label' => __('Dashboard del Equipo'), 'route' => 'schedules.team-dashboard', 'pattern' => 'schedules/team-dashboard*', 'permission' => 'schedules.view_team', 'icon' => 'presentation-chart-bar'],
                     ['label' => __('Mi Equipo'), 'route' => 'schedules.my-team', 'pattern' => 'schedules/my-team*', 'permission' => 'schedules.view_team', 'icon' => 'user-group'],
-                    ['label' => __('Aprobar Permisos'), 'route' => 'schedules.manager-approvals', 'pattern' => 'schedules/manager-approvals*', 'permission' => 'schedules.approve_requests', 'icon' => 'check-badge'],
-                    ['label' => __('Aprobaciones Pendientes'), 'route' => 'workflows.pending', 'pattern' => 'workflows/pending*', 'permission' => 'workflows.viewAny', 'icon' => 'clock'],
-                    ['label' => __('Resumen de Solicitudes'), 'route' => 'schedules.request-summary', 'pattern' => 'schedules/reports/requests*', 'permission' => 'schedules.view_team', 'icon' => 'clipboard-document'],
+                    ['label' => __('Solicitudes y Aprobaciones'), 'route' => 'schedules.request-manager', 'pattern' => 'schedules/request-manager*|schedules/manager-approvals*|workflows/pending*|schedules/reports/requests*', 'permission' => ['schedules.approve_requests', 'workflows.viewAny', 'schedules.view_team', 'reports.requests'], 'icon' => 'clipboard-document-check'],
                     ['label' => __('Excepciones'), 'route' => 'schedules.exceptions', 'pattern' => 'schedules/exceptions*', 'permission' => ['schedules.view_team', 'wfm.exceptions.manage'], 'icon' => 'exclamation-triangle'],
                 ],
             ],
