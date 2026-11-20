@@ -137,7 +137,7 @@
         <form wire:submit="createNextWeek" class="space-y-4">
             <flux:field>
                 <flux:label>Fecha de inicio (lunes)</flux:label>
-                <flux:input type="date" wire:model.live="newStartDate" step="7" />
+                <flux:input type="date" wire:model.live="newStartDate" />
                 <flux:error name="newStartDate" />
             </flux:field>
             @if($nextWeekStart && $nextWeekEnd)
