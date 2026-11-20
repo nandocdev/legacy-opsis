@@ -192,3 +192,90 @@ it('replicates imported schedules to team leaders and sets team assignments to 9
         'end_time' => '17:00', // 9 horas
     ]);
 });
+
+test('importer autodetects semicolon delimiter and standard layout', function () {
+    Storage::fake('local');
+
+    $weekly = WeeklySchedule::create([
+        'week_start_date' => '2026-04-13',
+        'week_end_date' => '2026-04-19',
+        'status' => 'draft',
+    ]);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('schedules.manage');
+
+    $csvContent = "usuario;centro;jornada;horario;almuerzo;descanso\n";
+    $csvContent .= "jdoe;WEB;8 Hours;08:00;12:00;10:00\n";
+
+    $file = UploadedFile::fake()->createWithContent('horarios.csv', $csvContent);
+
+    $this->actingAs($user);
+
+    Livewire::test(ImportWeeklySchedule::class, ['week' => $weekly])
+        ->set('csvFile', $file)
+        ->assertHasNoErrors()
+        ->assertSet('importedData.0.usuario', 'jdoe')
+        ->assertSet('importedData.0.entrada', '08:00')
+        ->assertSet('detectedLayout', 'estandar');
+});
+
+test('importer supports explicit time profile with aliases', function () {
+    Storage::fake('local');
+
+    $weekly = WeeklySchedule::create([
+        'week_start_date' => '2026-04-13',
+        'week_end_date' => '2026-04-19',
+        'status' => 'draft',
+    ]);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('schedules.manage');
+
+    $csvContent = "usuario,hora_inicio,hora_fin,almuerzo_ini,almuerzo_fin\n";
+    $csvContent .= "jdoe,08:00,16:00,12:00,12:45\n";
+
+    $file = UploadedFile::fake()->createWithContent('horarios.csv', $csvContent);
+
+    $this->actingAs($user);
+
+    Livewire::test(ImportWeeklySchedule::class, ['week' => $weekly])
+        ->set('csvFile', $file)
+        ->assertHasNoErrors()
+        ->assertSet('detectedLayout', 'explicito')
+        ->assertSet('importedData.0.entrada', '08:00')
+        ->assertSet('importedData.0.salida', '16:00')
+        ->assertSet('importedData.0.fin_almuerzo', '12:45');
+});
+
+test('apply is blocked when rows have descriptive errors', function () {
+    Storage::fake('local');
+
+    $weekly = WeeklySchedule::create([
+        'week_start_date' => '2026-04-13',
+        'week_end_date' => '2026-04-19',
+        'status' => 'draft',
+    ]);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('schedules.manage');
+
+    $csvContent = "usuario,centro,jornada,horario,almuerzo,descanso\n";
+    $csvContent .= "desconocido,WEB,8 Hours,25:00,12:00,10:00\n";
+
+    $file = UploadedFile::fake()->createWithContent('horarios.csv', $csvContent);
+
+    $this->actingAs($user);
+
+    $component = Livewire::test(ImportWeeklySchedule::class, ['week' => $weekly])
+        ->set('csvFile', $file)
+        ->set('importSelectedDays', [1]);
+
+    $issues = $component->get('importedData.0.issues');
+    expect($issues)->not->toBeEmpty();
+    expect(collect($issues)->pluck('level'))->toContain('error');
+
+    $component->call('applyImport');
+
+    $this->assertDatabaseCount('weekly_schedule_assignments', 0);
+});
