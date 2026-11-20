@@ -25,6 +25,27 @@ final class ScheduleValidationService implements ScheduleValidationInterface
     }
 
     /**
+     * Combina una fecha con una hora que puede venir como string (H:i),
+     * objeto Carbon/DateTime (por los casts datetime del modelo) o null.
+     */
+    private function timeOnDate(string $date, mixed $time): ?Carbon
+    {
+        if ($time === null || $time === '') {
+            return null;
+        }
+
+        try {
+            $timePart = $time instanceof \DateTimeInterface
+                ? Carbon::parse($time)->format('H:i')
+                : substr(trim((string) $time), 0, 5);
+
+            return Carbon::parse($date.' '.$timePart);
+        } catch (\Throwable $th) {
+            return null;
+        }
+    }
+
+    /**
      * Verifica si existe una colisión con turnos principales asignados para el mismo día y empleado.
      */
     public function hasWeeklyAssignmentOverlap(
@@ -155,14 +176,16 @@ final class ScheduleValidationService implements ScheduleValidationInterface
                 $exStart = $ex->start_at;
                 $exEnd = $ex->end_at;
 
-                $shiftStart = Carbon::parse($date.' '.$assignment->start_time);
-                $shiftEnd = Carbon::parse($date.' '.$assignment->end_time);
+                // Los horarios del modelo vienen casteados a datetime:
+                // se normalizan a hora antes de combinarlos con la fecha.
+                $shiftStart = $this->timeOnDate($date, $assignment->start_time);
+                $shiftEnd = $this->timeOnDate($date, $assignment->end_time);
 
-                if ($exStart->lt($shiftEnd) && $exEnd->gt($shiftStart)) {
+                if ($shiftStart && $shiftEnd && $exStart->lt($shiftEnd) && $exEnd->gt($shiftStart)) {
                     $conflicts[] = [
                         'type' => 'shift_exception_collision',
                         'employee_name' => $employee->full_name ?? $employee->name,
-                        'message' => "Conflicto en {$employee->name}: Excepción programada ({$exStart->format('H:i')}-{$exEnd->format('H:i')}) se solapa con su turno ({$assignment->start_time}-{$assignment->end_time}).",
+                        'message' => "Conflicto en {$employee->name}: Excepción programada ({$exStart->format('H:i')}-{$exEnd->format('H:i')}) se solapa con su turno ({$shiftStart->format('H:i')}-{$shiftEnd->format('H:i')}).",
                     ];
                 }
             }
