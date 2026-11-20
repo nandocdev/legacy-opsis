@@ -36,6 +36,7 @@
                         <flux:select.option value="pending">Pendiente del par</flux:select.option>
                     @else
                         <flux:select.option value="approved">Aprobado</flux:select.option>
+                        <flux:select.option value="revoked">Revocado</flux:select.option>
                         <flux:select.option value="rejected">Rechazado</flux:select.option>
                         <flux:select.option value="cancelled">Cancelado</flux:select.option>
                     @endif
@@ -81,12 +82,12 @@
                             $reqTime = !empty($reqSnap['start_time']) ? \Illuminate\Support\Carbon::parse($reqSnap['start_time'])->format('H:i') . '–' . \Illuminate\Support\Carbon::parse($recSnap['end_time'] ?? $reqSnap['end_time'] ?? $reqSnap['start_time'])->format('H:i') : null;
                             $recTime = !empty($recSnap['start_time']) ? \Illuminate\Support\Carbon::parse($recSnap['start_time'])->format('H:i') . '–' . \Illuminate\Support\Carbon::parse($reqSnap['end_time'] ?? $recSnap['end_time'] ?? $recSnap['start_time'])->format('H:i') : null;
                             $variant = match($request->status) {
-                                'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'neutral',
+                                'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'neutral', 'revoked' => 'warning',
                                 'accepted' => 'success', default => 'warning'
                             };
                             $statusLabel = match($request->status) {
                                 'pending' => 'Pendiente del par', 'accepted' => 'Aceptado por par', 'approved' => 'Aprobado',
-                                'rejected' => 'Rechazado', 'cancelled' => 'Cancelado', default => ucfirst($request->status)
+                                'rejected' => 'Rechazado', 'cancelled' => 'Cancelado', 'revoked' => 'Revocado', default => ucfirst($request->status)
                             };
                             $canResolve = $request->status === 'accepted';
                         @endphp
@@ -156,12 +157,12 @@
                 $dReqEmp = $selectedRequest->requester?->employee;
                 $dRecEmp = $selectedRequest->recipient?->employee;
                 $dVariant = match($selectedRequest->status) {
-                    'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'neutral',
+                    'approved' => 'success', 'rejected' => 'danger', 'cancelled' => 'neutral', 'revoked' => 'warning',
                     'accepted' => 'success', default => 'warning'
                 };
                 $dStatus = match($selectedRequest->status) {
                     'pending' => 'Pendiente del par', 'accepted' => 'Aceptado por par', 'approved' => 'Aprobado',
-                    'rejected' => 'Rechazado', 'cancelled' => 'Cancelado', default => ucfirst($selectedRequest->status)
+                    'rejected' => 'Rechazado', 'cancelled' => 'Cancelado', 'revoked' => 'Revocado', default => ucfirst($selectedRequest->status)
                 };
             @endphp
             <div>
@@ -223,10 +224,11 @@
                     </div>
                 </li>
                 @foreach($selectedRequest->approvals as $approval)
+                    @php $isRevoked = $approval->status === 'revoked'; @endphp
                     <li class="relative flex gap-3">
-                        <span class="z-10 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border {{ $approval->status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-rose-200 bg-rose-50 text-rose-700' }}"><flux:icon name="{{ $approval->status === 'approved' ? 'check' : 'x-mark' }}" size="xs" /></span>
+                        <span class="z-10 mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border {{ $approval->status === 'approved' ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : ($isRevoked ? 'border-amber-200 bg-amber-50 text-amber-700' : 'border-rose-200 bg-rose-50 text-rose-700') }}"><flux:icon name="{{ $approval->status === 'approved' ? 'check' : ($isRevoked ? 'arrow-uturn-left' : 'x-mark') }}" size="xs" /></span>
                         <div class="pt-1">
-                            <p class="text-[13px] font-semibold text-slate-900">{{ $approval->status === 'approved' ? 'Aprobado' : 'Rechazado' }} por {{ trim(($approval->approver?->first_name ?? '').' '.($approval->approver?->last_name ?? '')) ?: 'WFM' }}</p>
+                            <p class="text-[13px] font-semibold text-slate-900">{{ $approval->status === 'approved' ? 'Aprobado' : ($isRevoked ? 'Revocado' : 'Rechazado') }} por {{ trim(($approval->approver?->first_name ?? '').' '.($approval->approver?->last_name ?? '')) ?: 'WFM' }}</p>
                             <p class="text-[11px] text-slate-500 tabular-nums">{{ $approval->created_at->format('d/m/Y H:i') }}</p>
                             @if($approval->comment)
                                 <p class="mt-1 text-xs italic text-zinc-600 dark:text-slate-400 bg-white dark:bg-zinc-800 p-2 rounded border border-dashed">"{{ $approval->comment }}"</p>
@@ -248,6 +250,9 @@
                             <flux:button wire:click="openDecision({{ $selectedRequest->id }}, 'approve')" variant="primary" size="sm">Aprobar y aplicar…</flux:button>
                             <flux:button wire:click="openDecision({{ $selectedRequest->id }}, 'reject')" variant="subtle" size="sm">Rechazar…</flux:button>
                         @endif
+                        @if($this->canRevoke($selectedRequest))
+                            <flux:button wire:click="openDecision({{ $selectedRequest->id }}, 'revoke')" variant="danger" size="sm">Revocar intercambio…</flux:button>
+                        @endif
                     @endcan
                 </div>
                 <span class="text-xs text-[#006398] font-medium" wire:loading wire:target="confirmDecision,approveSwap,rejectSwap">Procesando…</span>
@@ -259,22 +264,23 @@
     {{-- F. Decisión --}}
     <flux:modal name="swap-decision" class="w-full max-w-md space-y-4">
         <div>
-            <flux:heading size="lg">{{ $decisionKind === 'reject' ? 'Rechazar intercambio' : 'Aprobar intercambio' }}</flux:heading>
+            <flux:heading size="lg">{{ $decisionKind === 'reject' ? 'Rechazar intercambio' : ($decisionKind === 'revoke' ? 'Revocar intercambio aprobado' : 'Aprobar intercambio') }}</flux:heading>
             <flux:subheading>
                 @if($decisionKind === 'reject') El motivo es obligatorio y quedará en la trazabilidad.
+                @elseif($decisionKind === 'revoke') Se restaurarán los turnos originales y se eliminarán las asignaciones temporales. El motivo es obligatorio.
                 @else Se aplicará el intercambio en la planificación según las reglas del sistema. @endif
             </flux:subheading>
         </div>
         <form wire:submit="confirmDecision" class="space-y-4">
             <flux:field>
-                <flux:label>{{ $decisionKind === 'reject' ? 'Motivo del rechazo' : 'Comentario (opcional)' }}</flux:label>
+                <flux:label>{{ $decisionKind === 'approve' ? 'Comentario (opcional)' : ($decisionKind === 'revoke' ? 'Motivo de la revocación' : 'Motivo del rechazo') }}</flux:label>
                 <flux:textarea wire:model="decisionComment" placeholder="…" />
                 <flux:error name="decisionComment" />
             </flux:field>
             <div class="flex justify-end gap-2">
                 <flux:modal.close><flux:button variant="subtle" type="button">Volver</flux:button></flux:modal.close>
-                <flux:button type="submit" :variant="$decisionKind === 'reject' ? 'danger' : 'primary'" wire:loading.attr="disabled">
-                    <span wire:loading.remove>{{ $decisionKind === 'reject' ? 'Confirmar rechazo' : 'Confirmar aprobación' }}</span>
+                <flux:button type="submit" :variant="$decisionKind === 'approve' ? 'primary' : 'danger'" wire:loading.attr="disabled">
+                    <span wire:loading.remove>{{ $decisionKind === 'reject' ? 'Confirmar rechazo' : ($decisionKind === 'revoke' ? 'Confirmar revocación' : 'Confirmar aprobación') }}</span>
                     <span wire:loading>Procesando…</span>
                 </flux:button>
             </div>

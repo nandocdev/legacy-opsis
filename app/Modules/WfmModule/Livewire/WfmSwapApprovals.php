@@ -174,7 +174,7 @@ class WfmSwapApprovals extends Component
 
     public function openDecision($requestId, string $kind)
     {
-        if (! in_array($kind, ['approve', 'reject'], true)) {
+        if (! in_array($kind, ['approve', 'reject', 'revoke'], true)) {
             return;
         }
 
@@ -185,14 +185,14 @@ class WfmSwapApprovals extends Component
         $this->dispatch('modal-show', name: 'swap-decision');
     }
 
-    public function confirmDecision(ApproveShiftSwapAction $approveAction, RejectShiftSwapAction $rejectAction)
+    public function confirmDecision(ApproveShiftSwapAction $approveAction, RejectShiftSwapAction $rejectAction, RevokeApprovedSwapAction $revokeAction)
     {
         if (! $this->decisionId) {
             return;
         }
 
         $this->validate([
-            'decisionComment' => $this->decisionKind === 'reject' ? 'required|string|min:5' : 'nullable|string',
+            'decisionComment' => in_array($this->decisionKind, ['reject', 'revoke'], true) ? 'required|string|min:5' : 'nullable|string',
         ], [], ['decisionComment' => 'motivo']);
 
         try {
@@ -201,6 +201,9 @@ class WfmSwapApprovals extends Component
             if ($this->decisionKind === 'reject') {
                 $rejectAction->execute((int) $this->decisionId, (int) Auth::id(), $this->decisionComment);
                 \Flux::toast('Cambio de turno rechazado.');
+            } elseif ($this->decisionKind === 'revoke') {
+                $revokeAction->execute((int) $this->decisionId, (int) Auth::id(), $this->decisionComment);
+                \Flux::toast('Intercambio revocado: turnos originales restaurados.', variant: 'success');
             } else {
                 $approveAction->execute((int) $this->decisionId, (int) Auth::id());
                 \Flux::toast('Cambio de turno aprobado y aplicado correctamente.', variant: 'success');
@@ -214,6 +217,15 @@ class WfmSwapApprovals extends Component
         $this->decisionComment = '';
         $this->dispatch('modal-close', name: 'swap-decision');
         $this->selectedRequest = null;
+    }
+
+    public function canRevoke($request): bool
+    {
+        if (! $request || $request->status !== 'approved') {
+            return false;
+        }
+
+        return Carbon::parse($request->start_date)->gt(now()->startOfDay());
     }
 
     private function baseQuery()
@@ -283,7 +295,7 @@ class WfmSwapApprovals extends Component
                 ->orderByRaw("CASE WHEN status = 'accepted' THEN 0 ELSE 1 END")
                 ->orderBy('start_date', 'asc');
         } else {
-            $query->whereIn('status', ['approved', 'rejected', 'cancelled'])
+            $query->whereIn('status', ['approved', 'rejected', 'cancelled', 'revoked'])
                 ->orderBy('updated_at', 'desc');
         }
 

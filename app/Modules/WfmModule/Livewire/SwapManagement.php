@@ -435,7 +435,7 @@ class SwapManagement extends Component
 
     public function openDecision($requestId, string $kind)
     {
-        if (! in_array($kind, ['approve', 'reject'], true)) {
+        if (! in_array($kind, ['approve', 'reject', 'revoke'], true)) {
             return;
         }
 
@@ -445,7 +445,7 @@ class SwapManagement extends Component
         $this->dispatch('modal-show', name: 'swap-decision');
     }
 
-    public function confirmDecision(ApproveShiftSwapAction $approveAction, RejectShiftSwapAction $rejectAction)
+    public function confirmDecision(ApproveShiftSwapAction $approveAction, RejectShiftSwapAction $rejectAction, RevokeApprovedSwapAction $revokeAction)
     {
         try {
             $this->authorize('wfm.swaps.manage');
@@ -460,7 +460,7 @@ class SwapManagement extends Component
         }
 
         $this->validate([
-            'decisionComment' => $this->decisionKind === 'reject' ? 'required|string|min:5' : 'nullable|string',
+            'decisionComment' => in_array($this->decisionKind, ['reject', 'revoke'], true) ? 'required|string|min:5' : 'nullable|string',
         ], [], ['decisionComment' => 'motivo']);
 
         $request = ShiftSwapRequest::findOrFail($this->decisionId);
@@ -496,6 +496,9 @@ class SwapManagement extends Component
                 $resolved->recipient?->notify(new SwapStatusChangedNotification($dto));
 
                 \Flux::toast('Cambio de turno rechazado.');
+            } elseif ($this->decisionKind === 'revoke') {
+                $revokeAction->execute((int) $request->id, (int) Auth::id(), $this->decisionComment);
+                \Flux::toast('Intercambio revocado: turnos originales restaurados.', variant: 'success');
             } else {
                 $approveAction->execute((int) $request->id, (int) Auth::id());
                 \Flux::toast('Cambio de turno aprobado y aplicado correctamente.', variant: 'success');
@@ -512,6 +515,15 @@ class SwapManagement extends Component
         $this->decisionKind = '';
         $this->decisionComment = '';
         $this->dispatch('modal-close', name: 'swap-decision');
+    }
+
+    public function canRevoke($request): bool
+    {
+        if (! $request || $request->status !== 'approved') {
+            return false;
+        }
+
+        return Carbon::parse($request->start_date)->gt(now()->startOfDay());
     }
 
     // ── Asistente de creación ─────────────────────────────────
