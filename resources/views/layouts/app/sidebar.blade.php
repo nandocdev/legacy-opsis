@@ -48,7 +48,7 @@
                                 </button>
                             </form>
                         @else
-                            <a href="{{ isset($item['route']) ? route($item['route']) : '#' }}" wire:navigate
+                            <a href="{{ isset($item['route']) && \Illuminate\Support\Facades\Route::has($item['route']) ? route($item['route']) : '#' }}" wire:navigate
                                 class="wfm-sidebar-item {{ $item['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
                                 <flux:icon :name="$item['icon']" class="size-3.5 flex-shrink-0" />
                                 <span class="flex-1 truncate">{{ $item['label'] }}</span>

@@ -31,7 +31,7 @@
                         </div>
                     </div>
                 @else
-                    @php($href = isset($subItem['route']) ? route($subItem['route'], $subItem['params'] ?? []) : '#')
+                    @php($href = isset($subItem['route']) && \Illuminate\Support\Facades\Route::has($subItem['route']) ? route($subItem['route'], $subItem['params'] ?? []) : '#')
                     <a href="{{ $href }}"
                        wire:navigate
                        class="wfm-sidebar-item min-h-[34px] {{ $subItem['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
@@ -50,7 +50,7 @@
         </div>
     </div>
 @else
-    @php($href = isset($item['route']) ? route($item['route'], $item['params'] ?? []) : '#')
+    @php($href = isset($item['route']) && \Illuminate\Support\Facades\Route::has($item['route']) ? route($item['route'], $item['params'] ?? []) : '#')
     <a href="{{ $href }}"
        wire:navigate
        class="wfm-sidebar-item min-h-[36px] {{ $item['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
