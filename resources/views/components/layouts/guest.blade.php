@@ -18,6 +18,12 @@
                 wire:navigate>
                 {{ __('Inicio') }}
             </flux:navbar.item>
+            @auth
+                <flux:navbar.item icon="squares-2x2" href="{{ route('dashboard') }}" :current="request()->routeIs('dashboard')"
+                    wire:navigate>
+                    {{ __('Ir a dashboard') }}
+                </flux:navbar.item>
+            @endauth
             <flux:navbar.item icon="rectangle-group" href="#">Recursos Operativos</flux:navbar.item>
             <flux:navbar.item icon="user-group" href="#">Centro del Empleado</flux:navbar.item>
             <flux:navbar.item icon="document-text" href="#">Noticias</flux:navbar.item>
@@ -32,6 +38,10 @@
                     name="{{ auth()->user()->name }}" />
 
                 <flux:menu>
+                    <flux:menu.item icon="squares-2x2" href="{{ route('dashboard') }}" wire:navigate>
+                        {{ __('Ir a dashboard') }}
+                    </flux:menu.item>
+
                     <flux:menu.item icon="user" href="{{ route('profile.edit') ?? '#' }}" wire:navigate>
                         {{ __('Mi Perfil') }}
                     </flux:menu.item>
@@ -69,6 +79,12 @@
                 wire:navigate>
                 {{ __('Inicio') }}
             </flux:sidebar.item>
+            @auth
+                <flux:sidebar.item icon="squares-2x2" href="{{ route('dashboard') }}" :current="request()->routeIs('dashboard')"
+                    wire:navigate>
+                    {{ __('Ir a dashboard') }}
+                </flux:sidebar.item>
+            @endauth
             <flux:sidebar.item icon="rectangle-group" href="#">Recursos Operativos</flux:sidebar.item>
             <flux:sidebar.item icon="user-group" href="#">Centro del Empleado</flux:sidebar.item>
             <flux:sidebar.item icon="document-text" href="#">Noticias</flux:sidebar.item>
