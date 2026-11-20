@@ -160,6 +160,18 @@ final class ScheduleValidationService implements ScheduleValidationInterface
                 continue;
             }
 
+            // Un rango sin duración no cubre tiempo de jornada: se reporta
+            // como advertencia (no bloquea) en lugar de colisión.
+            if ($ex->end_at && $ex->start_at && $ex->end_at->lte($ex->start_at)) {
+                $conflicts[] = [
+                    'type' => 'invalid_exception_range',
+                    'employee_name' => $employee->full_name ?? $employee->name,
+                    'message' => "Excepción sin duración válida ({$ex->start_at->format('d/m H:i')} – {$ex->end_at->format('H:i')}): no cubre tiempo de jornada; revísela en Excepciones.",
+                ];
+
+                continue;
+            }
+
             // Ver si tiene turno asignado hoy
             $assignment = WeeklyScheduleAssignment::where('employee_id', $employee->id)
                 ->where('day_of_week', $carbonDate->dayOfWeekIso)

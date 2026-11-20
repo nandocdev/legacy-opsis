@@ -7,7 +7,9 @@ namespace App\Modules\WfmModule\Livewire;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\PublishWeeklyScheduleAction;
+use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\Schedule;
+use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Services\ScheduleValidationService;
@@ -169,11 +171,36 @@ class PlanningWorkspace extends Component
             return null;
         }
 
+        $week = WeeklySchedule::find($this->weekId);
+
+        if (! $week) {
+            return null;
+        }
+
         $agg = WeeklyScheduleAssignment::where('weekly_schedule_id', $this->weekId)
             ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')
             ->first();
 
-        return md5(($agg->total ?? 0).'|'.($agg->latest ?? ''));
+        $weekStart = $week->week_start_date->copy()->startOfDay()->toIso8601String();
+        $weekEnd = $week->week_end_date->copy()->endOfDay()->toIso8601String();
+
+        $exAgg = ScheduleException::where('start_at', '<=', $weekEnd)
+            ->where('end_at', '>=', $weekStart)
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')
+            ->first();
+
+        $inAgg = IntradayActivity::whereRaw('time_range && tstzrange(?, ?)', [$weekStart, $weekEnd])
+            ->selectRaw('COUNT(*) as total, MAX(updated_at) as latest')
+            ->first();
+
+        return md5(implode('|', [
+            $agg->total ?? 0,
+            $agg->latest ?? '',
+            $exAgg->total ?? 0,
+            $exAgg->latest ?? '',
+            $inAgg->total ?? 0,
+            $inAgg->latest ?? '',
+        ]));
     }
 
     public function runValidation(ScheduleValidationService $service): void
