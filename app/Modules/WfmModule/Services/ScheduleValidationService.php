@@ -184,7 +184,6 @@ final class ScheduleValidationService implements ScheduleValidationInterface
                 ->first();
 
             if ($assignment && $assignment->schedule && $assignment->start_time && $assignment->end_time) {
-                // Verificar si hay solapamiento
                 $exStart = $ex->start_at;
                 $exEnd = $ex->end_at;
 
@@ -193,12 +192,28 @@ final class ScheduleValidationService implements ScheduleValidationInterface
                 $shiftStart = $this->timeOnDate($date, $assignment->start_time);
                 $shiftEnd = $this->timeOnDate($date, $assignment->end_time);
 
-                if ($shiftStart && $shiftEnd && $exStart->lt($shiftEnd) && $exEnd->gt($shiftStart)) {
-                    $conflicts[] = [
-                        'type' => 'shift_exception_collision',
-                        'employee_name' => $employee->full_name ?? $employee->name,
-                        'message' => "Conflicto en {$employee->name}: Excepción programada ({$exStart->format('H:i')}-{$exEnd->format('H:i')}) se solapa con su turno ({$shiftStart->format('H:i')}-{$shiftEnd->format('H:i')}).",
-                    ];
+                // Ventana normalizada (soporta turnos nocturnos que cruzan medianoche).
+                $shiftEndNorm = $shiftStart && $shiftEnd && $shiftEnd->lte($shiftStart)
+                    ? $shiftEnd->copy()->addDay()
+                    : $shiftEnd;
+
+                if ($shiftStart && $shiftEndNorm && $exStart->lt($shiftEndNorm) && $exEnd->gt($shiftStart)) {
+                    if ($exStart->lte($shiftStart) && $exEnd->gte($shiftEndNorm)) {
+                        // La excepción cubre todo el turno (p. ej. licencia extendida):
+                        // es ausencia planificada, no inconsistencia. No bloquea;
+                        // se reporta para verificar reemplazo si se requiere cobertura.
+                        $conflicts[] = [
+                            'type' => 'shift_exception_covered',
+                            'employee_name' => $employee->full_name ?? $employee->name,
+                            'message' => "Turno cubierto por excepción ({$exStart->format('H:i')}-{$exEnd->format('H:i')}) para {$employee->name}: el horario queda registrado y cubierto; verifique reemplazo si requiere cobertura.",
+                        ];
+                    } else {
+                        $conflicts[] = [
+                            'type' => 'shift_exception_collision',
+                            'employee_name' => $employee->full_name ?? $employee->name,
+                            'message' => "Conflicto en {$employee->name}: Excepción programada ({$exStart->format('H:i')}-{$exEnd->format('H:i')}) se solapa parcialmente con su turno ({$shiftStart->format('H:i')}-{$shiftEnd->format('H:i')}).",
+                        ];
+                    }
                 }
             }
 
