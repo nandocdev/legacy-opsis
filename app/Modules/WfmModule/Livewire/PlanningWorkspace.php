@@ -13,6 +13,7 @@ use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Services\ScheduleValidationService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class PlanningWorkspace extends Component
@@ -260,6 +261,13 @@ class PlanningWorkspace extends Component
     {
         $this->authorize('schedules.manage');
         $this->showPublishModal = true;
+    }
+
+    #[On('import-applied')]
+    public function onImportApplied(): void
+    {
+        $this->validation = [];
+        \Flux::toast('Importación aplicada a la semana. Ejecute la validación antes de publicar.', variant: 'info');
     }
 
     public function publishWeek(PublishWeeklyScheduleAction $action): void
