@@ -46,7 +46,7 @@ final class EloquentAgentPerformanceRepository implements AgentPerformanceReposi
                 transition_time: $t->transition_time->toDateTimeString(),
                 agent_state: trim((string) $t->agent_state),
                 reason_code: $t->reason_code ? trim((string) $t->reason_code) : null,
-                duration: $t->duration,
+                duration: (int) $t->duration,
             ));
     }
 
@@ -60,7 +60,7 @@ final class EloquentAgentPerformanceRepository implements AgentPerformanceReposi
                 transition_time: $t->transition_time->toDateTimeString(),
                 agent_state: trim((string) $t->agent_state),
                 reason_code: $t->reason_code ? trim((string) $t->reason_code) : null,
-                duration: $t->duration,
+                duration: (int) $t->duration,
             ));
     }
 

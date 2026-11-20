@@ -101,7 +101,8 @@ final class GetEmployeePerformanceAction
             if ($last->duration === 0) {
                 $startTime = Carbon::parse($last->transition_time);
                 // Solo calculamos si la transición es del presente (evitar negativos si el reloj del server difiere)
-                $elapsed = max(0, now()->diffInSeconds($startTime));
+                // Carbon 3: diffInSeconds() devuelve float, castear a int para el DTO.
+                $elapsed = (int) max(0, now()->diffInSeconds($startTime));
                 $transitions->pop();
                 $transitions->push(new AgentStateTransitionDTO(
                     employee_id: $last->employee_id,

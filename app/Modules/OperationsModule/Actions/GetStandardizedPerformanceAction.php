@@ -41,7 +41,8 @@ final class GetStandardizedPerformanceAction
             $last = $transitions->last();
             if ((int) ($last->metadata['duration'] ?? 0) === 0) {
                 $startTime = Carbon::parse($last->last_changed_at);
-                $elapsed = max(0, now()->diffInSeconds($startTime));
+                // Carbon 3: diffInSeconds() devuelve float, castear a int.
+                $elapsed = (int) max(0, now()->diffInSeconds($startTime));
 
                 // Reemplazamos el DTO por uno nuevo con la duración actualizada (ya que es readonly)
                 $updatedMetadata = $last->metadata;
