@@ -10,6 +10,7 @@ enum NotificationType: string
     case ShiftSwapAccepted = 'shift_swap.accepted';
     case ShiftSwapApproved = 'shift_swap.approved';
     case ShiftSwapRejected = 'shift_swap.rejected';
+    case ShiftSwapRevoked = 'shift_swap.revoked';
     case ShiftSwapCancelled = 'shift_swap.cancelled';
     case LeaveRequestCreated = 'leave_request.created';
     case LeaveRequestDecision = 'leave_request.decision';

@@ -39,6 +39,10 @@ final class SeedNotificationConfigs extends Command
                 'channels' => ['database', 'broadcast'],
                 'recipient_type' => 'swap_recipient',
             ],
+            NotificationType::ShiftSwapRevoked->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'both_parties',
+            ],
             NotificationType::LeaveRequestCreated->value => [
                 'channels' => ['database', 'broadcast'],
                 'recipient_type' => 'manager',
@@ -87,6 +91,7 @@ final class SeedNotificationConfigs extends Command
                 NotificationType::ShiftSwapApproved => 'Intercambio Aprobado por WFM',
                 NotificationType::ShiftSwapRejected => 'Intercambio Rechazado',
                 NotificationType::ShiftSwapCancelled => 'Intercambio Cancelado',
+                NotificationType::ShiftSwapRevoked => 'Intercambio Revocado por WFM',
                 NotificationType::LeaveRequestCreated => 'Solicitud de Permiso Creada',
                 NotificationType::LeaveRequestDecision => 'Respuesta a Solicitud de Permiso',
                 NotificationType::SchedulePublished => 'Horario Semanal Publicado',

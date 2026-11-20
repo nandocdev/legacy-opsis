@@ -35,6 +35,7 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(LeaveRequestCreated::class, AuditLeaveRequestCreatedListener::class);
         Event::listen(LeaveRequestDecision::class, AuditLeaveRequestDecisionListener::class);
         Event::listen(ShiftSwapApproved::class, AuditShiftSwapApprovedListener::class);
+        Event::listen(ShiftSwapRevoked::class, AuditShiftSwapRevokedListener::class);
     }
 
     public function register(): void

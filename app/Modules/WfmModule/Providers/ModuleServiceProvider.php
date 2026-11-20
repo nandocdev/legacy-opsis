@@ -168,6 +168,10 @@ class ModuleServiceProvider extends ServiceProvider
             [NotifyShiftSwapApproved::class, 'handle']
         );
         Event::listen(
+            ShiftSwapRevoked::class,
+            [NotifyShiftSwapRevoked::class, 'handle']
+        );
+        Event::listen(
             ShiftSwapRequested::class,
             [SendShiftSwapNotification::class, 'handleShiftSwapRequested']
         );
