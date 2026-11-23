@@ -7,6 +7,7 @@ namespace App\Modules\WfmModule\Livewire;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveShiftSwapAction;
 use App\Modules\WfmModule\Actions\RejectShiftSwapAction;
+use App\Modules\WfmModule\Actions\RevokeApprovedSwapAction;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;

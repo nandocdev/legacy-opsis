@@ -8,6 +8,7 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveShiftSwapAction;
 use App\Modules\WfmModule\Actions\RejectShiftSwapAction;
+use App\Modules\WfmModule\Actions\RevokeApprovedSwapAction;
 use App\Modules\WfmModule\Livewire\Forms\ShiftSwapForm;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
