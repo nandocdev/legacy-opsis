@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\OperationsModule\Providers;
 
+use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
 use App\Modules\OperationsModule\Actions\GetStandardizedPerformanceAction;
 use App\Modules\OperationsModule\Alerts\Models\AlertEvent;
 use App\Modules\OperationsModule\Alerts\Observers\AlertEventObserver;
@@ -72,6 +73,7 @@ use App\Modules\OperationsModule\Policies\IncidentTypePolicy;
 use App\Modules\OperationsModule\Repositories\EloquentAgentPerformanceRepository;
 use App\Modules\OperationsModule\Services\AgentPerformanceService;
 use App\Modules\OperationsModule\Services\PerformanceService;
+use App\Shared\Contracts\Operations\AdherenceCalculatorInterface;
 use App\Shared\Contracts\Operations\AgentPerformanceRepositoryInterface;
 use App\Shared\Events\AdherenceAlertTriggered;
 use App\Shared\Events\AttendanceIncidentRegistered;
@@ -99,6 +101,11 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton(
             AgentPerformanceRepositoryInterface::class,
             EloquentAgentPerformanceRepository::class
+        );
+
+        $this->app->singleton(
+            AdherenceCalculatorInterface::class,
+            CalculateRealAdherenceAction::class
         );
     }
 

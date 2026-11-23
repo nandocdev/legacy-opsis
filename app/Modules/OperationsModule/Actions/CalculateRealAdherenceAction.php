@@ -7,6 +7,7 @@ namespace App\Modules\OperationsModule\Actions;
 use App\Modules\ConnectModule\Models\AgentStateTransition;
 use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Shared\Contracts\Employees\EmployeeInterface;
+use App\Shared\Contracts\Operations\AdherenceCalculatorInterface;
 use App\Shared\Contracts\Schedules\ScheduleServiceInterface;
 use App\Shared\Support\Metrics\MetricFormulas;
 use Carbon\Carbon;
@@ -15,11 +16,19 @@ use Carbon\CarbonInterface;
 /**
  * Acción para calcular la adherencia real e histórica cruzando cronogramas vs telemetría.
  */
-final class CalculateRealAdherenceAction
+final class CalculateRealAdherenceAction implements AdherenceCalculatorInterface
 {
     public function __construct(
         private readonly ScheduleServiceInterface $scheduleService
     ) {}
+
+    /**
+     * {@inheritDoc}
+     */
+    public function forEmployeeOnDate(int $employeeId, CarbonInterface $date): array
+    {
+        return $this->calculateForDay($employeeId, $date);
+    }
 
     /**
      * Calcula la adherencia para un empleado en un rango de fechas.

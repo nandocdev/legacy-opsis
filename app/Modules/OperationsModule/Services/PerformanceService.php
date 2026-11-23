@@ -8,12 +8,13 @@ use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
+use App\Shared\Support\Cache\CachePolicyService;
+use App\Shared\Support\Metrics\AgentStateMetrics;
 use App\Shared\Support\Metrics\MetricFormulas;
+use App\Shared\Support\Metrics\RealtimeMetrics;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
-use App\Shared\Support\Cache\CachePolicyService;
-use Illuminate\Support\Facades\Cache;
 
 final class PerformanceService
 {
@@ -238,22 +239,28 @@ final class PerformanceService
     {
         $formattedDate = $date->toDateString();
 
-        // 1. Service Level
-        $callStats = $this->realtimeRepo->getCallStatsForDate($formattedDate);
+        // 1. Service Level (filtrado por los operadores del alcance)
+        $callStats = $this->realtimeRepo->getCallStatsForDate($formattedDate, $operatorIds);
         $sl = $callStats->total > 0 ? ($callStats->handled / $callStats->total) * 100 : 0.0;
 
-        // 2. Ocupación (basada en duraciones de transiciones)
+        // 2. Ocupación (IND-023): (Talk + Hold + ACW) / (Conectado - Aux)
         $transitions = $this->realtimeRepo->getBatchStateTransitions($operatorIds, $formattedDate);
+        $breakdown = AgentStateMetrics::breakdown($transitions, $date);
 
-        $durations = $transitions->groupBy(fn ($t) => strtoupper(trim($t->agent_state)))
-            ->map(fn ($group) => $group->sum('duration'));
-
-        $productive = ($durations['TALKING'] ?? 0) + ($durations['WORK'] ?? 0) + ($durations['RESERVED'] ?? 0);
-        $ready = $durations['READY'] ?? 0;
-        $occupancy = ($productive + $ready) > 0 ? ($productive / ($productive + $ready)) * 100 : 0.0;
+        $occupancy = RealtimeMetrics::occupancy(
+            $breakdown->talkSeconds,
+            $breakdown->holdSeconds,
+            $breakdown->acwSeconds,
+            $breakdown->connectedSeconds(),
+            $breakdown->auxiliarySeconds(),
+        );
 
         // 3. Cobertura
-        $connectedCount = $transitions->whereNotIn('agent_state', ['Logout', 'Logged-in'])->pluck('employee_id')->unique()->count();
+        $connectedCount = $transitions
+            ->filter(fn ($transition): bool => AgentStateMetrics::isConnectedState($transition->agent_state))
+            ->pluck('employee_id')
+            ->unique()
+            ->count();
         $scheduledCount = $this->scheduleQueries->getScheduledCountForDay($operatorIds, $formattedDate, $date->dayOfWeekIso);
         $coverage = $scheduledCount > 0 ? ($connectedCount / $scheduledCount) * 100 : 100.0;
 
