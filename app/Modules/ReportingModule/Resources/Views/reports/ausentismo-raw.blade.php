@@ -25,7 +25,7 @@
                 <td>{{ $row->employeeNumber }}</td>
                 <td>{{ $row->teamName ?? '—' }}</td>
                 <td>{{ $row->date }}</td>
-                <td>{{ $row->originType === 'schedule_exception' ? 'Planificado' : 'Incidencia' }}</td>
+                <td>{{ $row->originType === 'schedule_exception' ? 'Excepción' : 'Programado' }}</td>
                 <td>{{ $row->causeName }}</td>
                 <td>{{ $row->isJustified ? 'Sí' : 'No' }}</td>
                 <td>{{ $row->isFullDay ? 'Sí' : 'No' }}</td>

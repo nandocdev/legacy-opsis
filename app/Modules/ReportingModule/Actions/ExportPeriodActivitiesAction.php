@@ -35,9 +35,8 @@ final class ExportPeriodActivitiesAction
                 $rows->map(fn (PeriodActivityRowDTO $r) => [
                     $r->entityName, $r->activityName, (string) $r->totalMinutes,
                     $r->isProductive ? 'Sí' : 'No',
-                    $r->compliancePct !== null ? number_format($r->compliancePct, 1).'%' : '—',
                 ])->toArray(),
-                ['Entidad', 'Actividad', 'Minutos', 'Productiva', '% Cumplimiento'],
+                ['Entidad', 'Actividad', 'Minutos', 'Productiva'],
                 'actividades-periodo',
             );
     }

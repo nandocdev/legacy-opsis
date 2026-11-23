@@ -37,7 +37,7 @@ final class ExportRawAbsenteeismAction
                     $r->employeeNumber,
                     $r->teamName ?? '—',
                     $r->date,
-                    $r->originType === 'schedule_exception' ? 'Planificado' : 'Incidencia',
+                    $r->originType === 'schedule_exception' ? 'Excepción' : 'Programado',
                     $r->causeName,
                     $r->isJustified ? 'Sí' : 'No',
                     $r->isFullDay ? 'Sí' : 'No',

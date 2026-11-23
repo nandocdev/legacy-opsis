@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ReportingModule\Repositories;
 
+use App\Modules\ConnectModule\Enums\ContactDisposition;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\OperationsModule\Models\AgentDailyMetric;
 use App\Modules\OperationsModule\Models\AttendanceIncident;
@@ -29,13 +30,14 @@ use App\Modules\WfmModule\Models\DailyOperatorReport;
 use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\ScheduleException;
 use App\Shared\Support\Metrics\ServiceQualityMetrics;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class EloquentReportDataRepository
 {
-    private const int SLA_THRESHOLD_SECONDS = 20;
+    private const int INTERVAL_MINUTES = 30;
 
     private const array LEAVE_REASON_CODES = [
         'L.', 'P', 'R', 'R.P.', 'D.',
@@ -59,9 +61,19 @@ final class EloquentReportDataRepository
             ->leftJoin('schedule_exceptions AS se', function ($join): void {
                 $join->on('se.employee_id', '=', 'e.id')
                     ->whereRaw('se.start_at::date <= (ws.week_start_date + (wsa.day_of_week - 1)::int)')
-                    ->whereRaw('se.end_at::date >= (ws.week_start_date + (wsa.day_of_week - 1)::int)');
+                    ->whereRaw('se.end_at::date >= (ws.week_start_date + (wsa.day_of_week - 1)::int)')
+                    ->where(function ($query): void {
+                        $query->where('se.is_full_day', true)
+                            ->orWhere(function ($query): void {
+                                $query->whereRaw('se.start_at::time <= wsa.start_time')
+                                    ->whereRaw('se.end_at::time >= wsa.end_time');
+                            });
+                    });
             })
             ->where('ws.status', 'published')
+            ->where('wsa.is_replaced', false)
+            ->whereNotNull('wsa.start_time')
+            ->whereNotNull('wsa.end_time')
             ->whereRaw('(ws.week_start_date + (wsa.day_of_week - 1)::int) >= ?', [$filters->dateFrom])
             ->whereRaw('(ws.week_start_date + (wsa.day_of_week - 1)::int) <= ?', [$filters->dateTo])
             ->whereNull('dor.id')
@@ -82,7 +94,7 @@ final class EloquentReportDataRepository
                 'e.employee_number',
                 't.name as team_name',
                 DB::raw('(ws.week_start_date + (wsa.day_of_week - 1)::int)::date as date'),
-                DB::raw("'absent' as origin_type"),
+                DB::raw("'scheduled_absence' as origin_type"),
                 DB::raw("'Sin inicio de sesión' as cause_name"),
                 DB::raw('false as is_justified'),
                 DB::raw('false as is_full_day'),
@@ -145,18 +157,43 @@ final class EloquentReportDataRepository
 
         $rows = $union->orderBy('date')->orderBy('employee_name')->get();
 
-        return $rows->map(fn (object $row): TardinessRowDTO => new TardinessRowDTO(
-            employeeId: (int) $row->employee_id,
-            employeeName: $row->employee_name,
-            employeeNumber: $row->employee_number,
-            teamName: $row->team_name,
-            date: $row->date,
-            scheduledStart: $row->start_at !== null ? (string) $row->start_at : null,
-            actualLogin: $row->actual_start !== null ? (string) $row->actual_start : null,
-            minutesLate: isset($row->minutes_late) ? (int) round((float) $row->minutes_late) : (isset($row->minutes_absent) ? (int) round((float) $row->minutes_absent) : null),
-            incidentType: $row->incident_type ?? $row->cause_name ?? null,
-            justification: $row->justification ?? $row->remarks ?? null,
-        ));
+        return $rows
+            ->map(fn (object $row): TardinessRowDTO => new TardinessRowDTO(
+                employeeId: (int) $row->employee_id,
+                employeeName: $row->employee_name,
+                employeeNumber: $row->employee_number,
+                teamName: $row->team_name,
+                date: $row->date,
+                scheduledStart: $row->start_at !== null ? (string) $row->start_at : null,
+                actualLogin: $row->actual_start !== null ? (string) $row->actual_start : null,
+                minutesLate: isset($row->minutes_late) ? (int) round((float) $row->minutes_late) : (isset($row->minutes_absent) ? (int) round((float) $row->minutes_absent) : null),
+                incidentType: $row->cause_name ?? $row->incident_type ?? null,
+                justification: $row->justification ?? $row->remarks ?? null,
+            ))
+            ->groupBy(fn (TardinessRowDTO $row): string => $row->employeeId.'|'.$row->date)
+            ->map(function (Collection $group): TardinessRowDTO {
+                /** @var TardinessRowDTO $preferred */
+                $preferred = $group->first(fn (TardinessRowDTO $row): bool => $row->actualLogin !== null)
+                    ?? $group->first();
+
+                $minutesLate = $group->max(fn (TardinessRowDTO $row): int => $row->minutesLate ?? 0);
+
+                return new TardinessRowDTO(
+                    employeeId: $preferred->employeeId,
+                    employeeName: $preferred->employeeName,
+                    employeeNumber: $preferred->employeeNumber,
+                    teamName: $preferred->teamName,
+                    date: $preferred->date,
+                    scheduledStart: $preferred->scheduledStart,
+                    actualLogin: $preferred->actualLogin,
+                    minutesLate: $minutesLate > 0 ? $minutesLate : $preferred->minutesLate,
+                    incidentType: $preferred->incidentType,
+                    justification: $preferred->justification,
+                );
+            })
+            ->values()
+            ->sortBy(fn (TardinessRowDTO $row): string => $row->date.'|'.$row->employeeName)
+            ->values();
     }
 
     public function getLeavesData(ReportFilterDTO $filters): Collection
@@ -192,9 +229,12 @@ final class EloquentReportDataRepository
                 'teams.name as team_name',
                 DB::raw('schedule_exceptions.start_at::date as start_date'),
                 DB::raw('schedule_exceptions.end_at::date as end_date'),
-                DB::raw('(schedule_exceptions.end_at::date - schedule_exceptions.start_at::date) + 1 as days_taken'),
                 'schedule_exceptions.remarks',
             ])
+            ->selectRaw(
+                '(LEAST(schedule_exceptions.end_at::date, ?::date) - GREATEST(schedule_exceptions.start_at::date, ?::date) + 1) as days_taken',
+                [$filters->dateTo, $filters->dateFrom],
+            )
             ->join('employees', 'employees.id', '=', 'schedule_exceptions.employee_id')
             ->leftJoin('teams', 'teams.id', '=', 'employees.team_id')
             ->join('absence_reason_codes', 'absence_reason_codes.id', '=', 'schedule_exceptions.absence_reason_code_id')
@@ -220,116 +260,157 @@ final class EloquentReportDataRepository
 
     public function getAttendanceSummaryData(ReportFilterDTO $filters): Collection
     {
-        $dateDiff = (new \DateTime($filters->dateTo))->diff(new \DateTime($filters->dateFrom))->days + 1;
-
         $employees = Employee::query()
-            ->select(['id', DB::raw("CONCAT(first_name, ' ', last_name) as name"), 'team_id'])
-            ->when($filters->teamId, fn (Builder $q) => $q->where('team_id', $filters->teamId))
-            ->when($filters->employeeId, fn (Builder $q) => $q->where('id', $filters->employeeId))
+            ->select(['id', 'first_name', 'last_name', 'team_id'])
+            ->when($filters->teamId, fn (Builder $query) => $query->where('team_id', $filters->teamId))
+            ->when($filters->employeeId, fn (Builder $query) => $query->where('id', $filters->employeeId))
             ->with('team:id,name')
             ->get();
 
-        $absences = $this->countByEmployee('schedule_exceptions', 'employee_id', $filters, fn ($q) => $q->whereIn('absence_reason_code_id', AbsenceReasonCode::where('is_excused', false)->pluck('id')));
-        $leaves = $this->countByEmployee('schedule_exceptions', 'employee_id', $filters, fn ($q) => $q->whereIn('absence_reason_code_id', AbsenceReasonCode::whereIn('short_code', self::LEAVE_REASON_CODES)->pluck('id')));
-        $vacations = $this->countByEmployee('schedule_exceptions', 'employee_id', $filters, fn ($q) => $q->whereIn('absence_reason_code_id', AbsenceReasonCode::where('short_code', 'V.')->pluck('id')));
-        $tardiness = $this->countByEmployee('attendance_incidents', 'employee_id', $filters, fn ($q) => $q->whereIn('incident_type_id', function ($q) {
-            $q->select('id')->from('incident_types')->where('code', 'LATE');
-        }));
+        $scheduledDays = $this->scheduledDaysByEmployee($filters);
+        $absenceDays = $this->exceptionDaysByEmployee($filters, isExcused: false, excludeLateness: true);
+        $leaveCounts = $this->exceptionOccurrencesByEmployee($filters, self::LEAVE_REASON_CODES);
+        $vacationDays = $this->exceptionDaysByEmployee($filters, shortCodes: ['V.']);
+        $tardinessDays = $this->tardinessDaysByEmployee($filters);
 
-        return $employees->map(fn (Employee $e) => new AttendanceSummaryRowDTO(
-            entityName: $e->name,
-            entityType: 'employee',
-            totalScheduledDays: $dateDiff,
-            totalAbsences: $absences[$e->id] ?? 0,
-            totalTardiness: $tardiness[$e->id] ?? 0,
-            totalLeaves: $leaves[$e->id] ?? 0,
-            totalVacationDays: $vacations[$e->id] ?? 0,
-            attendanceRate: $dateDiff > 0 ? round((($dateDiff - ($absences[$e->id] ?? 0)) / $dateDiff) * 100, 1) : 0,
-            tardinessRate: $dateDiff > 0 ? round((($tardiness[$e->id] ?? 0) / $dateDiff) * 100, 1) : 0,
-        ));
+        return $employees->map(function (Employee $employee) use ($scheduledDays, $absenceDays, $leaveCounts, $vacationDays, $tardinessDays): AttendanceSummaryRowDTO {
+            $scheduled = $scheduledDays[$employee->id] ?? 0;
+            $absences = $absenceDays[$employee->id] ?? 0;
+            $tardiness = $tardinessDays[$employee->id] ?? 0;
+
+            return new AttendanceSummaryRowDTO(
+                entityName: $employee->full_name,
+                entityType: 'employee',
+                totalScheduledDays: $scheduled,
+                totalAbsences: $absences,
+                totalTardiness: $tardiness,
+                totalLeaves: $leaveCounts[$employee->id] ?? 0,
+                totalVacationDays: $vacationDays[$employee->id] ?? 0,
+                attendanceRate: $scheduled > 0
+                    ? round(max(0.0, min(100.0, (($scheduled - $absences) / $scheduled) * 100)), 1)
+                    : 0.0,
+                tardinessRate: $scheduled > 0
+                    ? round(min(100.0, ($tardiness / $scheduled) * 100), 1)
+                    : 0.0,
+            );
+        });
     }
 
     public function getExceptionSummaryData(ReportFilterDTO $filters): Collection
     {
-        $query = AbsenceReasonCode::query()
+        $rangeStart = Carbon::parse($filters->dateFrom)->startOfDay()->toIso8601String();
+        $rangeEnd = Carbon::parse($filters->dateTo)->addDay()->startOfDay()->toIso8601String();
+
+        $exceptions = DB::table('schedule_exceptions as se')
+            ->join('employees as e', 'e.id', '=', 'se.employee_id')
+            ->where('se.start_at', '<', $rangeEnd)
+            ->where('se.end_at', '>=', $rangeStart)
+            ->when($filters->teamId !== null, fn ($query) => $query->where('e.team_id', $filters->teamId))
+            ->when($filters->employeeId !== null, fn ($query) => $query->where('se.employee_id', $filters->employeeId))
+            ->select('se.absence_reason_code_id')
+            ->selectRaw('COUNT(*) as total_occurrences')
+            ->selectRaw(
+                'COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(se.end_at, ?::timestamptz) - GREATEST(se.start_at, ?::timestamptz))) / 60)), 0) as total_minutes_lost',
+                [$rangeEnd, $rangeStart],
+            )
+            ->selectRaw('COUNT(DISTINCT se.employee_id) as employees_affected')
+            ->groupBy('se.absence_reason_code_id');
+
+        return AbsenceReasonCode::query()
+            ->leftJoinSub($exceptions, 'exception_totals', 'exception_totals.absence_reason_code_id', '=', 'absence_reason_codes.id')
             ->select([
                 'absence_reason_codes.name',
                 'absence_reason_codes.short_code',
                 'absence_reason_codes.is_excused',
-                DB::raw('COUNT(schedule_exceptions.id) as total_occurrences'),
-                DB::raw('COALESCE(SUM(EXTRACT(EPOCH FROM schedule_exceptions.end_at - schedule_exceptions.start_at) / 60), 0) as total_minutes_lost'),
-                DB::raw('COUNT(DISTINCT schedule_exceptions.employee_id) as employees_affected'),
             ])
-            ->leftJoin('schedule_exceptions', function ($join) use ($filters) {
-                $join->on('absence_reason_codes.id', '=', 'schedule_exceptions.absence_reason_code_id')
-                    ->whereDate('schedule_exceptions.start_at', '<=', $filters->dateTo)
-                    ->whereDate('schedule_exceptions.end_at', '>=', $filters->dateFrom);
-            })
-            ->groupBy('absence_reason_codes.id', 'absence_reason_codes.name', 'absence_reason_codes.short_code', 'absence_reason_codes.is_excused')
-            ->orderByDesc('total_occurrences');
-
-        if ($filters->teamId !== null) {
-            $query->whereHas('scheduleExceptions.employee', fn (Builder $q) => $q->where('team_id', $filters->teamId));
-        }
-
-        return $query->get()->map(fn (object $row): ExceptionSummaryRowDTO => new ExceptionSummaryRowDTO(
-            causeName: $row->name,
-            shortCode: $row->short_code,
-            isExcused: (bool) $row->is_excused,
-            totalOccurrences: (int) $row->total_occurrences,
-            totalMinutesLost: (int) round((float) $row->total_minutes_lost),
-            employeesAffected: (int) $row->employees_affected,
-        ));
+            ->selectRaw('COALESCE(exception_totals.total_occurrences, 0) as total_occurrences')
+            ->selectRaw('COALESCE(exception_totals.total_minutes_lost, 0) as total_minutes_lost')
+            ->selectRaw('COALESCE(exception_totals.employees_affected, 0) as employees_affected')
+            ->orderByDesc('total_occurrences')
+            ->orderBy('absence_reason_codes.name')
+            ->get()
+            ->map(fn (object $row): ExceptionSummaryRowDTO => new ExceptionSummaryRowDTO(
+                causeName: $row->name,
+                shortCode: $row->short_code,
+                isExcused: (bool) $row->is_excused,
+                totalOccurrences: (int) $row->total_occurrences,
+                totalMinutesLost: (int) round((float) $row->total_minutes_lost),
+                employeesAffected: (int) $row->employees_affected,
+            ));
     }
 
     public function getIntradayActivitiesData(ReportFilterDTO $filters): Collection
     {
+        $rangeStart = Carbon::parse($filters->dateFrom)->startOfDay()->toIso8601String();
+        $rangeEnd = Carbon::parse($filters->dateTo)->addDay()->startOfDay()->toIso8601String();
+        $timezone = (string) config('app.timezone');
+
         $query = IntradayActivity::query()
             ->select([
                 'employees.id as employee_id',
                 DB::raw("CONCAT(employees.first_name, ' ', employees.last_name) as employee_name"),
                 DB::raw('activity_types.name as activity_name'),
                 'activity_types.is_productive',
-                DB::raw('LOWER(intraday_activities.time_range::text) as time_range'),
                 'intraday_activities.notes',
             ])
+            ->selectRaw("to_char(LOWER(intraday_activities.time_range) AT TIME ZONE ?, 'YYYY-MM-DD') as activity_date", [$timezone])
+            ->selectRaw("to_char(LOWER(intraday_activities.time_range) AT TIME ZONE ?, 'HH24:MI') as start_time", [$timezone])
+            ->selectRaw("to_char(UPPER(intraday_activities.time_range) AT TIME ZONE ?, 'HH24:MI') as end_time", [$timezone])
+            ->selectRaw(
+                'GREATEST(0, EXTRACT(EPOCH FROM (LEAST(UPPER(intraday_activities.time_range), ?::timestamptz) - GREATEST(LOWER(intraday_activities.time_range), ?::timestamptz))) / 60) as total_minutes',
+                [$rangeEnd, $rangeStart],
+            )
             ->join('employees', 'employees.id', '=', 'intraday_activities.employee_id')
             ->join('activity_types', 'activity_types.id', '=', 'intraday_activities.activity_type_id')
-            ->whereRaw('intraday_activities.time_range && TSTZRANGE(?::timestamp, ?::timestamp)', [$filters->dateFrom, $filters->dateTo.' 23:59:59']);
+            ->whereRaw(
+                "intraday_activities.time_range && tstzrange(?::timestamptz, ?::timestamptz, '[)')",
+                [$rangeStart, $rangeEnd],
+            );
 
         if ($filters->employeeId !== null) {
             $query->where('intraday_activities.employee_id', $filters->employeeId);
         }
 
         if ($filters->teamId !== null) {
-            $query->whereHas('employee', fn (Builder $q) => $q->where('team_id', $filters->teamId));
+            $query->where('employees.team_id', $filters->teamId);
         }
 
-        return $query->orderBy('employee_name')->get()->map(fn (object $row): IntradayActivityRowDTO => new IntradayActivityRowDTO(
-            employeeId: (int) $row->employee_id,
-            employeeName: $row->employee_name,
-            date: $filters->dateFrom,
-            startTime: $this->parseRangeStart($row->time_range),
-            endTime: $this->parseRangeEnd($row->time_range),
-            activityName: $row->activity_name,
-            isProductive: (bool) $row->is_productive,
-            notes: $row->notes,
-        ));
+        return $query->orderBy('start_time')->orderBy('employee_name')->get()
+            ->map(fn (object $row): IntradayActivityRowDTO => new IntradayActivityRowDTO(
+                employeeId: (int) $row->employee_id,
+                employeeName: $row->employee_name,
+                date: $row->activity_date,
+                startTime: $row->start_time,
+                endTime: $row->end_time,
+                totalMinutes: (int) round((float) $row->total_minutes),
+                activityName: $row->activity_name,
+                isProductive: (bool) $row->is_productive,
+                notes: $row->notes,
+            ));
     }
 
     public function getPeriodActivitiesData(ReportFilterDTO $filters): Collection
     {
+        $rangeStart = Carbon::parse($filters->dateFrom)->startOfDay()->toIso8601String();
+        $rangeEnd = Carbon::parse($filters->dateTo)->addDay()->startOfDay()->toIso8601String();
+
         $query = IntradayActivity::query()
             ->select([
                 DB::raw("CONCAT(employees.first_name, ' ', employees.last_name) as entity_name"),
                 DB::raw("'employee' as entity_type"),
                 'activity_types.name as activity_name',
                 'activity_types.is_productive',
-                DB::raw('SUM(EXTRACT(EPOCH FROM UPPER(intraday_activities.time_range) - LOWER(intraday_activities.time_range))) / 60 as total_minutes'),
             ])
+            ->selectRaw(
+                'SUM(GREATEST(0, EXTRACT(EPOCH FROM (LEAST(UPPER(intraday_activities.time_range), ?::timestamptz) - GREATEST(LOWER(intraday_activities.time_range), ?::timestamptz))) / 60)) as total_minutes',
+                [$rangeEnd, $rangeStart],
+            )
             ->join('employees', 'employees.id', '=', 'intraday_activities.employee_id')
             ->join('activity_types', 'activity_types.id', '=', 'intraday_activities.activity_type_id')
-            ->whereRaw('intraday_activities.time_range && TSTZRANGE(?::timestamp, ?::timestamp)', [$filters->dateFrom, $filters->dateTo.' 23:59:59'])
+            ->whereRaw(
+                "intraday_activities.time_range && tstzrange(?::timestamptz, ?::timestamptz, '[)')",
+                [$rangeStart, $rangeEnd],
+            )
             ->groupBy('employees.id', 'activity_types.id', 'activity_types.name', 'activity_types.is_productive')
             ->orderByDesc('total_minutes');
 
@@ -338,7 +419,7 @@ final class EloquentReportDataRepository
         }
 
         if ($filters->teamId !== null) {
-            $query->whereHas('employee', fn (Builder $q) => $q->where('team_id', $filters->teamId));
+            $query->where('employees.team_id', $filters->teamId);
         }
 
         return $query->get()->map(fn (object $row): PeriodActivityRowDTO => new PeriodActivityRowDTO(
@@ -347,7 +428,6 @@ final class EloquentReportDataRepository
             activityName: $row->activity_name,
             totalMinutes: (int) round((float) $row->total_minutes),
             isProductive: (bool) $row->is_productive,
-            compliancePct: null,
         ));
     }
 
@@ -359,12 +439,12 @@ final class EloquentReportDataRepository
                 DB::raw("'N/A' as queue_name"), // Historically mapped to csq_name, but we don't have queue dist here easily, or we can use empty
                 DB::raw('agent_daily_metrics.metric_date as date'),
                 DB::raw('SUM(agent_daily_metrics.handled_calls) as calls_handled'),
-                DB::raw('AVG(agent_daily_metrics.talk_seconds) as avg_talk_time'),
-                DB::raw('AVG(agent_daily_metrics.work_seconds) as avg_work_time'),
-                DB::raw('AVG(agent_daily_metrics.hold_seconds) as avg_hold_time'),
-                DB::raw('AVG(agent_daily_metrics.talk_seconds + agent_daily_metrics.work_seconds) as aht'),
-                DB::raw('MIN(agent_daily_metrics.talk_seconds + agent_daily_metrics.work_seconds) as min_aht'),
-                DB::raw('MAX(agent_daily_metrics.talk_seconds + agent_daily_metrics.work_seconds) as max_aht'),
+                DB::raw('SUM(agent_daily_metrics.talk_seconds) / NULLIF(SUM(agent_daily_metrics.handled_calls), 0) as avg_talk_time'),
+                DB::raw('SUM(agent_daily_metrics.work_seconds) / NULLIF(SUM(agent_daily_metrics.handled_calls), 0) as avg_work_time'),
+                DB::raw('SUM(agent_daily_metrics.hold_seconds) / NULLIF(SUM(agent_daily_metrics.handled_calls), 0) as avg_hold_time'),
+                DB::raw('SUM(agent_daily_metrics.talk_seconds + agent_daily_metrics.work_seconds + agent_daily_metrics.hold_seconds) / NULLIF(SUM(agent_daily_metrics.handled_calls), 0) as aht'),
+                DB::raw('NULL::numeric as min_aht'),
+                DB::raw('NULL::numeric as max_aht'),
                 DB::raw('NULL as aht_goal'), // Queues have goals, agents generally don't directly here
             ])
             ->join('employees', 'employees.id', '=', 'agent_daily_metrics.employee_id')
@@ -409,7 +489,7 @@ final class EloquentReportDataRepository
                 'call_queues.name as queue_name',
                 'queue_daily_metrics.metric_date as date',
                 DB::raw('SUM(queue_daily_metrics.handled_calls) as calls_handled'),
-                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
+                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_hold_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
                 DB::raw('SUM(queue_daily_metrics.total_talk_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as avg_talk_time'),
                 DB::raw('SUM(queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as avg_work_time'),
                 DB::raw('SUM(queue_daily_metrics.total_hold_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as avg_hold_time'),
@@ -419,6 +499,7 @@ final class EloquentReportDataRepository
             ->whereDate('queue_daily_metrics.metric_date', '>=', $filters->dateFrom)
             ->whereDate('queue_daily_metrics.metric_date', '<=', $filters->dateTo)
             ->groupBy(
+                'call_queues.id',
                 'call_queues.name',
                 'queue_daily_metrics.metric_date',
                 'call_queues.aht_goal',
@@ -453,7 +534,7 @@ final class EloquentReportDataRepository
                 DB::raw('SUM(queue_daily_metrics.offered_calls) as received'),
                 DB::raw('SUM(queue_daily_metrics.handled_calls) as handled'),
                 DB::raw('SUM(queue_daily_metrics.abandoned_calls) as abandoned'),
-                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
+                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_hold_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
                 DB::raw('SUM(queue_daily_metrics.total_wait_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as asa'),
                 DB::raw('MAX(queue_daily_metrics.max_wait_seconds) as max_wait_time'),
                 DB::raw('MIN(queue_daily_metrics.min_wait_seconds) as min_wait_time'),
@@ -463,7 +544,7 @@ final class EloquentReportDataRepository
             ->join('call_queues', 'call_queues.id', '=', 'queue_daily_metrics.queue_id')
             ->whereDate('queue_daily_metrics.metric_date', '>=', $filters->dateFrom)
             ->whereDate('queue_daily_metrics.metric_date', '<=', $filters->dateTo)
-            ->groupBy('call_queues.name', 'queue_daily_metrics.metric_date')
+            ->groupBy('call_queues.id', 'call_queues.name', 'queue_daily_metrics.metric_date')
             ->orderBy('date')
             ->orderBy('queue_name');
 
@@ -489,27 +570,28 @@ final class EloquentReportDataRepository
 
     public function getVolumeByIntervalData(ReportFilterDTO $filters): Collection
     {
-        $intervalMinutes = match ($filters->interval) {
-            'weekly' => 10080,
-            'monthly' => 43200,
-            default => 30,
-        };
+        // Regla de negocio: el reporte de intervalos usa bloques fijos de 30 minutos.
+        $intervalMinutes = self::INTERVAL_MINUTES;
+        $handledDisposition = ContactDisposition::Handled->value;
+        $abandonedDispositions = ContactDisposition::abandonedIdsSql();
+        $rangeStart = $filters->dateFrom.' 00:00:00';
+        $rangeEnd = Carbon::parse($filters->dateTo)->addDay()->toDateString().' 00:00:00';
 
         $query = CallRecord::query()
             ->select([
                 'call_queues.name as queue_name',
                 DB::raw("to_char(date_trunc('hour', call_records.ivr_started_at) + (EXTRACT(MINUTE FROM call_records.ivr_started_at)::int / {$intervalMinutes}) * interval '{$intervalMinutes} minutes', 'YYYY-MM-DD HH24:MI') as interval_label"),
                 DB::raw('COUNT(*) as offered'),
-                DB::raw('COUNT(*) FILTER (WHERE call_records.contact_disposition = 2) as handled'),
-                DB::raw('COUNT(*) FILTER (WHERE call_records.contact_disposition IN (1, 4, 13)) as abandoned'),
-                DB::raw('AVG(call_records.talk_time + call_records.work_time) FILTER (WHERE call_records.contact_disposition = 2) as aht'),
-                DB::raw('AVG(call_records.queue_time) FILTER (WHERE call_records.contact_disposition = 2) as asa'),
+                DB::raw("COUNT(*) FILTER (WHERE call_records.contact_disposition = {$handledDisposition}) as handled"),
+                DB::raw("COUNT(*) FILTER (WHERE call_records.contact_disposition IN ({$abandonedDispositions})) as abandoned"),
+                DB::raw("AVG(call_records.talk_time + call_records.hold_time + call_records.work_time) FILTER (WHERE call_records.contact_disposition = {$handledDisposition}) as aht"),
+                DB::raw("AVG(call_records.queue_time) FILTER (WHERE call_records.contact_disposition = {$handledDisposition}) as asa"),
                 DB::raw('MAX(call_records.queue_time) as max_wait_time'),
             ])
             ->join('call_queues', 'call_queues.id', '=', 'call_records.queue_id')
-            ->whereDate('call_records.ivr_started_at', '>=', $filters->dateFrom)
-            ->whereDate('call_records.ivr_started_at', '<=', $filters->dateTo)
-            ->groupBy('call_queues.name', 'interval_label')
+            ->whereRaw('call_records.ivr_started_at >= ?::timestamp', [$rangeStart])
+            ->whereRaw('call_records.ivr_started_at < ?::timestamp', [$rangeEnd])
+            ->groupBy('call_records.queue_id', 'call_queues.name', 'interval_label')
             ->orderBy('queue_name')
             ->orderBy('interval_label');
 
@@ -538,13 +620,17 @@ final class EloquentReportDataRepository
                 DB::raw('SUM(queue_daily_metrics.offered_calls) as received'),
                 DB::raw('SUM(queue_daily_metrics.handled_calls) as handled'),
                 DB::raw('SUM(queue_daily_metrics.abandoned_calls) as abandoned'),
-                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
+                DB::raw('SUM(queue_daily_metrics.sl_calls) as sl_count'),
+                DB::raw('SUM(queue_daily_metrics.total_talk_seconds + queue_daily_metrics.total_hold_seconds + queue_daily_metrics.total_work_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as aht'),
                 DB::raw('SUM(queue_daily_metrics.total_wait_seconds) / NULLIF(SUM(queue_daily_metrics.handled_calls), 0) as asa'),
+                DB::raw('MAX(queue_daily_metrics.max_wait_seconds) as max_wait_time'),
+                DB::raw('MIN(queue_daily_metrics.min_wait_seconds) as min_wait_time'),
+                DB::raw('SUM(queue_daily_metrics.total_abandon_seconds) / NULLIF(SUM(queue_daily_metrics.abandoned_calls), 0) as avg_abandon_time'),
             ])
             ->join('call_queues', 'call_queues.id', '=', 'queue_daily_metrics.queue_id')
             ->whereDate('queue_daily_metrics.metric_date', '>=', $filters->dateFrom)
             ->whereDate('queue_daily_metrics.metric_date', '<=', $filters->dateTo)
-            ->groupBy('call_queues.name')
+            ->groupBy('call_queues.id', 'call_queues.name')
             ->orderBy('queue_name');
 
         if ($filters->queueId !== null) {
@@ -553,18 +639,24 @@ final class EloquentReportDataRepository
 
         return $query->get()->map(fn (object $row): VolumeRowDTO => new VolumeRowDTO(
             queueName: $row->queue_name,
-            date: $filters->interval,
+            date: "{$filters->dateFrom} → {$filters->dateTo}",
             received: (int) $row->received,
             handled: (int) $row->handled,
             abandoned: (int) $row->abandoned,
             abandonmentRate: ServiceQualityMetrics::abandonmentRate((int) $row->abandoned, (int) $row->received),
             aht: $row->aht !== null ? (float) $row->aht : null,
             asa: $row->asa !== null ? (float) $row->asa : null,
+            maxWaitTime: $row->max_wait_time !== null ? (int) $row->max_wait_time : null,
+            minWaitTime: $row->min_wait_time !== null ? (int) $row->min_wait_time : null,
+            avgAbandonTime: $row->avg_abandon_time !== null ? (float) $row->avg_abandon_time : null,
+            slaPercentage: ServiceQualityMetrics::serviceLevel((int) $row->sl_count, (int) $row->received),
         ));
     }
 
     public function getAgentPerformanceData(ReportFilterDTO $filters): Collection
     {
+        $occupancyWeight = $this->occupancyWeightExpression();
+
         $query = DailyOperatorReport::query()
             ->select([
                 'employees.id as employee_id',
@@ -572,8 +664,8 @@ final class EloquentReportDataRepository
                 'employees.employee_number',
                 'teams.name as team_name',
                 DB::raw('COALESCE(SUM(daily_operator_reports.handled_calls), 0) as calls_handled'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.avg_handle_time), 0) as aht'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.occupancy_pct), 0) as occupancy'),
+                DB::raw('COALESCE(SUM(daily_operator_reports.total_talk_seconds + daily_operator_reports.total_hold_seconds + daily_operator_reports.total_work_seconds) / NULLIF(SUM(daily_operator_reports.handled_calls), 0), 0) as aht'),
+                DB::raw("COALESCE(SUM(COALESCE(daily_operator_reports.occupancy_pct, 0) * {$occupancyWeight}) / NULLIF(SUM(CASE WHEN daily_operator_reports.occupancy_pct IS NOT NULL THEN {$occupancyWeight} ELSE 0 END), 0), 0) as occupancy"),
                 DB::raw('COALESCE(SUM(daily_operator_reports.talk_seconds), 0) as talk_time'),
                 DB::raw('COALESCE(SUM(daily_operator_reports.ready_seconds), 0) as ready_time'),
                 DB::raw('COALESCE(SUM(daily_operator_reports.acw_seconds), 0) as acw_time'),
@@ -609,14 +701,17 @@ final class EloquentReportDataRepository
 
     public function getTeamPerformanceData(ReportFilterDTO $filters): Collection
     {
+        $occupancyWeight = $this->occupancyWeightExpression();
+        $scheduledSeconds = $this->scheduledSecondsExpression();
+
         $query = DailyOperatorReport::query()
             ->select([
                 'teams.name as team_name',
                 DB::raw('COUNT(DISTINCT daily_operator_reports.employee_id) as agent_count'),
                 DB::raw('COALESCE(SUM(daily_operator_reports.handled_calls), 0) as total_calls'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.avg_handle_time), 0) as avg_aht'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.occupancy_pct), 0) as avg_occupancy'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.adherence_pct), 0) as avg_adherence'),
+                DB::raw('COALESCE(SUM(daily_operator_reports.total_talk_seconds + daily_operator_reports.total_hold_seconds + daily_operator_reports.total_work_seconds) / NULLIF(SUM(daily_operator_reports.handled_calls), 0), 0) as avg_aht'),
+                DB::raw("COALESCE(SUM(COALESCE(daily_operator_reports.occupancy_pct, 0) * {$occupancyWeight}) / NULLIF(SUM(CASE WHEN daily_operator_reports.occupancy_pct IS NOT NULL THEN {$occupancyWeight} ELSE 0 END), 0), 0) as avg_occupancy"),
+                DB::raw("COALESCE(SUM(COALESCE(daily_operator_reports.adherence_pct, 0) * {$scheduledSeconds}) / NULLIF(SUM(CASE WHEN daily_operator_reports.adherence_pct IS NOT NULL THEN {$scheduledSeconds} ELSE 0 END), 0), 0) as avg_adherence"),
             ])
             ->join('employees', 'employees.id', '=', 'daily_operator_reports.employee_id')
             ->join('teams', 'teams.id', '=', 'employees.team_id')
@@ -627,6 +722,10 @@ final class EloquentReportDataRepository
 
         if ($filters->teamId !== null) {
             $query->where('employees.team_id', $filters->teamId);
+        }
+
+        if ($filters->employeeId !== null) {
+            $query->where('daily_operator_reports.employee_id', $filters->employeeId);
         }
 
         return $query->get()->map(fn (object $row): TeamPerformanceRowDTO => new TeamPerformanceRowDTO(
@@ -641,6 +740,9 @@ final class EloquentReportDataRepository
 
     public function getRankingData(ReportFilterDTO $filters): Collection
     {
+        $occupancyWeight = $this->occupancyWeightExpression();
+        $scheduledSeconds = $this->scheduledSecondsExpression();
+
         $query = DailyOperatorReport::query()
             ->select([
                 'employees.id as employee_id',
@@ -648,33 +750,45 @@ final class EloquentReportDataRepository
                 'employees.employee_number',
                 'teams.name as team_name',
                 DB::raw('COALESCE(SUM(daily_operator_reports.handled_calls), 0) as calls_handled'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.avg_handle_time), 0) as aht'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.occupancy_pct), 0) as occupancy'),
-                DB::raw('COALESCE(AVG(daily_operator_reports.adherence_pct), 0) as adherence'),
+                DB::raw('COALESCE(SUM(daily_operator_reports.total_talk_seconds + daily_operator_reports.total_hold_seconds + daily_operator_reports.total_work_seconds) / NULLIF(SUM(daily_operator_reports.handled_calls), 0), 0) as aht'),
+                DB::raw("COALESCE(SUM(COALESCE(daily_operator_reports.occupancy_pct, 0) * {$occupancyWeight}) / NULLIF(SUM(CASE WHEN daily_operator_reports.occupancy_pct IS NOT NULL THEN {$occupancyWeight} ELSE 0 END), 0), 0) as occupancy"),
+                DB::raw("COALESCE(SUM(COALESCE(daily_operator_reports.adherence_pct, 0) * {$scheduledSeconds}) / NULLIF(SUM(CASE WHEN daily_operator_reports.adherence_pct IS NOT NULL THEN {$scheduledSeconds} ELSE 0 END), 0), 0) as adherence"),
             ])
             ->join('employees', 'employees.id', '=', 'daily_operator_reports.employee_id')
             ->leftJoin('teams', 'teams.id', '=', 'employees.team_id')
             ->whereDate('daily_operator_reports.report_date', '>=', $filters->dateFrom)
             ->whereDate('daily_operator_reports.report_date', '<=', $filters->dateTo)
-            ->groupBy('employees.id', 'employees.first_name', 'employees.last_name', 'employees.employee_number', 'teams.name');
+            ->groupBy('employees.id', 'employees.first_name', 'employees.last_name', 'employees.employee_number', 'teams.name')
+            ->havingRaw('SUM(daily_operator_reports.handled_calls) > 0');
 
         if ($filters->teamId !== null) {
             $query->where('employees.team_id', $filters->teamId);
         }
 
+        if ($filters->employeeId !== null) {
+            $query->where('daily_operator_reports.employee_id', $filters->employeeId);
+        }
+
         $rows = $query->get();
 
-        $maxCalls = $rows->max('calls_handled') ?: 1;
-        $minAht = $rows->min('aht') ?: 1;
-        $maxAht = $rows->max('aht') ?: 1;
-        $ahtRange = $maxAht - $minAht > 0 ? $maxAht - $minAht : 1;
+        $maxCalls = max(1, (int) $rows->max('calls_handled'));
+        $ahtValues = $rows->pluck('aht')->map(fn ($aht): float => (float) $aht);
+        $minAht = (float) ($ahtValues->min() ?? 0);
+        $maxAht = (float) ($ahtValues->max() ?? 0);
+        $ahtRange = $maxAht - $minAht;
 
         $ranked = $rows->map(function (object $row) use ($maxCalls, $minAht, $ahtRange): object {
-            $callsScore = ((int) $row->calls_handled / $maxCalls) * 50;
-            $ahtScore = (1 - (((float) ($row->aht ?? 0) - $minAht) / $ahtRange)) * 30;
-            $occScore = ((float) ($row->occupancy ?? 0) / 100) * 20;
+            $calls = (int) $row->calls_handled;
+            $aht = (float) ($row->aht ?? 0);
+            $occupancy = (float) ($row->occupancy ?? 0);
 
-            $row->score = round($callsScore + $ahtScore + $occScore, 2);
+            $callsScore = ($calls / $maxCalls) * 50;
+            $ahtScore = $ahtRange > 0
+                ? (1 - (($aht - $minAht) / $ahtRange)) * 30
+                : 30.0;
+            $occupancyScore = (min(100.0, max(0.0, $occupancy)) / 100) * 20;
+
+            $row->score = round($callsScore + $ahtScore + $occupancyScore, 2);
 
             return $row;
         })->sortByDesc('score')->values();
@@ -761,33 +875,192 @@ final class EloquentReportDataRepository
         return $query;
     }
 
-    private function unexcusedCodes(): array
+    /**
+     * Días programados por empleado dentro del período, usando asignaciones vigentes.
+     *
+     * @return array<int, int>
+     */
+    private function scheduledDaysByEmployee(ReportFilterDTO $filters): array
     {
-        return AbsenceReasonCode::where('is_excused', false)->pluck('short_code')->toArray();
+        $dateExpression = '(ws.week_start_date + (wsa.day_of_week - 1)::int)';
+
+        $query = DB::table('weekly_schedule_assignments as wsa')
+            ->join('weekly_schedules as ws', 'ws.id', '=', 'wsa.weekly_schedule_id')
+            ->join('employees as e', 'e.id', '=', 'wsa.employee_id')
+            ->where('ws.status', 'published')
+            ->where('wsa.is_replaced', false)
+            ->whereNotNull('wsa.start_time')
+            ->whereRaw("{$dateExpression} BETWEEN ?::date AND ?::date", [$filters->dateFrom, $filters->dateTo]);
+
+        if ($filters->teamId !== null) {
+            $query->where('e.team_id', $filters->teamId);
+        }
+
+        if ($filters->employeeId !== null) {
+            $query->where('wsa.employee_id', $filters->employeeId);
+        }
+
+        return $query
+            ->select('wsa.employee_id')
+            ->selectRaw("COUNT(DISTINCT {$dateExpression}) as total_days")
+            ->groupBy('wsa.employee_id')
+            ->pluck('total_days', 'wsa.employee_id')
+            ->map(fn ($value): int => (int) $value)
+            ->all();
     }
 
-    private function countByEmployee(string $table, string $fk, ReportFilterDTO $filters, callable $extraWhere): array
-    {
-        $query = DB::table($table)
-            ->select($fk, DB::raw('COUNT(*) as total'))
-            ->whereBetween('created_at', [$filters->dateFrom, $filters->dateTo.' 23:59:59']);
+    /**
+     * Días afectados por excepciones de horario, recortados al período consultado.
+     *
+     * @param  list<string>  $shortCodes
+     * @return array<int, int>
+     */
+    private function exceptionDaysByEmployee(
+        ReportFilterDTO $filters,
+        array $shortCodes = [],
+        bool $excludeLateness = false,
+        ?bool $isExcused = null,
+    ): array {
+        $query = DB::table('schedule_exceptions as se')
+            ->join('employees as e', 'e.id', '=', 'se.employee_id')
+            ->join('absence_reason_codes as arc', 'arc.id', '=', 'se.absence_reason_code_id')
+            ->whereDate('se.start_at', '<=', $filters->dateTo)
+            ->whereDate('se.end_at', '>=', $filters->dateFrom);
 
-        $extraWhere($query);
+        if ($shortCodes !== []) {
+            $query->whereIn('arc.short_code', $shortCodes);
+        }
 
-        return $query->groupBy($fk)->pluck('total', $fk)->map(fn ($v) => (int) $v)->toArray();
+        if ($excludeLateness) {
+            $query->whereNotIn('arc.short_code', self::LATENESS_REASON_CODES);
+        }
+
+        if ($isExcused !== null) {
+            $query->where('arc.is_excused', $isExcused);
+        }
+
+        if ($filters->teamId !== null) {
+            $query->where('e.team_id', $filters->teamId);
+        }
+
+        if ($filters->employeeId !== null) {
+            $query->where('se.employee_id', $filters->employeeId);
+        }
+
+        return $query
+            ->select('se.employee_id')
+            ->selectRaw(
+                'SUM(LEAST(se.end_at::date, ?::date) - GREATEST(se.start_at::date, ?::date) + 1) as total_days',
+                [$filters->dateTo, $filters->dateFrom],
+            )
+            ->groupBy('se.employee_id')
+            ->pluck('total_days', 'se.employee_id')
+            ->map(fn ($value): int => (int) $value)
+            ->all();
     }
 
-    private function parseRangeStart(string $range): string
+    /**
+     * Ocurrencias de permisos por empleado (una fila del detalle = un permiso).
+     *
+     * @param  list<string>  $shortCodes
+     * @return array<int, int>
+     */
+    private function exceptionOccurrencesByEmployee(ReportFilterDTO $filters, array $shortCodes): array
     {
-        preg_match('/^"(.+?),/', $range, $m);
+        $query = DB::table('schedule_exceptions as se')
+            ->join('employees as e', 'e.id', '=', 'se.employee_id')
+            ->join('absence_reason_codes as arc', 'arc.id', '=', 'se.absence_reason_code_id')
+            ->whereIn('arc.short_code', $shortCodes)
+            ->whereDate('se.start_at', '<=', $filters->dateTo)
+            ->whereDate('se.end_at', '>=', $filters->dateFrom);
 
-        return $m[1] ?? $range;
+        if ($filters->teamId !== null) {
+            $query->where('e.team_id', $filters->teamId);
+        }
+
+        if ($filters->employeeId !== null) {
+            $query->where('se.employee_id', $filters->employeeId);
+        }
+
+        return $query
+            ->select('se.employee_id')
+            ->selectRaw('COUNT(*) as total_occurrences')
+            ->groupBy('se.employee_id')
+            ->pluck('total_occurrences', 'se.employee_id')
+            ->map(fn ($value): int => (int) $value)
+            ->all();
     }
 
-    private function parseRangeEnd(string $range): string
+    /**
+     * Días con tardanza, sin duplicar la misma fecha entre excepción e incidencia.
+     *
+     * @return array<int, int>
+     */
+    private function tardinessDaysByEmployee(ReportFilterDTO $filters): array
     {
-        preg_match('/,(.+?)"\)$/', $range, $m);
+        $scheduleExceptions = DB::table('schedule_exceptions as se')
+            ->join('employees as e', 'e.id', '=', 'se.employee_id')
+            ->join('absence_reason_codes as arc', 'arc.id', '=', 'se.absence_reason_code_id')
+            ->whereIn('arc.short_code', self::LATENESS_REASON_CODES)
+            ->whereDate('se.start_at', '<=', $filters->dateTo)
+            ->whereDate('se.end_at', '>=', $filters->dateFrom)
+            ->select('se.employee_id')
+            ->selectRaw('se.start_at::date as event_date');
 
-        return $m[1] ?? $range;
+        $incidents = DB::table('attendance_incidents as ai')
+            ->join('employees as e', 'e.id', '=', 'ai.employee_id')
+            ->join('incident_types as it', 'it.id', '=', 'ai.incident_type_id')
+            ->where('it.code', 'LATE')
+            ->whereDate('ai.incident_date', '>=', $filters->dateFrom)
+            ->whereDate('ai.incident_date', '<=', $filters->dateTo)
+            ->select('ai.employee_id')
+            ->selectRaw('ai.incident_date as event_date');
+
+        if ($filters->teamId !== null) {
+            $scheduleExceptions->where('e.team_id', $filters->teamId);
+            $incidents->where('e.team_id', $filters->teamId);
+        }
+
+        if ($filters->employeeId !== null) {
+            $scheduleExceptions->where('se.employee_id', $filters->employeeId);
+            $incidents->where('ai.employee_id', $filters->employeeId);
+        }
+
+        $union = $scheduleExceptions->unionAll($incidents);
+
+        return DB::query()
+            ->fromSub($union, 'tardiness_days')
+            ->select('tardiness_days.employee_id')
+            ->selectRaw('COUNT(DISTINCT tardiness_days.event_date) as total_days')
+            ->groupBy('tardiness_days.employee_id')
+            ->pluck('total_days', 'tardiness_days.employee_id')
+            ->map(fn ($value): int => (int) $value)
+            ->all();
+    }
+
+    /**
+     * Denominador de ocupación: tiempo conectado menos tiempo auxiliar.
+     */
+    private function occupancyWeightExpression(): string
+    {
+        return '(COALESCE(daily_operator_reports.talk_seconds, 0)
+            + COALESCE(daily_operator_reports.ready_seconds, 0)
+            + COALESCE(daily_operator_reports.acw_seconds, 0)
+            + COALESCE(daily_operator_reports.reserved_seconds, 0))';
+    }
+
+    /**
+     * Segundos programados de la jornada, soportando turnos que cruzan medianoche.
+     */
+    private function scheduledSecondsExpression(): string
+    {
+        return "(CASE
+            WHEN daily_operator_reports.scheduled_start IS NULL OR daily_operator_reports.scheduled_end IS NULL THEN 0
+            WHEN daily_operator_reports.scheduled_end > daily_operator_reports.scheduled_start
+                THEN EXTRACT(EPOCH FROM daily_operator_reports.scheduled_end - daily_operator_reports.scheduled_start)
+            WHEN daily_operator_reports.scheduled_end < daily_operator_reports.scheduled_start
+                THEN EXTRACT(EPOCH FROM daily_operator_reports.scheduled_end - daily_operator_reports.scheduled_start + interval '24 hours')
+            ELSE 0
+        END)";
     }
 }

@@ -47,17 +47,6 @@
                 <flux:input type="number" wire:model="form.queueId" placeholder="Filtrar por cola" />
             </div>
         @endif
-
-        @if ($subReport === 'interval')
-            <div>
-                <label class="mb-1 block text-xs font-medium text-zinc-500">Intervalo</label>
-                <flux:select wire:model="form.interval">
-                    <option value="daily">Diario</option>
-                    <option value="weekly">Semanal</option>
-                    <option value="monthly">Mensual</option>
-                </flux:select>
-            </div>
-        @endif
     </div>
 
     <flux:error class="mt-3" />
