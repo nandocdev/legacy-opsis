@@ -5,213 +5,440 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\ConnectModule\Models\CallRecord;
-use App\Modules\OperationsModule\Services\PerformanceService;
+use App\Modules\OperationsModule\Actions\BuildDailyReportAction;
+use App\Modules\OperationsModule\DTOs\DailyOperatorSnapshotDTO;
+use App\Modules\OperationsModule\DTOs\DailyReportSummaryDTO;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\WfmModule\Models\TemporalAssignment;
-use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
-use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use Carbon\Carbon;
+use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 class DailyReport extends Component
 {
+    private const AVAILABLE_VIEWS = ['operator', 'coordinator'];
+
+    private const SORTABLE_FIELDS = [
+        'full_name',
+        'team_name',
+        'scheduled_entry',
+        'realtime_entry',
+        'logged_in_seconds',
+        'calls_handled',
+        'aht_seconds',
+        'occupancy_pct',
+        'productivity_pct',
+        'adherence_pct',
+        'late_minutes',
+        'has_incident',
+    ];
+
+    private const PER_PAGE_OPTIONS = [10, 20, 50, 100];
+
+    #[Url(as: 'vista')]
     public string $view = 'operator';
 
-    public string $date;
+    #[Url(as: 'fecha')]
+    public string $date = '';
 
+    #[Url(as: 'equipo')]
     public ?string $teamId = null;
 
-    public bool $showDetails = false;
+    #[Url(as: 'q')]
+    public string $search = '';
+
+    public string $sortField = 'full_name';
+
+    public string $sortDirection = 'asc';
+
+    public int $perPage = 20;
+
+    public int $page = 1;
+
+    #[Url(as: 'solo_incidencias')]
+    public bool $onlyIncidents = false;
+
+    public ?int $expandedEmployeeId = null;
+
+    public ?string $loadError = null;
 
     public function mount(): void
     {
-        $this->date = now()->toDateString();
+        if (! $this->isValidDate($this->date)) {
+            $this->date = now()->toDateString();
+        }
+
+        if (! in_array($this->view, self::AVAILABLE_VIEWS, true)) {
+            $this->view = 'operator';
+        }
     }
 
     public function switchView(string $view): void
     {
+        if (! in_array($view, self::AVAILABLE_VIEWS, true)) {
+            return;
+        }
+
         $this->view = $view;
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
     }
 
     public function previousDay(): void
     {
+        $this->validateOnly('date');
+
         $this->date = Carbon::parse($this->date)->subDay()->toDateString();
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
     }
 
     public function nextDay(): void
     {
+        $this->validateOnly('date');
+
         $this->date = Carbon::parse($this->date)->addDay()->toDateString();
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
     }
 
-    public function render(
-        TelemetryRealtimeRepositoryInterface $realtimeRepo,
-        DashboardScheduleQueriesInterface $scheduleQueries,
-        PerformanceService $performanceService,
-    ) {
-        $user = auth()->user();
-        $empModel = $user->employee;
-        $employee = $empModel ? Employee::with('team', 'position')->find($empModel->id) : null;
-        $isPowerUser = $user->can('viewAny', CallRecord::class);
-        $now = Carbon::parse($this->date);
-        $today = $now->toDateString();
+    public function goToToday(): void
+    {
+        $this->date = now()->toDateString();
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
+    }
 
-        if ($this->view === 'operator' && $employee) {
-            $data = $this->buildOperatorData(
-                $employee, $now, $realtimeRepo, $scheduleQueries
-            );
-        } elseif ($this->view === 'coordinator') {
-            $teamIds = $isPowerUser
-                ? ($this->teamId ? [$this->teamId] : Team::pluck('id')->toArray())
-                : ($employee?->getManagedTeamIds() ?? []);
+    public function updatedDate(): void
+    {
+        $this->validateOnly('date');
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
+    }
 
-            $teamEmployees = Employee::with('team', 'position')
-                ->whereIn('team_id', $teamIds)
-                ->where('is_active', true)
-                ->orderBy('first_name')
-                ->get();
+    public function updatedTeamId(): void
+    {
+        $this->validateOnly('teamId');
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
+    }
 
-            // Incluir empleados temporalmente asignados a los supervisores de estos equipos
-            $supervisorIds = Team::whereIn('id', $teamIds)
-                ->whereNotNull('supervisor_id')
-                ->pluck('supervisor_id')
-                ->toArray();
+    public function updatedSearch(): void
+    {
+        $this->page = 1;
+    }
 
-            $tempEmployeeIds = [];
-            foreach ($supervisorIds as $supId) {
-                $tempEmployeeIds = array_merge(
-                    $tempEmployeeIds,
-                    TemporalAssignment::subordinateIdsFor($supId, $now)
-                );
-            }
+    public function updatedOnlyIncidents(): void
+    {
+        $this->page = 1;
+    }
 
-            $tempEmployees = ! empty($tempEmployeeIds)
-                ? Employee::with('team', 'position')->whereIn('id', array_unique($tempEmployeeIds))->get()
-                : collect();
+    public function updatedPerPage(): void
+    {
+        $this->validateOnly('perPage');
+        $this->page = 1;
+    }
 
-            $employees = $teamEmployees->concat($tempEmployees)->unique('id')->values();
+    public function clearFilters(): void
+    {
+        $this->teamId = null;
+        $this->search = '';
+        $this->onlyIncidents = false;
+        $this->page = 1;
+        $this->expandedEmployeeId = null;
+    }
 
-            $data = $employees->map(fn ($e) => $this->buildOperatorData(
-                $e, $now, $realtimeRepo, $scheduleQueries
-            ))->filter()->values();
+    public function sortBy(string $field): void
+    {
+        if (! in_array($field, self::SORTABLE_FIELDS, true)) {
+            return;
+        }
+
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
         } else {
-            $data = collect();
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+
+        $this->page = 1;
+    }
+
+    public function gotoPage(int $page): void
+    {
+        $this->page = max(1, $page);
+    }
+
+    public function toggleDetails(int $employeeId): void
+    {
+        $this->expandedEmployeeId = $this->expandedEmployeeId === $employeeId ? null : $employeeId;
+    }
+
+    public function focusEmployee(int $employeeId, string $username): void
+    {
+        $this->view = 'coordinator';
+        $this->search = $username;
+        $this->onlyIncidents = false;
+        $this->sortField = 'full_name';
+        $this->sortDirection = 'asc';
+        $this->page = 1;
+        $this->expandedEmployeeId = $employeeId;
+    }
+
+    public function render(BuildDailyReportAction $buildDailyReport): View
+    {
+        $this->validateOnly('date');
+
+        $user = auth()->user();
+        $user->loadMissing('employee');
+
+        $employee = $user->employee;
+        $isPowerUser = $user->can('viewAny', CallRecord::class);
+        $canViewOperatorDetail = (bool) $user->can('agent.performance.view');
+        $date = Carbon::parse($this->date)->startOfDay();
+
+        $this->loadError = null;
+
+        try {
+            if ($this->view === 'operator') {
+                $employees = $employee
+                    ? Employee::with('team', 'position')->whereKey($employee->id)->get()
+                    : collect();
+
+                $snapshots = $buildDailyReport->execute($employees, $date);
+                $operator = $employee
+                    ? ($snapshots[$employee->id] ?? null)
+                    : null;
+
+                $summary = $buildDailyReport->summarize($snapshots, $date);
+                $pagination = null;
+            } else {
+                $employees = $this->resolveTeamEmployees($employee, $isPowerUser, $date);
+
+                $snapshots = $buildDailyReport->execute($employees, $date);
+                $snapshots = $this->filterSnapshots($snapshots);
+                $operator = null;
+                $summary = $buildDailyReport->summarize($snapshots, $date);
+                $pagination = $this->prepareRows($snapshots);
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+
+            $snapshots = [];
+            $operator = null;
+            $summary = DailyReportSummaryDTO::empty();
+            $pagination = $this->view === 'coordinator'
+                ? $this->emptyPagination()
+                : null;
+            $this->loadError = 'No fue posible cargar el reporte. Intenta actualizar la información.';
         }
 
         return view('operations::livewire.daily-report', [
-            'reportData' => $data,
-            'employee' => $employee,
+            'operator' => $operator?->toArray(),
+            'summary' => $summary,
+            'rows' => $pagination['items'] ?? [],
+            'pagination' => $pagination,
             'teams' => $isPowerUser ? Team::orderBy('name')->get() : collect(),
+            'employee' => $employee,
+            'canViewOperatorDetail' => $canViewOperatorDetail,
+            'generatedAt' => now(),
         ])->layout('layouts.app', ['title' => 'Reporte Diario']);
     }
 
-    private function buildOperatorData(
-        Employee $employee,
-        Carbon $now,
-        TelemetryRealtimeRepositoryInterface $realtimeRepo,
-        DashboardScheduleQueriesInterface $scheduleQueries,
-    ): ?array {
-        $today = $now->toDateString();
-        $dayOfWeek = $now->dayOfWeekIso;
+    protected function rules(): array
+    {
+        return [
+            'date' => ['required', 'date_format:Y-m-d'],
+            'teamId' => ['nullable', 'integer', 'exists:teams,id'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'perPage' => ['integer', 'in:'.implode(',', self::PER_PAGE_OPTIONS)],
+        ];
+    }
 
-        // 1. Schedule (entrada, almuerzo, descanso programados)
-        $assignments = WeeklyScheduleAssignment::with('schedule')
-            ->where('employee_id', $employee->id)
-            ->where('day_of_week', $dayOfWeek)
-            ->whereHas('weeklySchedule', fn ($q) => $q
-                ->where('week_start_date', '<=', $today)
-                ->where('week_end_date', '>=', $today)
-            )
+    /**
+     * Empleados visibles en la vista de coordinador.
+     *
+     * Un usuario sin permiso global solo ve los equipos que supervisa; si no
+     * supervisa ninguno, la colección queda vacía (no se filtra al equipo solicitado).
+     *
+     * @return Collection<int, Employee>
+     */
+    private function resolveTeamEmployees(?Employee $employee, bool $isPowerUser, Carbon $date): Collection
+    {
+        $teamIds = $isPowerUser
+            ? ($this->teamId !== null && $this->teamId !== '' ? [(int) $this->teamId] : Team::pluck('id')->all())
+            : ($employee?->getManagedTeamIds() ?? []);
+
+        if (empty($teamIds)) {
+            return collect();
+        }
+
+        $currentTeamEmployeeIds = Employee::whereIn('team_id', $teamIds)->pluck('id')->all();
+
+        $historicalEmployeeIds = TeamMember::query()
+            ->whereIn('team_id', $teamIds)
+            ->whereDate('joined_at', '<=', $date->toDateString())
+            ->where(fn ($query) => $query
+                ->whereNull('left_at')
+                ->orWhereDate('left_at', '>=', $date->toDateString()))
+            ->pluck('employee_id')
+            ->all();
+
+        $employeeIds = array_values(array_unique(array_merge($currentTeamEmployeeIds, $historicalEmployeeIds)));
+
+        $teamEmployees = Employee::with('team', 'position')
+            ->whereIn('id', $employeeIds)
+            ->where('is_active', true)
+            ->orderBy('first_name')
             ->get();
 
-        $assignment = $assignments->first();
-        $schedule = $assignment?->schedule;
+        $supervisorIds = Team::whereIn('id', $teamIds)
+            ->whereNotNull('supervisor_id')
+            ->pluck('supervisor_id')
+            ->all();
 
-        $scheduledEntry = $assignment?->start_time ? Carbon::parse($assignment->start_time)->format('H:i') : '--:--';
-        $scheduledLunchStart = $assignment?->lunch_start_time ? Carbon::parse($assignment->lunch_start_time)->format('H:i') : null;
-        $scheduledLunchEnd = $assignment?->lunch_end_time ? Carbon::parse($assignment->lunch_end_time)->format('H:i') : null;
-        $scheduledBreakStart = $assignment?->break_start_time ? Carbon::parse($assignment->break_start_time)->format('H:i') : null;
-        $scheduledBreakEnd = $assignment?->break_end_time ? Carbon::parse($assignment->break_end_time)->format('H:i') : null;
-        $lunchDuration = $schedule?->lunch_minutes ?? 0;
-        $breakDuration = $schedule?->break_minutes ?? 0;
+        $tempEmployeeIds = [];
 
-        // 2. Real-time state
-        $states = $realtimeRepo->getRealtimeStates([$employee->id]);
-        $state = $states->first();
-        $realtimeEntry = $state?->current_state !== 'LOGOUT' && $state?->current_state !== 'OFFLINE'
-            ? $state?->last_changed_at ?? null
-            : null;
+        foreach ($supervisorIds as $supervisorId) {
+            $tempEmployeeIds = array_merge(
+                $tempEmployeeIds,
+                TemporalAssignment::subordinateIdsFor((int) $supervisorId, $date)
+            );
+        }
 
-        // 3. Transitions hoy (para calcular tiempo acumulado por estado)
-        $transitions = $realtimeRepo->getBatchStateTransitions([$employee->id], $today);
-        $timeByState = $transitions->groupBy(fn ($t) => strtoupper(trim($t->agent_state)))
-            ->map(fn ($group) => $group->sum('duration'));
+        if (empty($tempEmployeeIds)) {
+            return $teamEmployees;
+        }
 
-        $loggedInSeconds = $timeByState->sum();
+        $tempEmployees = Employee::with('team', 'position')
+            ->whereIn('id', array_unique($tempEmployeeIds))
+            ->where('is_active', true)
+            ->get();
 
-        // 4. Call records
-        $callStats = $realtimeRepo->getCallStatsForDate($today);
+        return $teamEmployees->concat($tempEmployees)->unique('id')->values();
+    }
 
-        // 5. Queue performance
-        $queuePerformance = $realtimeRepo->getQueuePerformanceReport($today);
+    /**
+     * Aplica búsqueda y filtro de incidencias al alcance completo del reporte,
+     * de modo que KPI, gráficos y tabla reflejen el mismo conjunto de operadores.
+     *
+     * @param  array<int, DailyOperatorSnapshotDTO>  $snapshots
+     * @return array<int, DailyOperatorSnapshotDTO>
+     */
+    private function filterSnapshots(array $snapshots): array
+    {
+        if ($this->search !== '') {
+            $needle = Str::of($this->search)->trim()->lower()->ascii()->toString();
 
-        // 6. Intraday activities
-        $intradayActivities = $scheduleQueries->getUpcomingEvents([$employee->id], $today, 20);
+            $snapshots = array_filter($snapshots, function (DailyOperatorSnapshotDTO $snapshot) use ($needle): bool {
+                $haystack = Str::of(implode(' ', [
+                    $snapshot->fullName,
+                    $snapshot->username ?? '',
+                    $snapshot->teamName ?? '',
+                    $snapshot->positionName ?? '',
+                ]))->lower()->ascii()->toString();
 
-        // 7. Schedule exceptions
-        $exceptionsCount = $scheduleQueries->getExceptionCount([$employee->id], $today);
+                return str_contains($haystack, $needle);
+            });
+        }
+
+        if ($this->onlyIncidents) {
+            $snapshots = array_filter($snapshots, fn (DailyOperatorSnapshotDTO $snapshot): bool => $snapshot->hasIncident());
+        }
+
+        return $snapshots;
+    }
+
+    /**
+     * @param  array<int, DailyOperatorSnapshotDTO>  $snapshots
+     * @return array{items: array<int, array<string, mixed>>, total: int, last_page: int, page: int, per_page: int, from: int, to: int}
+     */
+    private function prepareRows(array $snapshots): array
+    {
+        $rows = array_map(
+            fn ($snapshot): array => $snapshot->toArray(),
+            array_values($snapshots)
+        );
+
+        $field = in_array($this->sortField, self::SORTABLE_FIELDS, true)
+            ? $this->sortField
+            : 'full_name';
+        $direction = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+
+        usort($rows, function (array $left, array $right) use ($field, $direction): int {
+            $leftValue = $left[$field] ?? null;
+            $rightValue = $right[$field] ?? null;
+
+            if ($leftValue === null && $rightValue === null) {
+                return 0;
+            }
+
+            if ($leftValue === null) {
+                return 1;
+            }
+
+            if ($rightValue === null) {
+                return -1;
+            }
+
+            if (is_string($leftValue) || is_string($rightValue)) {
+                $comparison = strnatcasecmp(
+                    Str::of((string) $leftValue)->ascii()->toString(),
+                    Str::of((string) $rightValue)->ascii()->toString(),
+                );
+            } else {
+                $comparison = $leftValue <=> $rightValue;
+            }
+
+            return $direction === 'asc' ? $comparison : -$comparison;
+        });
+
+        $total = count($rows);
+        $perPage = in_array($this->perPage, self::PER_PAGE_OPTIONS, true) ? $this->perPage : 20;
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $this->page = min(max(1, $this->page), $lastPage);
+
+        $offset = ($this->page - 1) * $perPage;
+        $items = array_slice($rows, $offset, $perPage);
 
         return [
-            'employee_id' => $employee->id,
-            'full_name' => $employee->full_name,
-            'team_name' => $employee->team?->name,
-            'position_name' => $employee->position?->name,
-            'username' => $employee->username,
+            'items' => $items,
+            'total' => $total,
+            'last_page' => $lastPage,
+            'page' => $this->page,
+            'per_page' => $perPage,
+            'from' => $total > 0 ? $offset + 1 : 0,
+            'to' => min($total, $offset + $perPage),
+        ];
+    }
 
-            // Entrada
-            'scheduled_entry' => $scheduledEntry,
-            'realtime_entry' => $realtimeEntry ? Carbon::parse($realtimeEntry)->format('H:i') : null,
+    /**
+     * @return array{items: array<int, array<string, mixed>>, total: int, last_page: int, page: int, per_page: int, from: int, to: int}
+     */
+    private function isValidDate(string $date): bool
+    {
+        try {
+            return Carbon::createFromFormat('Y-m-d', $date)?->format('Y-m-d') === $date;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
 
-            // Almuerzo
-            'scheduled_lunch' => $scheduledLunchStart && $scheduledLunchEnd
-                ? "$scheduledLunchStart - $scheduledLunchEnd"
-                : null,
-            'lunch_duration' => $lunchDuration,
-            'realtime_lunch_seconds' => $timeByState->get('NOT_READY_LUNCH', 0)
-                + $timeByState->get('NOT_READY_ALMUERZO', 0)
-                + $timeByState->get('LUNCH', 0),
-
-            // Descanso
-            'scheduled_break' => $scheduledBreakStart && $scheduledBreakEnd
-                ? "$scheduledBreakStart - $scheduledBreakEnd"
-                : null,
-            'break_duration' => $breakDuration,
-            'realtime_break_seconds' => $timeByState->get('NOT_READY_BREAK', 0)
-                + $timeByState->get('NOT_READY_DESCANSO', 0)
-                + $timeByState->get('BREAK', 0),
-
-            // Estados
-            'current_state' => $state?->current_state ?? 'OFFLINE',
-            'reason_code' => $state?->reason_code,
-            'logged_in_seconds' => $loggedInSeconds,
-            'talk_seconds' => $timeByState->get('TALKING', 0),
-            'ready_seconds' => $timeByState->get('READY', 0),
-            'not_ready_seconds' => $timeByState->get('NOT_READY', 0),
-            'work_seconds' => $timeByState->get('WORK', 0),
-
-            // Llamadas
-            'calls_total' => (int) ($callStats->total ?? 0),
-            'calls_handled' => (int) ($callStats->handled ?? 0),
-
-            // Colas
-            'queue_performance' => $queuePerformance->toArray(),
-
-            // Actividades intradía
-            'intraday_events' => $intradayActivities->toArray(),
-
-            // Excepciones
-            'exceptions' => $exceptionsCount > 0,
+    private function emptyPagination(): array
+    {
+        return [
+            'items' => [],
+            'total' => 0,
+            'last_page' => 1,
+            'page' => 1,
+            'per_page' => $this->perPage,
+            'from' => 0,
+            'to' => 0,
         ];
     }
 }
