@@ -37,7 +37,7 @@ class CalculateDailyMetricsAction
                 DB::raw("COUNT(*) FILTER (WHERE contact_disposition = 2 AND queue_time <= {$slThreshold}) as sl_calls"),
                 DB::raw('COALESCE(SUM(talk_time) FILTER (WHERE contact_disposition = 2), 0) as total_talk_seconds'),
                 DB::raw('COALESCE(SUM(work_time) FILTER (WHERE contact_disposition = 2), 0) as total_work_seconds'),
-                DB::raw('0 as total_hold_seconds'),
+                DB::raw('COALESCE(SUM(hold_time) FILTER (WHERE contact_disposition = 2), 0) as total_hold_seconds'),
                 DB::raw('COALESCE(SUM(queue_time) FILTER (WHERE contact_disposition = 2), 0) as total_wait_seconds'),
                 DB::raw('COALESCE(MAX(queue_time), 0) as max_wait_seconds'),
                 DB::raw('COALESCE(MIN(queue_time), 0) as min_wait_seconds'),
