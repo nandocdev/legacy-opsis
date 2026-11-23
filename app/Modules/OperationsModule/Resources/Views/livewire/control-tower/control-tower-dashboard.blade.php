@@ -1,4 +1,12 @@
 <div data-tour-auto="operations.control-tower" class="space-y-4 sm:space-y-5">
+    {{-- 0 · Aviso operativo: incidencia con servicios de conexión a datos de Cisco --}}
+    {{-- TODO: Refactor to FluxUI cuando exista un componente de banner/marquee --}}
+    <div class="overflow-hidden rounded-md border border-amber-300 bg-amber-50 px-0 py-2 dark:border-amber-700 dark:bg-amber-950/40">
+        <marquee scrollamount="4" class="text-sm font-semibold text-amber-800 dark:text-amber-200">
+            ⚠️ Atención: estamos presentando problemas con los servicios de conexión a datos de Cisco. La información operativa puede presentar retrasos o datos incompletos.
+        </marquee>
+    </div>
+
     {{-- 1 · Encabezado operativo --}}
     <div data-tour="control-tower-header">
         <livewire:operations.control-tower.header-widget :selected-date="$selectedDate" :scope="$scope"
