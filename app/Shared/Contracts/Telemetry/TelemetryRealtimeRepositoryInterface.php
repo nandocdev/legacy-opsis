@@ -60,6 +60,30 @@ interface TelemetryRealtimeRepositoryInterface
      */
     public function getCallStatsForDate(string $date, ?array $employeeIds = null): object;
 
+    /**
+     * Estadísticas de llamadas por empleado para una fecha.
+     *
+     * @param  int[]  $employeeIds
+     * @return Collection<int, object{employee_id: int, total: int, handled: int, abandoned: int, handled_talk_seconds: int, handled_hold_seconds: int, handled_work_seconds: int}>
+     */
+    public function getCallStatsByEmployeeForDate(string $date, array $employeeIds): Collection;
+
+    /**
+     * Desempeño por empleado y cola para una fecha.
+     *
+     * @param  int[]  $employeeIds
+     * @return Collection<int, object>
+     */
+    public function getQueuePerformanceByEmployeeForDate(string $date, array $employeeIds): Collection;
+
+    /**
+     * Volumen de llamadas por hora para un conjunto de empleados.
+     *
+     * @param  int[]  $employeeIds
+     * @return Collection<int, object{hour_of_day: int, offered: int, handled: int, abandoned: int}>
+     */
+    public function getHourlyCallVolumeForDate(string $date, array $employeeIds): Collection;
+
     public function getAverageServiceLevel(): float;
 
     /**

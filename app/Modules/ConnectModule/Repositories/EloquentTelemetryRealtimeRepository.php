@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ConnectModule\Repositories;
 
+use App\Modules\ConnectModule\Enums\ContactDisposition;
 use App\Modules\ConnectModule\Models\AgentRealtimeState;
 use App\Modules\ConnectModule\Models\AgentStateTransition;
 use App\Modules\ConnectModule\Models\CallQueue;
@@ -141,11 +142,121 @@ final class EloquentTelemetryRealtimeRepository implements TelemetryRealtimeRepo
             $query->whereIn('employee_id', $employeeIds);
         }
 
-        return $query->select(
+        $row = $query->select(
             DB::raw('COUNT(*) as total'),
-            DB::raw('SUM(CASE WHEN contact_disposition = 2 THEN 1 ELSE 0 END) as handled')
-        )
-            ->first() ?? (object) ['total' => 0, 'handled' => 0];
+            DB::raw('COALESCE(SUM(CASE WHEN contact_disposition = '.ContactDisposition::Handled->value.' THEN 1 ELSE 0 END), 0) as handled')
+        )->first();
+
+        return (object) [
+            'total' => (int) ($row->total ?? 0),
+            'handled' => (int) ($row->handled ?? 0),
+        ];
+    }
+
+    public function getCallStatsByEmployeeForDate(string $date, array $employeeIds): Collection
+    {
+        if (empty($employeeIds)) {
+            return collect();
+        }
+
+        $abandonedIds = ContactDisposition::abandonedIdsSql();
+        $handled = ContactDisposition::Handled->value;
+
+        return CallRecord::whereNotNull('queue_id')
+            ->whereDate('ivr_started_at', $date)
+            ->whereIn('employee_id', $employeeIds)
+            ->select(
+                'employee_id',
+                DB::raw('COUNT(*) as total'),
+                DB::raw("SUM(CASE WHEN contact_disposition = {$handled} THEN 1 ELSE 0 END) as handled"),
+                DB::raw("SUM(CASE WHEN contact_disposition IN ({$abandonedIds}) THEN 1 ELSE 0 END) as abandoned"),
+                DB::raw("SUM(CASE WHEN contact_disposition = {$handled} THEN COALESCE(talk_time, 0) ELSE 0 END) as handled_talk_seconds"),
+                DB::raw("SUM(CASE WHEN contact_disposition = {$handled} THEN COALESCE(hold_time, 0) ELSE 0 END) as handled_hold_seconds"),
+                DB::raw("SUM(CASE WHEN contact_disposition = {$handled} THEN COALESCE(work_time, 0) ELSE 0 END) as handled_work_seconds"),
+            )
+            ->groupBy('employee_id')
+            ->get()
+            ->map(fn ($row): object => (object) [
+                'employee_id' => (int) $row->employee_id,
+                'total' => (int) $row->total,
+                'handled' => (int) $row->handled,
+                'abandoned' => (int) $row->abandoned,
+                'handled_talk_seconds' => (int) $row->handled_talk_seconds,
+                'handled_hold_seconds' => (int) $row->handled_hold_seconds,
+                'handled_work_seconds' => (int) $row->handled_work_seconds,
+            ]);
+    }
+
+    public function getQueuePerformanceByEmployeeForDate(string $date, array $employeeIds): Collection
+    {
+        if (empty($employeeIds)) {
+            return collect();
+        }
+
+        $abandonedIds = ContactDisposition::abandonedIdsSql();
+        $handled = ContactDisposition::Handled->value;
+
+        return DB::table('call_records')
+            ->join('call_queues', 'call_queues.id', '=', 'call_records.queue_id')
+            ->whereDate('call_records.ivr_started_at', $date)
+            ->whereIn('call_records.employee_id', $employeeIds)
+            ->select(
+                'call_records.employee_id',
+                'call_queues.name as queue_name',
+                'call_queues.aht_goal',
+                DB::raw('COUNT(call_records.id) as total_offered'),
+                DB::raw("SUM(CASE WHEN call_records.contact_disposition = {$handled} THEN 1 ELSE 0 END) as handled"),
+                DB::raw("SUM(CASE WHEN call_records.contact_disposition IN ({$abandonedIds}) THEN 1 ELSE 0 END) as abandoned"),
+                DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN COALESCE(call_records.talk_time, 0) + COALESCE(call_records.hold_time, 0) + COALESCE(call_records.work_time, 0) END) as avg_aht"),
+                DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN call_records.talk_time END) as avg_talk"),
+                DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN call_records.work_time END) as avg_work"),
+                DB::raw('COALESCE(SUM(call_records.talk_time), 0) as total_talk'),
+                DB::raw('COALESCE(SUM(call_records.work_time), 0) as total_work'),
+            )
+            ->groupBy('call_records.employee_id', 'call_queues.id', 'call_queues.name', 'call_queues.aht_goal')
+            ->orderBy('call_records.employee_id')
+            ->orderByDesc('handled')
+            ->get()
+            ->map(fn ($row): object => (object) [
+                'employee_id' => (int) $row->employee_id,
+                'queue_name' => $row->queue_name,
+                'aht_goal' => $row->aht_goal,
+                'total_offered' => (int) $row->total_offered,
+                'handled' => (int) $row->handled,
+                'abandoned' => (int) $row->abandoned,
+                'avg_aht' => $row->avg_aht !== null ? (float) $row->avg_aht : null,
+                'avg_talk' => $row->avg_talk !== null ? (float) $row->avg_talk : null,
+                'avg_work' => $row->avg_work !== null ? (float) $row->avg_work : null,
+                'total_talk' => (int) $row->total_talk,
+                'total_work' => (int) $row->total_work,
+            ]);
+    }
+
+    public function getHourlyCallVolumeForDate(string $date, array $employeeIds): Collection
+    {
+        if (empty($employeeIds)) {
+            return collect();
+        }
+
+        $abandonedIds = ContactDisposition::abandonedIdsSql();
+        $handled = ContactDisposition::Handled->value;
+
+        return CallRecord::whereNotNull('queue_id')
+            ->whereDate('ivr_started_at', $date)
+            ->whereIn('employee_id', $employeeIds)
+            ->selectRaw('EXTRACT(HOUR FROM ivr_started_at) as hour_of_day')
+            ->selectRaw('COUNT(*) as offered')
+            ->selectRaw("SUM(CASE WHEN contact_disposition = {$handled} THEN 1 ELSE 0 END) as handled")
+            ->selectRaw("SUM(CASE WHEN contact_disposition IN ({$abandonedIds}) THEN 1 ELSE 0 END) as abandoned")
+            ->groupByRaw('EXTRACT(HOUR FROM ivr_started_at)')
+            ->orderBy('hour_of_day')
+            ->get()
+            ->map(fn ($row): object => (object) [
+                'hour_of_day' => (int) $row->hour_of_day,
+                'offered' => (int) $row->offered,
+                'handled' => (int) $row->handled,
+                'abandoned' => (int) $row->abandoned,
+            ]);
     }
 
     public function getAverageServiceLevel(): float
@@ -199,6 +310,9 @@ final class EloquentTelemetryRealtimeRepository implements TelemetryRealtimeRepo
 
     public function getQueuePerformanceReport(string $date, ?array $employeeIds = null): Collection
     {
+        $abandonedIds = ContactDisposition::abandonedIdsSql();
+        $handled = ContactDisposition::Handled->value;
+
         $query = CallQueue::leftJoin('call_records', function ($join) use ($date, $employeeIds) {
             $join->on('call_queues.id', '=', 'call_records.queue_id')
                 ->whereDate('call_records.ivr_started_at', $date);
@@ -213,16 +327,16 @@ final class EloquentTelemetryRealtimeRepository implements TelemetryRealtimeRepo
             'call_queues.name as queue_name',
             'call_queues.aht_goal',
             DB::raw('COALESCE(COUNT(call_records.id), 0) as total_offered'),
-            DB::raw('COALESCE(SUM(CASE WHEN call_records.contact_disposition = 2 THEN 1 ELSE 0 END), 0) as handled'),
-            DB::raw('COALESCE(SUM(CASE WHEN call_records.contact_disposition = 1 THEN 1 ELSE 0 END), 0) as abandoned'),
-            DB::raw('AVG(call_records.talk_time + call_records.work_time) as avg_aht'),
-            DB::raw('AVG(call_records.talk_time) as avg_talk'),
-            DB::raw('AVG(call_records.work_time) as avg_work'),
+            DB::raw("COALESCE(SUM(CASE WHEN call_records.contact_disposition = {$handled} THEN 1 ELSE 0 END), 0) as handled"),
+            DB::raw("COALESCE(SUM(CASE WHEN call_records.contact_disposition IN ({$abandonedIds}) THEN 1 ELSE 0 END), 0) as abandoned"),
+            DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN COALESCE(call_records.talk_time, 0) + COALESCE(call_records.hold_time, 0) + COALESCE(call_records.work_time, 0) END) as avg_aht"),
+            DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN call_records.talk_time END) as avg_talk"),
+            DB::raw("AVG(CASE WHEN call_records.contact_disposition = {$handled} THEN call_records.work_time END) as avg_work"),
             DB::raw('COALESCE(SUM(call_records.talk_time), 0) as total_talk'),
             DB::raw('COALESCE(SUM(call_records.work_time), 0) as total_work'),
             DB::raw('AVG(call_records.queue_time) as avg_asa'),
             DB::raw('MAX(call_records.queue_time) as max_wait'),
-            DB::raw('COALESCE(SUM(CASE WHEN call_records.contact_disposition = 2 AND call_records.queue_time <= 20 THEN 1 ELSE 0 END), 0) as sl_count'),
+            DB::raw("COALESCE(SUM(CASE WHEN call_records.contact_disposition = {$handled} AND call_records.queue_time <= 20 THEN 1 ELSE 0 END), 0) as sl_count"),
         )
             ->groupBy('call_queues.id', 'call_queues.name', 'call_queues.aht_goal')
             ->orderBy('handled', 'desc')
@@ -233,9 +347,9 @@ final class EloquentTelemetryRealtimeRepository implements TelemetryRealtimeRepo
                 'total_offered' => (int) $q->total_offered,
                 'handled' => (int) $q->handled,
                 'abandoned' => (int) $q->abandoned,
-                'avg_aht' => (float) $q->avg_aht,
-                'avg_talk' => (float) $q->avg_talk,
-                'avg_work' => (float) $q->avg_work,
+                'avg_aht' => $q->avg_aht !== null ? (float) $q->avg_aht : null,
+                'avg_talk' => $q->avg_talk !== null ? (float) $q->avg_talk : null,
+                'avg_work' => $q->avg_work !== null ? (float) $q->avg_work : null,
                 'total_talk' => (int) $q->total_talk,
                 'total_work' => (int) $q->total_work,
                 'avg_asa' => $q->avg_asa !== null ? (float) $q->avg_asa : null,
@@ -246,12 +360,15 @@ final class EloquentTelemetryRealtimeRepository implements TelemetryRealtimeRepo
 
     public function getCallVolumeByDateRange(string $start, string $end): Collection
     {
+        $abandonedIds = ContactDisposition::abandonedIdsSql();
+        $handled = ContactDisposition::Handled->value;
+
         return CallRecord::whereNotNull('queue_id')
             ->whereBetween('ivr_started_at', [$start, $end])
             ->select(
                 DB::raw('DATE(ivr_started_at) as date'),
-                DB::raw('SUM(CASE WHEN contact_disposition = 2 THEN 1 ELSE 0 END) as handled'),
-                DB::raw('SUM(CASE WHEN contact_disposition = 1 THEN 1 ELSE 0 END) as abandoned'),
+                DB::raw("SUM(CASE WHEN contact_disposition = {$handled} THEN 1 ELSE 0 END) as handled"),
+                DB::raw("SUM(CASE WHEN contact_disposition IN ({$abandonedIds}) THEN 1 ELSE 0 END) as abandoned"),
             )
             ->groupBy('date')
             ->get()
