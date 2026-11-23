@@ -186,7 +186,8 @@ final class EloquentDashboardScheduleQueries implements DashboardScheduleQueries
 
     public function getExceptionsForRange(array $employeeIds, CarbonInterface $start, CarbonInterface $end): Collection
     {
-        return ScheduleException::whereIn('employee_id', $employeeIds)
+        return ScheduleException::with('reason')
+            ->whereIn('employee_id', $employeeIds)
             ->where('start_at', '<=', $end)
             ->where('end_at', '>=', $start)
             ->get();
@@ -194,7 +195,8 @@ final class EloquentDashboardScheduleQueries implements DashboardScheduleQueries
 
     public function getOverlappingIntradayActivities(array $employeeIds, CarbonInterface $start, CarbonInterface $end): Collection
     {
-        return IntradayActivity::whereIn('employee_id', $employeeIds)
+        return IntradayActivity::with('activityType', 'employee.team')
+            ->whereIn('employee_id', $employeeIds)
             ->whereRaw('time_range && tstzrange(?, ?)', [$start->toIso8601String(), $end->toIso8601String()])
             ->get();
     }
