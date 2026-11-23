@@ -8,10 +8,13 @@ use App\Modules\ReportingModule\DTOs\AhtRowDTO;
 use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\Enums\ReportFormatEnum;
 use App\Modules\ReportingModule\Repositories\EloquentReportDataRepository;
+use App\Modules\ReportingModule\Support\FormatDuration;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportAhtSummaryAction
 {
+    use FormatDuration;
+
     public function __construct(
         private readonly EloquentReportDataRepository $repository,
         private readonly GeneratePdfReportAction $pdfAction,
@@ -30,7 +33,7 @@ final class ExportAhtSummaryAction
         ];
 
         return $filters->format === ReportFormatEnum::Pdf
-            ? $this->pdfAction->execute($data, 'reporting::reports.aht-detail', 'AHT_Resumen')
+            ? $this->pdfAction->execute($data, 'reporting::reports.aht-summary', 'AHT_Resumen')
             : $this->xlsAction->execute(
                 $rows->map(fn (AhtRowDTO $r) => [
                     $r->queueName,
@@ -46,15 +49,5 @@ final class ExportAhtSummaryAction
                 ['Cola', 'Fecha', 'Llamadas', 'Talk Time', 'Work Time', 'Hold Time', 'AHT', 'Objetivo', 'Desviación'],
                 'aht-resumen',
             );
-    }
-
-    private function formatSeconds(int $seconds): string
-    {
-        $minutes = intdiv($seconds, 60);
-        $secs = $seconds % 60;
-
-        return $minutes > 0
-            ? sprintf('%dm %02ds', $minutes, $secs)
-            : sprintf('%ds', $secs);
     }
 }
