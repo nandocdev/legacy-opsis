@@ -42,8 +42,15 @@ class GetStaffingSummaryAction
 
     private function getByPosition(): array
     {
-        return Position::withCount(['employees' => fn ($q) => $q->where('is_active', true)])
-            ->orderBy('employees_count', 'desc')
+        $activeEmployees = Employee::query()
+            ->selectRaw('count(*)')
+            ->whereColumn('employees.position_id', 'positions.id')
+            ->where('employees.is_active', true);
+
+        return Position::query()
+            ->select(['id', 'name', 'position_code'])
+            ->selectSub($activeEmployees, 'employees_count')
+            ->orderByDesc('employees_count')
             ->get()
             ->toArray();
     }
