@@ -24,8 +24,11 @@ use App\Modules\ReportingModule\Actions\FetchReportDataAction;
 use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\Enums\ReportFormatEnum;
 use App\Modules\ReportingModule\Livewire\Forms\ReportGeneratorForm;
+use App\Modules\ReportingModule\Policies\ReportPolicy;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -40,6 +43,10 @@ class ReportGenerator extends Component
 
     public ?array $preview = null;
 
+    public ?string $previewError = null;
+
+    public ?string $previewSignature = null;
+
     public bool $loading = false;
 
     /** @var list<array{id: int, name: string}> */
@@ -47,50 +54,145 @@ class ReportGenerator extends Component
 
     public function mount(?string $category = null, ?string $subReport = null): void
     {
-        if ($category !== null && $subReport !== null) {
-            $this->category = $category;
-            $this->subReport = $subReport;
+        $user = $this->authorizedUser();
+        $this->assertCanAccessReports($user);
+
+        if ($category === null) {
+            $category = $this->defaultCategoryFor($user);
+            $subReport = $this->defaultSubReport($category);
+        } else {
+            $subReport = $subReport ?? $this->defaultSubReport($category);
         }
+
+        $this->assertReportIsValid($user, $category, $subReport);
+        $this->category = $category;
+        $this->subReport = $subReport;
+
+        $this->applyTeamScope($user);
         $this->loadEmployeeOptions();
     }
 
-    public function updatedFormTeamId(string|int|null $value): void
+    public function updatedFormTeamId(): void
     {
         $this->form->employeeId = null;
+        $this->applyTeamScope($this->authorizedUser());
         $this->loadEmployeeOptions();
+    }
+
+    public function selectCategory(string $category): void
+    {
+        $user = $this->authorizedUser();
+        $this->assertReportIsValid($user, $category, $this->defaultSubReport($category));
+
+        $this->category = $category;
+        $this->subReport = $this->defaultSubReport($category);
+        $this->preview = null;
+        $this->previewError = null;
+        $this->previewSignature = null;
+    }
+
+    public function selectSubReport(string $subReport): void
+    {
+        $user = $this->authorizedUser();
+        $this->assertReportIsValid($user, $this->category, $subReport);
+
+        $this->subReport = $subReport;
+        $this->preview = null;
+        $this->previewError = null;
+        $this->previewSignature = null;
+    }
+
+    private function authorizedUser(): User
+    {
+        $user = auth()->user();
+
+        abort_unless($user instanceof User, 401);
+
+        return $user;
+    }
+
+    private function policy(): ReportPolicy
+    {
+        return app(ReportPolicy::class);
+    }
+
+    private function assertCanAccessReports(User $user): void
+    {
+        abort_unless($this->policy()->canAccessReports($user), 403);
+    }
+
+    private function assertReportIsValid(User $user, string $category, string $subReport): void
+    {
+        abort_unless(in_array($category, ReportPolicy::CATEGORIES, true), 404);
+        abort_unless(in_array($subReport, ReportPolicy::SUB_REPORTS[$category] ?? [], true), 404);
+        abort_unless($this->policy()->canViewSubReport($user, $category, $subReport), 403);
+    }
+
+    private function defaultCategoryFor(User $user): string
+    {
+        foreach (ReportPolicy::CATEGORIES as $category) {
+            if ($this->policy()->canViewCategory($user, $category)) {
+                return $category;
+            }
+        }
+
+        abort(403);
+    }
+
+    private function defaultSubReport(string $category): string
+    {
+        return match ($category) {
+            'attendance' => 'absenteeism',
+            'activities' => 'intraday',
+            'volume' => 'queue',
+            'performance' => 'agent',
+            default => 'absenteeism',
+        };
+    }
+
+    private function applyTeamScope(User $user): void
+    {
+        $scope = $this->policy()->teamScopeId($user);
+
+        abort_if($scope === 0, 403);
+
+        if ($scope === null) {
+            return;
+        }
+
+        $this->form->teamId = $scope;
+
+        if ($this->form->employeeId !== null) {
+            $belongsToScope = Employee::query()
+                ->whereKey($this->form->employeeId)
+                ->where('team_id', $scope)
+                ->exists();
+
+            abort_unless($belongsToScope, 403);
+        }
     }
 
     private function loadEmployeeOptions(): void
     {
-        if (! $this->form->teamId) {
+        $user = $this->authorizedUser();
+        $teamId = $this->form->teamId ?? $this->policy()->teamScopeId($user);
+
+        if (! $teamId) {
             $this->employeeOptions = [];
 
             return;
         }
 
-        $this->employeeOptions = Employee::where('team_id', $this->form->teamId)
+        $this->employeeOptions = Employee::where('team_id', $teamId)
             ->active()
             ->orderBy('first_name')
             ->get(['id', 'first_name', 'last_name'])
-            ->map(fn (Employee $e): array => [
-                'id' => $e->id,
-                'name' => "{$e->first_name} {$e->last_name}",
+            ->map(fn (Employee $employee): array => [
+                'id' => $employee->id,
+                'name' => "{$employee->first_name} {$employee->last_name}",
             ])
             ->values()
             ->toArray();
-    }
-
-    public function selectCategory(string $category): void
-    {
-        $this->category = $category;
-        $this->subReport = $this->defaultSubReport($category);
-        $this->preview = null;
-    }
-
-    public function selectSubReport(string $subReport): void
-    {
-        $this->subReport = $subReport;
-        $this->preview = null;
     }
 
     #[Computed]
@@ -125,8 +227,8 @@ class ReportGenerator extends Component
             'attendance.summary' => 'Métrica consolidada de asistencia: ausencias, tardanzas, permisos y vacaciones por agente.',
             'activities.intraday' => 'Actividades no telefónicas ejecutadas por el agente durante la jornada.',
             'activities.period' => 'Horas acumuladas por tipo de actividad en el rango de fechas seleccionado.',
-            'volume.queue' => 'Métricas de llamadas por cola: ofrecidas, atendidas, abandonadas, AHT, ASA y SLA.',
-            'volume.interval' => 'Volumen de llamadas segmentado en intervalos de 30 minutos.',
+            'volume.queue' => 'Métricas de llamadas por cola y fecha: ofrecidas, atendidas, abandonadas, AHT, ASA y SLA.',
+            'volume.interval' => 'Volumen de llamadas segmentado en intervalos fijos de 30 minutos.',
             'volume.summary' => 'Resumen de tráfico telefónico agregado por cola en el período.',
             'performance.agent' => 'KPIs individuales: llamadas atendidas, AHT, ocupación, talk time, disponible y ACW.',
             'performance.team' => 'Métricas agregadas por equipo: llamadas, AHT promedio, ocupación y adherencia.',
@@ -138,18 +240,23 @@ class ReportGenerator extends Component
     #[Computed]
     public function categories(): array
     {
-        return [
+        $user = $this->authorizedUser();
+
+        return collect([
             'attendance' => ['label' => 'Asistencia', 'icon' => 'clipboard-document-check'],
             'activities' => ['label' => 'Actividades', 'icon' => 'arrow-right-circle'],
             'volume' => ['label' => 'Volumen', 'icon' => 'phone'],
             'performance' => ['label' => 'Rendimiento', 'icon' => 'chart-bar'],
-        ];
+        ])->filter(fn (array $category, string $key): bool => $this->policy()->canViewCategory($user, $key))
+            ->all();
     }
 
     #[Computed]
     public function subReports(): array
     {
-        return match ($this->category) {
+        $user = $this->authorizedUser();
+
+        $reports = match ($this->category) {
             'attendance' => [
                 'absenteeism' => 'Ausentismo',
                 'tardiness' => 'Tardanzas',
@@ -173,57 +280,72 @@ class ReportGenerator extends Component
             ],
             default => [],
         };
-    }
 
-    private function defaultSubReport(string $category): string
-    {
-        return match ($category) {
-            'attendance' => 'absenteeism',
-            'activities' => 'intraday',
-            'volume' => 'queue',
-            'performance' => 'agent',
-            default => 'absenteeism',
-        };
+        return collect($reports)
+            ->filter(fn (string $label, string $key): bool => $this->policy()->canViewSubReport($user, $this->category, $key))
+            ->all();
     }
 
     #[Computed]
     public function teams(): array
     {
-        return Team::active()->orderBy('name')->get(['id', 'name'])->toArray();
+        $scope = $this->policy()->teamScopeId($this->authorizedUser());
+
+        if ($scope === 0) {
+            return [];
+        }
+
+        return Team::active()
+            ->when($scope !== null, fn ($query) => $query->whereKey($scope))
+            ->orderBy('name')
+            ->get(['id', 'name'])
+            ->toArray();
+    }
+
+    #[Computed]
+    public function canViewCurrentReport(): bool
+    {
+        return $this->policy()->canViewSubReport($this->authorizedUser(), $this->category, $this->subReport);
+    }
+
+    #[Computed]
+    public function canExportReports(): bool
+    {
+        return $this->authorizedUser()->checkPermissionTo('reports.export');
     }
 
     public function generate(): void
     {
-        Gate::authorize('reports.export', User::class);
-
+        $user = $this->authorizedUser();
+        $this->assertReportIsValid($user, $this->category, $this->subReport);
+        $this->applyTeamScope($user);
         $this->form->validate();
+        $this->assertReasonableRange();
+
         $this->loading = true;
+        $this->previewError = null;
 
         try {
-            $filters = new ReportFilterDTO(
-                dateFrom: $this->form->dateFrom,
-                dateTo: $this->form->dateTo,
-                format: ReportFormatEnum::Pdf,
-                teamId: $this->form->teamId,
-                employeeId: $this->form->employeeId,
-                queueId: $this->form->queueId,
-                interval: $this->form->interval,
-            );
-
             $result = app(FetchReportDataAction::class)->execute(
                 $this->category,
                 $this->subReport,
-                $filters,
+                $this->buildFilters(ReportFormatEnum::Pdf),
             );
 
             $this->preview = [
                 'title' => $result->title,
                 'description' => $result->description,
-                'rows' => $result->rows->map(fn ($r) => json_decode(json_encode($r), true))->toArray(),
+                'rows' => $result->rows->map(fn ($row) => json_decode(json_encode($row), true))->toArray(),
                 'columns' => $result->columns,
                 'summary' => $result->summary,
                 'chartConfig' => $result->chartConfig,
             ];
+            $this->previewSignature = $this->filtersSignature();
+        } catch (\Throwable $exception) {
+            report($exception);
+            $this->preview = null;
+            $this->previewSignature = null;
+            $this->previewError = 'No fue posible generar el reporte con los filtros seleccionados.';
         } finally {
             $this->loading = false;
         }
@@ -243,7 +365,40 @@ class ReportGenerator extends Component
     {
         Gate::authorize('reports.export', User::class);
 
-        $filters = new ReportFilterDTO(
+        $user = $this->authorizedUser();
+        $this->assertReportIsValid($user, $this->category, $this->subReport);
+        $this->applyTeamScope($user);
+        $this->form->validate();
+        $this->assertReasonableRange();
+
+        // Garantiza que la exportación use exactamente los filtros de la vista previa.
+        if ($this->previewSignature !== $this->filtersSignature()) {
+            $this->generate();
+        }
+
+        abort_if($this->previewError !== null, 500, $this->previewError);
+
+        return $this->resolveExportAction()->execute(
+            $this->buildFilters($format),
+        );
+    }
+
+    private function assertReasonableRange(): void
+    {
+        $days = Carbon::parse($this->form->dateFrom)
+            ->startOfDay()
+            ->diffInDays(Carbon::parse($this->form->dateTo)->startOfDay()) + 1;
+
+        if ($days > 366) {
+            throw ValidationException::withMessages([
+                'form.dateTo' => 'El rango máximo permitido es de 366 días.',
+            ]);
+        }
+    }
+
+    private function buildFilters(ReportFormatEnum $format): ReportFilterDTO
+    {
+        return new ReportFilterDTO(
             dateFrom: $this->form->dateFrom,
             dateTo: $this->form->dateTo,
             format: $format,
@@ -252,8 +407,20 @@ class ReportGenerator extends Component
             queueId: $this->form->queueId,
             interval: $this->form->interval,
         );
+    }
 
-        return $this->resolveExportAction()->execute($filters);
+    private function filtersSignature(): string
+    {
+        return hash('sha256', json_encode([
+            $this->category,
+            $this->subReport,
+            $this->form->dateFrom,
+            $this->form->dateTo,
+            $this->form->teamId,
+            $this->form->employeeId,
+            $this->form->queueId,
+            $this->form->interval,
+        ]));
     }
 
     private function resolveExportAction(): object

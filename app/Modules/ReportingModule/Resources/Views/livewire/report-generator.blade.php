@@ -45,16 +45,23 @@
     />
 
     {{-- Botón Generar --}}
-    @can('reports.export')
+    @if ($this->canViewCurrentReport)
         <div class="mt-4">
             <flux:button wire:click="generate" variant="primary" :loading="$loading">
                 <flux:icon name="play" variant="micro" />
                 Generar Reporte
             </flux:button>
         </div>
-    @endcan
+    @endif
 
     <flux:separator class="my-6" />
+
+    @if ($previewError)
+        <div class="mb-6 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+            <flux:icon name="exclamation-triangle" variant="solid" class="mt-0.5 size-4 shrink-0" />
+            <p>{{ $previewError }}</p>
+        </div>
+    @endif
 
     {{-- Resultados del Reporte --}}
     @if ($preview)
@@ -147,17 +154,17 @@
             </x-wfm.section>
 
             {{-- Botones de Exportación --}}
-            @can('reports.export')
+            @if ($this->canExportReports)
                 <div class="mt-4 flex items-center gap-3">
                     <span class="text-sm font-medium text-zinc-500">Exportar:</span>
                     <flux:button wire:click="exportPdf" variant="primary" icon="document-arrow-down">
                         PDF
                     </flux:button>
                     <flux:button wire:click="exportXls" variant="primary" icon="document-arrow-down">
-                        XLS (Excel)
+                        CSV (Excel)
                     </flux:button>
                 </div>
-            @endcan
+            @endif
         </div>
     @elseif (!$loading)
         <div class="flex flex-col items-center justify-center py-16 text-zinc-400">

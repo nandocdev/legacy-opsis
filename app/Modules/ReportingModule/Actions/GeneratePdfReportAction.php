@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\ReportingModule\Actions;
 
+use App\Modules\CoreModule\Models\User;
 use App\Modules\WfmModule\Reports\BaseReport;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View as ViewFacade;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -13,6 +15,8 @@ final class GeneratePdfReportAction
 {
     public function execute(array $data, string $view, string $title, string $orientation = 'portrait'): StreamedResponse
     {
+        Gate::authorize('reports.export', User::class);
+
         $report = new class($data, $view, $title, $orientation) extends BaseReport
         {
             public function __construct(
