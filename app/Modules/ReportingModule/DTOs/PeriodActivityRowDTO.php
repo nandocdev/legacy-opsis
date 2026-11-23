@@ -12,6 +12,5 @@ readonly class PeriodActivityRowDTO
         public string $activityName,
         public int $totalMinutes,
         public bool $isProductive,
-        public ?float $compliancePct,
     ) {}
 }

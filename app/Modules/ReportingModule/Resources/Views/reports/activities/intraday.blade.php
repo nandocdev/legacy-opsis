@@ -8,6 +8,7 @@
             <th>Fecha</th>
             <th>Inicio</th>
             <th>Fin</th>
+            <th>Minutos</th>
             <th>Actividad</th>
             <th>Productiva</th>
             <th>Notas</th>
@@ -20,6 +21,7 @@
                 <td>{{ $row->date }}</td>
                 <td>{{ $row->startTime }}</td>
                 <td>{{ $row->endTime }}</td>
+                <td>{{ $row->totalMinutes }}</td>
                 <td>{{ $row->activityName }}</td>
                 <td>{{ $row->isProductive ? 'Sí' : 'No' }}</td>
                 <td>{{ $row->notes ?? '—' }}</td>

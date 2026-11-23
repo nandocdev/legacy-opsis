@@ -12,6 +12,7 @@ readonly class IntradayActivityRowDTO
         public string $date,
         public string $startTime,
         public string $endTime,
+        public int $totalMinutes,
         public string $activityName,
         public bool $isProductive,
         public ?string $notes,

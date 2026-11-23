@@ -34,9 +34,10 @@ final class ExportIntradayActivitiesAction
             : $this->xlsAction->execute(
                 $rows->map(fn (IntradayActivityRowDTO $r) => [
                     $r->employeeName, $r->date, $r->startTime, $r->endTime,
+                    (string) $r->totalMinutes,
                     $r->activityName, $r->isProductive ? 'Sí' : 'No', $r->notes ?? '—',
                 ])->toArray(),
-                ['Agente', 'Fecha', 'Inicio', 'Fin', 'Actividad', 'Productiva', 'Notas'],
+                ['Agente', 'Fecha', 'Inicio', 'Fin', 'Minutos', 'Actividad', 'Productiva', 'Notas'],
                 'actividades-intradia',
             );
     }

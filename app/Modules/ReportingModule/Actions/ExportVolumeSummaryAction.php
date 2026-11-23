@@ -43,8 +43,9 @@ final class ExportVolumeSummaryAction
                     number_format($r->abandonmentRate, 1).'%',
                     $r->aht !== null ? $this->formatSeconds((int) $r->aht) : '—',
                     $r->asa !== null ? $this->formatSeconds((int) $r->asa) : '—',
+                    $r->slaPercentage !== null ? number_format($r->slaPercentage, 1).'%' : '—',
                 ])->toArray(),
-                ['Cola', 'Recibidos', 'Atendidos', 'Abandonados', '% Abandono', 'AHT', 'ASA'],
+                ['Cola', 'Recibidos', 'Atendidos', 'Abandonados', '% Abandono', 'AHT', 'ASA', 'SLA'],
                 'volumen-resumen',
             );
     }

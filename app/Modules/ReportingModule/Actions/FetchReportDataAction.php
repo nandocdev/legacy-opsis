@@ -7,6 +7,7 @@ namespace App\Modules\ReportingModule\Actions;
 use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\DTOs\ReportPreviewResult;
 use App\Modules\ReportingModule\Repositories\EloquentReportDataRepository;
+use Illuminate\Support\Collection;
 
 final class FetchReportDataAction
 {
@@ -193,6 +194,7 @@ final class FetchReportDataAction
                 ['label' => 'Actividad', 'key' => 'activityName'],
                 ['label' => 'Inicio', 'key' => 'startTime'],
                 ['label' => 'Fin', 'key' => 'endTime'],
+                ['label' => 'Minutos', 'key' => 'totalMinutes'],
                 ['label' => 'Productivo', 'key' => 'isProductive'],
             ],
             summary: [
@@ -210,7 +212,6 @@ final class FetchReportDataAction
 
         $productiveMinutes = $rows->where('isProductive', true)->sum(fn ($r) => $r->totalMinutes ?? 0);
         $nonProductiveMinutes = $rows->where('isProductive', false)->sum(fn ($r) => $r->totalMinutes ?? 0);
-        $avgCompliance = $rows->avg(fn ($r) => $r->compliancePct ?? 0);
 
         return new ReportPreviewResult(
             title: 'Actividades por Período',
@@ -222,13 +223,11 @@ final class FetchReportDataAction
                 ['label' => 'Actividad', 'key' => 'activityName'],
                 ['label' => 'Total Minutos', 'key' => 'totalMinutes'],
                 ['label' => 'Productivo', 'key' => 'isProductive'],
-                ['label' => '% Cumplimiento', 'key' => 'compliancePct'],
             ],
             summary: [
                 ['label' => 'Registros', 'value' => (string) $rows->count(), 'icon' => 'clipboard-document-list'],
                 ['label' => 'T. Productivo', 'value' => $this->formatDuration($productiveMinutes), 'icon' => 'check-circle'],
                 ['label' => 'T. No Productivo', 'value' => $this->formatDuration($nonProductiveMinutes), 'icon' => 'x-circle'],
-                ['label' => '% Cumplimiento Prom.', 'value' => round($avgCompliance ?? 0, 1).'%', 'icon' => 'arrow-trending-up'],
             ],
         );
     }
@@ -240,27 +239,30 @@ final class FetchReportDataAction
         $totalReceived = $rows->sum(fn ($r) => $r->received ?? 0);
         $totalHandled = $rows->sum(fn ($r) => $r->handled ?? 0);
         $totalAbandoned = $rows->sum(fn ($r) => $r->abandoned ?? 0);
-        $avgSla = $rows->avg(fn ($r) => $r->slaPercentage ?? 0);
+        $weightedSla = $this->weightedAverage($rows, 'slaPercentage', 'received');
 
         return new ReportPreviewResult(
             title: 'Volumen por Cola',
-            description: 'Métricas de llamadas por cola: ofrecidas, atendidas, abandonadas, AHT, ASA y SLA.',
+            description: 'Métricas de llamadas por cola y fecha: ofrecidas, atendidas, abandonadas, AHT, ASA y SLA.',
             rows: $rows,
             columns: [
                 ['label' => 'Cola', 'key' => 'queueName'],
+                ['label' => 'Fecha', 'key' => 'date'],
                 ['label' => 'Ofrecidas', 'key' => 'received'],
                 ['label' => 'Atendidas', 'key' => 'handled'],
                 ['label' => 'Abandonadas', 'key' => 'abandoned'],
                 ['label' => '% Abandono', 'key' => 'abandonmentRate'],
                 ['label' => 'AHT', 'key' => 'aht'],
                 ['label' => 'ASA', 'key' => 'asa'],
+                ['label' => 'Espera Máx', 'key' => 'maxWaitTime'],
+                ['label' => 'Abandono Prom', 'key' => 'avgAbandonTime'],
                 ['label' => 'SLA', 'key' => 'slaPercentage'],
             ],
             summary: [
                 ['label' => 'Total Ofrecidas', 'value' => (string) $totalReceived, 'icon' => 'phone'],
                 ['label' => 'Atendidas', 'value' => (string) $totalHandled, 'icon' => 'phone-arrow-up-right'],
                 ['label' => 'Abandonadas', 'value' => (string) $totalAbandoned, 'icon' => 'phone-x-mark'],
-                ['label' => 'SLA Promedio', 'value' => round($avgSla ?? 0, 1).'%', 'icon' => 'chart-bar'],
+                ['label' => 'SLA Ponderado', 'value' => round($weightedSla, 1).'%', 'icon' => 'chart-bar'],
             ],
         );
     }
@@ -272,20 +274,32 @@ final class FetchReportDataAction
         $totalOffered = $rows->sum(fn ($r) => $r->offered ?? 0);
         $totalHandled = $rows->sum(fn ($r) => $r->handled ?? 0);
         $totalAbandoned = $rows->sum(fn ($r) => $r->abandoned ?? 0);
-        $peakInterval = $rows->sortByDesc(fn ($r) => $r->offered ?? 0)->first();
+
+        $chartRows = $rows
+            ->groupBy('interval')
+            ->map(fn (Collection $group, string $interval): array => [
+                'interval' => $interval,
+                'offered' => (int) $group->sum('offered'),
+                'handled' => (int) $group->sum('handled'),
+                'abandoned' => (int) $group->sum('abandoned'),
+            ])
+            ->sortKeys()
+            ->values();
+
+        $peakInterval = $chartRows->sortByDesc('offered')->first();
 
         $chartData = [
-            'categories' => $rows->pluck('interval')->values()->toArray(),
+            'categories' => $chartRows->pluck('interval')->values()->toArray(),
             'series' => [
-                ['name' => 'Ofrecidas', 'data' => $rows->pluck('offered')->values()->toArray()],
-                ['name' => 'Atendidas', 'data' => $rows->pluck('handled')->values()->toArray()],
-                ['name' => 'Abandonadas', 'data' => $rows->pluck('abandoned')->values()->toArray()],
+                ['name' => 'Ofrecidas', 'data' => $chartRows->pluck('offered')->values()->toArray()],
+                ['name' => 'Atendidas', 'data' => $chartRows->pluck('handled')->values()->toArray()],
+                ['name' => 'Abandonadas', 'data' => $chartRows->pluck('abandoned')->values()->toArray()],
             ],
         ];
 
         return new ReportPreviewResult(
             title: 'Volumen por Intervalo',
-            description: 'Volumen de llamadas segmentado en intervalos de 30 minutos.',
+            description: 'Volumen de llamadas segmentado en intervalos fijos de 30 minutos.',
             rows: $rows,
             columns: [
                 ['label' => 'Intervalo', 'key' => 'interval'],
@@ -300,7 +314,7 @@ final class FetchReportDataAction
                 ['label' => 'Total Ofrecidas', 'value' => (string) $totalOffered, 'icon' => 'phone'],
                 ['label' => 'Atendidas', 'value' => (string) $totalHandled, 'icon' => 'phone-arrow-up-right'],
                 ['label' => 'Abandonadas', 'value' => (string) $totalAbandoned, 'icon' => 'phone-x-mark'],
-                ['label' => 'Pico', 'value' => $peakInterval ? ($peakInterval->interval ?? '—') : '—', 'icon' => 'arrow-trending-up'],
+                ['label' => 'Pico', 'value' => data_get($peakInterval, 'interval', '—'), 'icon' => 'arrow-trending-up'],
             ],
             chartConfig: [
                 'type' => 'bar',
@@ -316,7 +330,7 @@ final class FetchReportDataAction
         $totalReceived = $rows->sum(fn ($r) => $r->received ?? 0);
         $totalHandled = $rows->sum(fn ($r) => $r->handled ?? 0);
         $totalAbandoned = $rows->sum(fn ($r) => $r->abandoned ?? 0);
-        $avgSla = $rows->avg(fn ($r) => $r->slaPercentage ?? 0);
+        $weightedSla = $this->weightedAverage($rows, 'slaPercentage', 'received');
 
         return new ReportPreviewResult(
             title: 'Volumen Consolidado',
@@ -324,18 +338,19 @@ final class FetchReportDataAction
             rows: $rows,
             columns: [
                 ['label' => 'Cola', 'key' => 'queueName'],
-                ['label' => 'Fecha', 'key' => 'date'],
                 ['label' => 'Ofrecidas', 'key' => 'received'],
                 ['label' => 'Atendidas', 'key' => 'handled'],
                 ['label' => 'Abandonadas', 'key' => 'abandoned'],
                 ['label' => '% Abandono', 'key' => 'abandonmentRate'],
+                ['label' => 'AHT', 'key' => 'aht'],
+                ['label' => 'ASA', 'key' => 'asa'],
                 ['label' => 'SLA', 'key' => 'slaPercentage'],
             ],
             summary: [
                 ['label' => 'Total Ofrecidas', 'value' => (string) $totalReceived, 'icon' => 'phone'],
                 ['label' => 'Atendidas', 'value' => (string) $totalHandled, 'icon' => 'phone-arrow-up-right'],
                 ['label' => 'Abandonadas', 'value' => (string) $totalAbandoned, 'icon' => 'phone-x-mark'],
-                ['label' => 'SLA Promedio', 'value' => round($avgSla ?? 0, 1).'%', 'icon' => 'chart-bar'],
+                ['label' => 'SLA Ponderado', 'value' => round($weightedSla, 1).'%', 'icon' => 'chart-bar'],
             ],
         );
     }
@@ -345,8 +360,11 @@ final class FetchReportDataAction
         $rows = $this->repository->getAgentPerformanceData($filters);
 
         $avgCalls = $rows->avg(fn ($r) => $r->callsHandled ?? 0);
-        $avgAht = $rows->avg(fn ($r) => $r->aht ?? 0);
-        $avgOccupancy = $rows->avg(fn ($r) => $r->occupancy ?? 0);
+        $weightedAht = $this->weightedAverage($rows, 'aht', 'callsHandled');
+        $occupancyWeight = $rows->sum(fn ($r): float => (float) $r->talkTime + (float) $r->readyTime + (float) $r->acwTime);
+        $weightedOccupancy = $occupancyWeight > 0
+            ? $rows->sum(fn ($r): float => (float) $r->occupancy * ((float) $r->talkTime + (float) $r->readyTime + (float) $r->acwTime)) / $occupancyWeight
+            : 0.0;
 
         return new ReportPreviewResult(
             title: 'Desempeño por Agente',
@@ -366,8 +384,8 @@ final class FetchReportDataAction
             summary: [
                 ['label' => 'Agentes', 'value' => (string) $rows->count(), 'icon' => 'users'],
                 ['label' => 'Prom. Llamadas', 'value' => round($avgCalls ?? 0, 1).'', 'icon' => 'phone'],
-                ['label' => 'AHT Promedio', 'value' => round($avgAht ?? 0, 1).'s', 'icon' => 'clock'],
-                ['label' => 'Ocupación Prom.', 'value' => round($avgOccupancy ?? 0, 1).'%', 'icon' => 'chart-bar'],
+                ['label' => 'AHT Ponderado', 'value' => round($weightedAht, 1).'s', 'icon' => 'clock'],
+                ['label' => 'Ocupación Ponderada', 'value' => round($weightedOccupancy, 1).'%', 'icon' => 'chart-bar'],
             ],
         );
     }
@@ -376,7 +394,7 @@ final class FetchReportDataAction
     {
         $rows = $this->repository->getTeamPerformanceData($filters);
 
-        $avgAht = $rows->avg(fn ($r) => $r->avgAht ?? 0);
+        $weightedAht = $this->weightedAverage($rows, 'avgAht', 'totalCalls');
         $avgOccupancy = $rows->avg(fn ($r) => $r->avgOccupancy ?? 0);
         $avgAdherence = $rows->avg(fn ($r) => $r->avgAdherence ?? 0);
         $totalCalls = $rows->sum(fn ($r) => $r->totalCalls ?? 0);
@@ -396,7 +414,7 @@ final class FetchReportDataAction
             summary: [
                 ['label' => 'Equipos', 'value' => (string) $rows->count(), 'icon' => 'building-office'],
                 ['label' => 'Total Llamadas', 'value' => (string) $totalCalls, 'icon' => 'phone'],
-                ['label' => 'AHT Prom.', 'value' => round($avgAht ?? 0, 1).'s', 'icon' => 'clock'],
+                ['label' => 'AHT Ponderado', 'value' => round($weightedAht, 1).'s', 'icon' => 'clock'],
                 ['label' => 'Ocupación Prom.', 'value' => round($avgOccupancy ?? 0, 1).'%', 'icon' => 'chart-bar'],
                 ['label' => 'Adherencia Prom.', 'value' => round($avgAdherence ?? 0, 1).'%', 'icon' => 'check-circle'],
             ],
@@ -448,5 +466,23 @@ final class FetchReportDataAction
         }
 
         return "{$minutes} min";
+    }
+
+    /**
+     * Promedio ponderado para indicadores que no deben promediarse por fila.
+     */
+    private function weightedAverage(Collection $rows, string $valueKey, string $weightKey): float
+    {
+        $totalWeight = $rows->sum(fn ($row): float => (float) data_get($row, $weightKey, 0));
+
+        if ($totalWeight <= 0) {
+            return 0.0;
+        }
+
+        $weightedSum = $rows->sum(
+            fn ($row): float => (float) data_get($row, $valueKey, 0) * (float) data_get($row, $weightKey, 0),
+        );
+
+        return $weightedSum / $totalWeight;
     }
 }
