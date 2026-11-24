@@ -6,11 +6,10 @@ namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\WfmModule\Actions\CreateLeaveRequestAction;
 use App\Modules\WfmModule\DTOs\CreateLeaveRequestDTO;
+use App\Modules\WfmModule\DTOs\LeavePeriodDTO;
 use App\Modules\WfmModule\Livewire\Forms\LeaveRequestForm;
 use App\Modules\WfmModule\Models\LeaveRequest;
-use App\Modules\WfmModule\Models\WeeklySchedule;
-use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use Illuminate\Support\Carbon;
+use App\Modules\WfmModule\Services\LeavePeriodResolver;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 
@@ -22,6 +21,8 @@ class RequestLeave extends Component
 
     public int $usedMinutes = 0;
 
+    public bool $showConfirmation = false;
+
     public function mount($type = 'cuatrimestral')
     {
         $this->form->type = $type;
@@ -32,6 +33,11 @@ class RequestLeave extends Component
     public function updatedFormType()
     {
         $this->calculateBalance();
+    }
+
+    public function updated(): void
+    {
+        $this->showConfirmation = false;
     }
 
     public function calculateBalance()
@@ -75,74 +81,89 @@ class RequestLeave extends Component
 
     private function computeRequestedMinutes(): ?int
     {
-        if (! $this->form->date) {
-            return null;
-        }
-
-        if ($this->form->isFullDay) {
-            $assignment = $this->getAssignment($this->form->date);
-            if (! $assignment) {
-                return null;
-            }
-
-            return (int) Carbon::parse($assignment->start_time)
-                ->diffInMinutes(Carbon::parse($assignment->end_time));
-        }
-
-        if (! $this->form->startTime || ! $this->form->endTime) {
-            return null;
-        }
-
-        return (int) Carbon::parse($this->form->date.' '.$this->form->startTime)
-            ->diffInMinutes(Carbon::parse($this->form->date.' '.$this->form->endTime));
+        return $this->resolvePeriod()?->minutes;
     }
 
-    public function submit(CreateLeaveRequestAction $action)
+    private function resolvePeriod(): ?LeavePeriodDTO
+    {
+        if (! $this->form->date || ! Auth::check()) {
+            return null;
+        }
+
+        if (! $this->form->isFullDay && (! $this->form->startTime || ! $this->form->endTime)) {
+            return null;
+        }
+
+        return app(LeavePeriodResolver::class)->resolve(
+            date: $this->form->date,
+            isFullDay: $this->form->isFullDay,
+            startTime: $this->form->startTime,
+            endTime: $this->form->endTime
+        );
+    }
+
+    public function requestConfirmation(): void
+    {
+        $this->showConfirmation = $this->validatedPeriod() !== null;
+    }
+
+    public function cancelSubmission(): void
+    {
+        $this->showConfirmation = false;
+    }
+
+    public function confirmationMessage(): string
+    {
+        $period = $this->resolvePeriod();
+        if (! $period) {
+            return '';
+        }
+
+        $typeLabel = $this->form->type === 'cuatrimestral' ? 'cuatrimestral' : 'compensatorio';
+
+        return sprintf(
+            'Se está solicitando un permiso %s de %s horas para el día %s',
+            $typeLabel,
+            $period->hoursLabel(),
+            $period->start->format('d/m/Y')
+        );
+    }
+
+    private function validatedPeriod(): ?LeavePeriodDTO
     {
         $this->form->validate();
 
-        $employee = Auth::user()->employee;
+        $employee = Auth::user()?->employee;
         if (! $employee) {
-            return;
+            return null;
         }
 
-        $start = Carbon::parse($this->form->date.' '.($this->form->isFullDay ? '00:00' : $this->form->startTime));
-        $end = Carbon::parse($this->form->date.' '.($this->form->isFullDay ? '23:59' : $this->form->endTime));
-
-        if ($this->form->isFullDay) {
-            $assignment = $this->getAssignment($this->form->date);
-            if (! $assignment) {
-                $this->addError('form.date', 'No tienes un turno asignado para este día.');
-
-                return;
-            }
-            $start = Carbon::parse($this->form->date.' '.$assignment->start_time->format('H:i:s'));
-            $end = Carbon::parse($this->form->date.' '.$assignment->end_time->format('H:i:s'));
+        $period = $this->resolvePeriod();
+        if (! $period) {
+            return null;
         }
 
-        $requestedMinutes = (int) $start->diffInMinutes($end);
-
-        if ($this->form->type === 'cuatrimestral' && $requestedMinutes > $this->availableMinutes) {
+        if ($this->form->type === 'cuatrimestral' && $period->minutes > $this->availableMinutes) {
             $hours = round($this->availableMinutes / 60, 1);
             $this->addError('general', "No tienes suficiente saldo cuatrimestral. Saldo restante: {$hours} horas.");
 
-            return;
+            return null;
         }
 
-        if ($requestedMinutes <= 0) {
+        if ($period->minutes <= 0) {
             $this->addError('form.endTime', 'La hora de fin debe ser posterior a la de inicio.');
 
-            return;
+            return null;
         }
 
         $overlapping = LeaveRequest::where('employee_id', $employee->id)
             ->whereIn('status', ['pending', 'approved'])
-            ->where(function ($q) use ($start, $end) {
-                $q->whereBetween('start_time', [$start, $end])
-                    ->orWhereBetween('end_time', [$start, $end])
-                    ->orWhere(function ($q) use ($start, $end) {
-                        $q->where('start_time', '<=', $start)
-                            ->where('end_time', '>=', $end);
+            ->where(function ($q) use ($period) {
+                $q->whereBetween('start_time', [$period->start, $period->end])
+                    ->orWhereBetween('end_time', [$period->start, $period->end])
+                    ->orWhere(function ($q) use ($period) {
+                        $q->where('start_time', '<=', $period->start)
+                            ->where('end_time', '>=', $period->end);
                     });
             })
             ->exists();
@@ -150,19 +171,33 @@ class RequestLeave extends Component
         if ($overlapping) {
             $this->addError('form.date', 'Ya existe una solicitud de permiso que se solapa con el horario seleccionado.');
 
+            return null;
+        }
+
+        return $period;
+    }
+
+    public function submit(CreateLeaveRequestAction $action)
+    {
+        $period = $this->validatedPeriod();
+        if (! $period) {
             return;
         }
+
+        $employee = Auth::user()->employee;
 
         $dto = new CreateLeaveRequestDTO(
             employeeId: (int) $employee->id,
             type: $this->form->type,
-            startTime: $start,
-            endTime: $end,
-            minutes: $requestedMinutes,
+            startTime: $period->start,
+            endTime: $period->end,
+            minutes: $period->minutes,
             reason: $this->form->reason
         );
 
         $action->execute($dto, (int) auth()->id());
+
+        $this->showConfirmation = false;
 
         $typeLabel = $this->form->type === 'cuatrimestral' ? 'cuatrimestral' : 'compensatorio';
         \Flux::toast("Solicitud de permiso {$typeLabel} enviada al jefe inmediato.");
@@ -178,25 +213,6 @@ class RequestLeave extends Component
         $end = $start->copy()->addMonths(4)->subDay()->endOfDay();
 
         return ['start' => $start, 'end' => $end];
-    }
-
-    protected function getAssignment($dateString)
-    {
-        $employee = Auth::user()->employee;
-        $date = Carbon::parse($dateString);
-
-        $week = WeeklySchedule::whereDate('week_start_date', '<=', $date->toDateString())
-            ->whereDate('week_end_date', '>=', $date->toDateString())
-            ->first();
-
-        if (! $week) {
-            return null;
-        }
-
-        return WeeklyScheduleAssignment::where('weekly_schedule_id', $week->id)
-            ->where('employee_id', $employee->id)
-            ->where('day_of_week', $date->dayOfWeekIso)
-            ->first();
     }
 
     public function render()

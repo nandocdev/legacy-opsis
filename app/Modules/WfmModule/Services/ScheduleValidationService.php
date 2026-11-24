@@ -198,8 +198,9 @@ final class ScheduleValidationService implements ScheduleValidationInterface
                     : $shiftEnd;
 
                 if ($shiftStart && $shiftEndNorm && $exStart->lt($shiftEndNorm) && $exEnd->gt($shiftStart)) {
-                    if ($exStart->lte($shiftStart) && $exEnd->gte($shiftEndNorm)) {
-                        // La excepción cubre todo el turno (p. ej. licencia extendida):
+                    if ($ex->is_full_day || ($exStart->lte($shiftStart) && $exEnd->gte($shiftEndNorm))) {
+                        // Una jornada completa cubre cualquier turno, incluso uno asignado
+                        // con posterioridad al permiso (o un turno nocturno que cruza medianoche).
                         // es ausencia planificada, no inconsistencia. No bloquea;
                         // se reporta para verificar reemplazo si se requiere cobertura.
                         $conflicts[] = [

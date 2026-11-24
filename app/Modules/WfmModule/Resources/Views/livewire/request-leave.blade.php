@@ -31,7 +31,19 @@
     @endif
 
     <flux:card>
-        <form wire:submit="submit" class="space-y-4">
+        @if($showConfirmation)
+            <flux:callout variant="warning" icon="question-mark-circle" class="mb-4">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <span class="text-sm font-medium">{{ $this->confirmationMessage() }}</span>
+                    <div class="flex gap-2 shrink-0">
+                        <flux:button wire:click="submit" variant="primary">Confirmar</flux:button>
+                        <flux:button wire:click="cancelSubmission" variant="subtle">Cancelar</flux:button>
+                    </div>
+                </div>
+            </flux:callout>
+        @endif
+
+        <form wire:submit="requestConfirmation" class="space-y-4">
             @php
                 $remaining = $this->remainingAfterRequest();
                 $exceeds = $form->type === 'cuatrimestral' && $remaining < 0;
