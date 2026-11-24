@@ -85,6 +85,38 @@ test('manager can reject a subordinate pending leave with reason', function () {
     expect($leave->fresh()->status)->toBe('rejected');
 });
 
+test('detail modal exposes approve and revoke actions', function () {
+    [$managerUser, $team, $manager, $agentUser, $agent] = makeRequestManagerFixtures();
+    $leave = makeManagerLeave($agent->id);
+
+    $this->actingAs($managerUser);
+
+    Livewire::test(RequestManager::class)
+        ->call('showDetail', 'leave', $leave->id)
+        ->assertSee('Revocar')
+        ->assertSet('selectedItem.id', $leave->id)
+        ->call('openDecisionFromDetail', 'approve')
+        ->assertSet('decisionKind', 'leave')
+        ->assertSet('decisionId', $leave->id)
+        ->assertSet('decisionAction', 'approve')
+        ->assertSee('Puedes agregar un comentario opcional.');
+});
+
+test('manager can approve a leave without any comment', function () {
+    [$managerUser, $team, $manager, $agentUser, $agent] = makeRequestManagerFixtures();
+    $leave = makeManagerLeave($agent->id);
+
+    $this->actingAs($managerUser);
+
+    Livewire::test(RequestManager::class)
+        ->call('openDecision', 'leave', $leave->id, 'approve')
+        ->set('decisionComment', '')
+        ->call('confirmDecision')
+        ->assertHasNoErrors();
+
+    expect($leave->fresh()->status)->toBe('approved');
+});
+
 test('operator without team scope only follows own requests', function () {
     [$managerUser, $team, $manager, $agentUser, $agent] = makeRequestManagerFixtures();
     makeManagerLeave($agent->id);

@@ -305,7 +305,12 @@
                     </li>
                 @endforeach
             </ol>
-            <p class="text-[11px] text-slate-500">Estado de la solicitud “{{ $selectedItem['status'] }}”. Las decisiones se ejecutan desde la bandeja de Pendientes.</p>
+            @if($selectedItem['status'] === 'pending' && in_array($selectedItem['kind'], ['leave', 'workflow'], true) && ($selectedItem['kind'] === 'workflow' || $canReview))
+                <div class="flex justify-end gap-2 pt-2 border-t dark:border-slate-700">
+                    <flux:button wire:click="openDecisionFromDetail('reject')" variant="danger" icon="x-circle">Revocar</flux:button>
+                    <flux:button wire:click="openDecisionFromDetail('approve')" variant="primary" icon="check-circle">Aprobar</flux:button>
+                </div>
+            @endif
             <div class="flex justify-end"><flux:modal.close><flux:button variant="subtle">Cerrar</flux:button></flux:modal.close></div>
         @endif
     </flux:modal>

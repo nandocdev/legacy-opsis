@@ -551,6 +551,19 @@ class RequestManager extends Component
         $this->dispatch('modal-show', name: 'request-decision');
     }
 
+    public function openDecisionFromDetail(string $action): void
+    {
+        $kind = (string) ($this->selectedItem['kind'] ?? '');
+        $id = (int) ($this->selectedItem['id'] ?? 0);
+
+        if ($kind === '' || $id === 0) {
+            return;
+        }
+
+        $this->dispatch('modal-close', name: 'request-details');
+        $this->openDecision($kind, $id, $action);
+    }
+
     public function confirmDecision(
         ApproveLeaveRequestAction $approveLeave,
         RejectLeaveRequestAction $rejectLeave,
