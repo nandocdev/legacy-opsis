@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Observers;
 
+use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
 
 class EvaluationObserver
@@ -20,7 +21,7 @@ class EvaluationObserver
             return;
         }
 
-        $evaluation->status = 'eliminada';
+        $evaluation->status = EvaluationStatus::Voided;
         $evaluation->saveQuietly();
     }
 }

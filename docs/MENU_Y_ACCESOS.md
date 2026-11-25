@@ -110,12 +110,25 @@
 
 ### ⭐ Calidad
 
-> Padre: `quality.evaluations.view:133`
+> Padre OR de: `quality.dashboard.view`, `quality.evaluations.view`, `quality.forms.view`, `quality.criteria.view`, `quality.redflags.view`.
 
-| Vista            | Ruta                         | Pattern                       | Funcionalidad                                               | Acceso                       |
-| ---------------- | ---------------------------- | ----------------------------- | ----------------------------------------------------------- | ---------------------------- |
-| Evaluaciones     | `quality.evaluations.index`  | `quality/evaluaciones*`       | Listar `Evaluations` con filtros                            | `quality.evaluations.view`   |
-| Nueva Evaluación | `quality.evaluations.create` | `quality/evaluaciones/crear*` | Crear evaluación con rúbrica `CriteriaVersion` + `RedFlags` | `quality.evaluations.create` |
+| Vista                | Ruta                        | Pattern                 | Funcionalidad                                    | Acceso                     |
+| -------------------- | --------------------------- | ----------------------- | ------------------------------------------------ | -------------------------- |
+| Panel de Calidad     | `quality.dashboard`         | `quality/panel*`        | KPIs operativos, alertas y prioridades           | `quality.dashboard.view`   |
+| Evaluaciones         | `quality.evaluations.index` | `quality/evaluaciones*` | Bandeja con filtros y alcance all/mine/unassigned| `quality.evaluations.view` |
+
+#### Administración de QA
+
+> Subgrupo sin ruta propia. Permisos OR de sus hijos.
+
+| Vista                  | Ruta                      | Pattern                     | Funcionalidad                                  | Acceso                                                |
+| ---------------------- | ------------------------- | --------------------------- | ---------------------------------------------- | ----------------------------------------------------- |
+| Formularios            | `quality.forms.index`     | `quality/formularios*`      | Instrumentos versionados y builder             | `quality.forms.view`                                  |
+| Criterios              | `quality.criteria.index`  | `quality/criterios*`        | Catálogo y versionado de criterios             | `quality.criteria.view`                               |
+| Hallazgos críticos     | `quality.red-flags.index` | `quality/hallazgos*`        | Catálogo único e impacto configurable          | `quality.redflags.view`                               |
+| Configuración por cola | `quality.queues.criteria` | `quality/colas/criterios*`  | Formulario publicado, muestreo y vigencia      | `quality.criteria.view` (ver) / `quality.queues.manage` (editar) |
+
+> `quality.evaluations.create` no es un ítem de menú: se accede desde el botón “Nueva Evaluación” de la bandeja.
 
 ### 📞 Centro de Contacto — Módulo Cisco
 
@@ -221,9 +234,6 @@
 
 | Vista                      | Ruta                                  | Pattern                             | Funcionalidad                                | Acceso                  |
 | -------------------------- | ------------------------------------- | ----------------------------------- | -------------------------------------------- | ----------------------- |
-| Criterios de Evaluación    | `quality.criteria.index`              | `quality/criterios`                 | CRUD `QualityCriteria`                       | `quality.criteria.view` |
-| Criterios por Cola         | `quality.queues.criteria`             | `quality/colas/criterios*`          | `QualityQueueCriteria` mapping               | `quality.criteria.view` |
-| Colas de Evaluación        | `quality.queues.index`                | `quality/colas`                     | `CallQueues` marcadas `is_quality_evaluable` | `quality.queues.manage` |
 | Colas del Contact Center   | `contact-center.admin.queues.index`   | `contact-center/catalogs/queues*`   | CRUD `CallQueues` + `Channel`, `QueueSkill`  | `call_queues.manage`    |
 | Canales                    | `contact-center.admin.channels.index` | `contact-center/catalogs/channels*` | CRUD `Channels`                              | `channels.manage`       |
 | Subtipos de Caso           | `contact-center.admin.subtypes.index` | `contact-center/catalogs/subtypes*` | CRUD `CaseSubtypes`                          | `case_subtypes.manage`  |

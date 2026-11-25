@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\StoreFeedbackAction;
 use App\Modules\QualityModule\DTOs\CreateFeedbackDTO;
 use App\Modules\QualityModule\Events\FeedbackAdded;
 use App\Modules\QualityModule\Models\Evaluation;
-use App\Modules\QualityModule\Models\Queue;
 use Illuminate\Support\Facades\Event;
 
 it('adds feedback to an evaluation', function () {
@@ -16,7 +16,7 @@ it('adds feedback to an evaluation', function () {
 
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
-    $queue = Queue::create(['code' => 'FDB', 'name' => 'FDB', 'is_active' => true]);
+    $queue = CallQueue::create(['name' => 'FDB', 'is_active' => true, 'is_quality_evaluable' => true]);
 
     $evaluation = Evaluation::create([
         'queue_id' => $queue->id,
@@ -27,7 +27,7 @@ it('adds feedback to an evaluation', function () {
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 100,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     $dto = new CreateFeedbackDTO(
@@ -39,7 +39,9 @@ it('adds feedback to an evaluation', function () {
     $action = app(StoreFeedbackAction::class);
     $feedback = $action->execute($dto);
 
-    expect($feedback->obsfeed)->toBe('Good job');
+    expect($feedback->obsfeed)->toBe('Good job')
+        ->and($evaluation->fresh()->status->value)->toBe('completed')
+        ->and($evaluation->fresh()->feedback_status->value)->toBe('delivered');
 
     $this->assertDatabaseHas('quality_feedback', [
         'id' => $feedback->id,

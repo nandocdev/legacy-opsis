@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\ConnectModule\Models\Channel;
+use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Team;
-use App\Modules\QualityModule\Models\Queue;
+use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -16,7 +19,21 @@ class EvaluationIndex extends Component
 
     public string $search = '';
 
-    public ?string $queueFilter = null;
+    public ?int $queueFilter = null;
+
+    public ?int $teamFilter = null;
+
+    public ?int $employeeFilter = null;
+
+    public ?int $evaluatorFilter = null;
+
+    public ?string $channelFilter = null;
+
+    public ?string $classificationFilter = null;
+
+    public ?string $redFlagFilter = null;
+
+    public ?string $scope = 'all';
 
     public ?string $dateFrom = null;
 
@@ -28,51 +45,22 @@ class EvaluationIndex extends Component
 
     public string $sortDirection = 'desc';
 
-    public ?string $teamFilter = null;
-
-    public ?string $employeeFilter = null;
-
     protected $queryString = [
         'search' => ['except' => ''],
         'queueFilter' => ['except' => null],
         'teamFilter' => ['except' => null],
         'employeeFilter' => ['except' => null],
+        'evaluatorFilter' => ['except' => null],
+        'channelFilter' => ['except' => null],
+        'classificationFilter' => ['except' => null],
+        'redFlagFilter' => ['except' => null],
+        'scope' => ['except' => 'all'],
         'dateFrom' => ['except' => null],
         'dateTo' => ['except' => null],
         'statusFilter' => ['except' => null],
     ];
 
-    public function updatingSearch(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingQueueFilter(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingTeamFilter(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingEmployeeFilter(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingDateFrom(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingDateTo(): void
-    {
-        $this->resetPage();
-    }
-
-    public function updatingStatusFilter(): void
+    public function updating(): void
     {
         $this->resetPage();
     }
@@ -91,21 +79,39 @@ class EvaluationIndex extends Component
     {
         $evaluations = $repo->paginated(
             filters: array_filter([
+                'search' => $this->search,
                 'fecha_desde' => $this->dateFrom,
                 'fecha_hasta' => $this->dateTo,
                 'queue_id' => $this->queueFilter,
                 'team_id' => $this->teamFilter,
                 'employee_id' => $this->employeeFilter,
+                'evaluator_id' => $this->evaluatorFilter,
+                'channel_id' => $this->channelFilter,
+                'classification' => $this->classificationFilter,
+                'has_redflag' => $this->redFlagFilter === null || $this->redFlagFilter === ''
+                    ? null
+                    : $this->redFlagFilter === '1',
                 'status' => $this->statusFilter,
-            ]),
+                'scope' => $this->scope,
+            ], fn ($value) => $value !== null && $value !== ''),
             sortField: $this->sortField,
             sortDirection: $this->sortDirection,
+            viewer: auth()->user(),
         );
 
         return view('quality::livewire.evaluation-index', [
             'evaluations' => $evaluations,
-            'queues' => Queue::orderBy('name')->get(),
+            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'teams' => Team::orderBy('name')->get(),
-        ]);
+            'evaluators' => User::whereIn('id', Evaluation::query()->select('evaluator_id')->distinct())
+                ->orderBy('name')
+                ->get(),
+            'channels' => Channel::orderBy('name')->get(),
+            'classifications' => Evaluation::query()
+                ->whereNotNull('classification')
+                ->distinct()
+                ->orderBy('classification')
+                ->pluck('classification'),
+        ])->layout('layouts.app', ['title' => 'Evaluaciones de Calidad']);
     }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Models;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -28,7 +29,7 @@ class QueueCriteria extends BaseModel
 
     public function queue(): BelongsTo
     {
-        return $this->belongsTo(Queue::class, 'queue_id');
+        return $this->belongsTo(CallQueue::class, 'queue_id');
     }
 
     public function criteriaVersion(): BelongsTo

@@ -13,9 +13,6 @@ class CalibrationPolicy
     public function create(User $user, Evaluation $evaluation): bool
     {
         return $user->hasPermissionTo('quality.calibrations.create')
-            && in_array($evaluation->status, [
-                EvaluationStatus::PendienteCalibracion->value,
-                EvaluationStatus::Activa->value,
-            ]);
+            && $evaluation->status === EvaluationStatus::Completed;
     }
 }

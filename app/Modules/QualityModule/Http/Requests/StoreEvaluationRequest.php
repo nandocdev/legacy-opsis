@@ -16,9 +16,9 @@ class StoreEvaluationRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'queue_id' => ['required', 'string', 'exists:quality_queues,id'],
+            'queue_id' => ['required', 'integer', 'exists:call_queues,id'],
             'employee_id' => ['required', 'integer', 'exists:employees,id'],
-            'clip_id' => ['nullable', 'integer', 'exists:processed_clips,id'],
+            'call_record_id' => ['nullable', 'integer', 'exists:call_records,id'],
             'dtcall' => ['nullable', 'date', 'before_or_equal:today'],
             'tmcall' => ['nullable', 'date_format:H:i', 'after:06:00', 'before:19:00'],
             'callobs' => ['nullable', 'string', 'max:2500'],

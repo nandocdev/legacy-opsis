@@ -331,10 +331,10 @@ final class RefreshDataMartJob implements ShouldQueue
                         'dim_queue_id' => $ev->queue_id,
                         'dim_team_id' => $ev->employee?->team_id,
                         'source_evaluation_id' => $ev->id,
-                        'score' => $ev->score,
-                        'max_score' => $ev->max_score ?? 100,
-                        'score_pct' => $ev->score && ($ev->max_score ?? 100) > 0
-                            ? round(($ev->score / ($ev->max_score ?? 100)) * 100, 2) : null,
+                        'score' => $ev->score_final ?? $ev->score,
+                        'max_score' => $ev->max_score_applicable ?? 100,
+                        'score_pct' => ($ev->score_final ?? $ev->score) !== null
+                            ? round((float) ($ev->score_final ?? $ev->score), 2) : null,
                         'has_redflag' => $ev->has_redflag ?? false,
                         'evaluator_id' => $ev->evaluator_id,
                         'created_at' => now(),

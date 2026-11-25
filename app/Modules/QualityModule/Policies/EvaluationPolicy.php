@@ -5,13 +5,35 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
 
 class EvaluationPolicy
 {
     public function view(User $user, Evaluation $evaluation): bool
     {
-        return $user->hasPermissionTo('quality.evaluations.view');
+        $employee = $evaluation->employee;
+
+        // Agente: acceso a su propia evaluación, sin requerir permiso global.
+        if ($employee?->user_id !== null && $employee->user_id === $user->id) {
+            return true;
+        }
+
+        if (! $user->hasPermissionTo('quality.evaluations.view')) {
+            return false;
+        }
+
+        if ($this->hasGlobalScope($user)) {
+            return true;
+        }
+
+        if ($evaluation->evaluator_id === $user->id) {
+            return true;
+        }
+
+        return $this->canAccessEmployee($user, $evaluation);
     }
 
     public function create(User $user): bool
@@ -25,12 +47,85 @@ class EvaluationPolicy
             return false;
         }
 
-        return $user->hasPermissionTo('quality.evaluations.delete');
+        return $user->hasPermissionTo('quality.evaluations.delete')
+            && ($this->hasGlobalScope($user) || $evaluation->evaluator_id === $user->id);
     }
 
     public function calibrate(User $user, Evaluation $evaluation): bool
     {
         return $user->hasPermissionTo('quality.calibrations.create')
-            && $evaluation->status === 'activa';
+            && $evaluation->status === EvaluationStatus::Completed
+            && $this->canAccessEmployee($user, $evaluation);
+    }
+
+    public function evaluate(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.evaluate')
+            && $evaluation->status->isEditable()
+            && ($this->hasGlobalScope($user)
+                || $evaluation->assigned_to === $user->id
+                || $evaluation->evaluator_id === $user->id);
+    }
+
+    public function assign(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.assign')
+            && $evaluation->status !== EvaluationStatus::Completed
+            && $evaluation->status !== EvaluationStatus::Voided;
+    }
+
+    public function reopen(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.reopen')
+            && $evaluation->status === EvaluationStatus::Completed
+            && $this->canAccessEmployee($user, $evaluation);
+    }
+
+    public function review(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.review')
+            && $evaluation->status === EvaluationStatus::Completed
+            && $this->canAccessEmployee($user, $evaluation);
+    }
+
+    private function hasGlobalScope(User $user): bool
+    {
+        return $user->hasAnyRole([
+            'admin',
+            'wfm',
+            'director',
+            'quality-admin',
+            'quality-coordinator',
+        ]);
+    }
+
+    private function canAccessEmployee(User $user, Evaluation $evaluation): bool
+    {
+        $employee = $evaluation->employee;
+
+        if (! $employee) {
+            return false;
+        }
+
+        // Agente: solo su propia evaluación.
+        if ($employee->user_id !== null && $employee->user_id === $user->id) {
+            return true;
+        }
+
+        if ($employee->team_id === null) {
+            return false;
+        }
+
+        // Supervisor del equipo del empleado evaluado.
+        if (Team::whereKey($employee->team_id)->where('supervisor_id', $user->id)->exists()) {
+            return true;
+        }
+
+        // Coordinador con alcance sobre su propio equipo.
+        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
+
+        return $ownTeamId !== null
+            && $ownTeamId === $employee->team_id
+            && $user->hasAnyRole(['coordinator', 'quality-supervisor']);
     }
 }

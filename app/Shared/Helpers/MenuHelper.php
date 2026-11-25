@@ -128,10 +128,27 @@ class MenuHelper
             [
                 'label' => __('Calidad'),
                 'icon' => 'clipboard-document-check',
-                'permission' => 'quality.evaluations.view',
+                'permission' => [
+                    'quality.dashboard.view',
+                    'quality.evaluations.view',
+                    'quality.forms.view',
+                    'quality.criteria.view',
+                    'quality.redflags.view',
+                ],
                 'submenu' => [
-                    ['label' => __('Evaluaciones'), 'route' => 'quality.evaluations.index', 'pattern' => 'quality/evaluaciones*', 'icon' => 'list-bullet'],
-                    ['label' => __('Nueva Evaluación'), 'route' => 'quality.evaluations.create', 'pattern' => 'quality/evaluaciones/crear*', 'permission' => 'quality.evaluations.create', 'icon' => 'plus-circle'],
+                    ['label' => __('Panel de Calidad'), 'route' => 'quality.dashboard', 'pattern' => 'quality/panel*', 'permission' => 'quality.dashboard.view', 'icon' => 'presentation-chart-line'],
+                    ['label' => __('Evaluaciones'), 'route' => 'quality.evaluations.index', 'pattern' => 'quality/evaluaciones*', 'permission' => 'quality.evaluations.view', 'icon' => 'list-bullet'],
+                    [
+                        'label' => __('Administración de QA'),
+                        'icon' => 'cog-6-tooth',
+                        'permission' => ['quality.forms.view', 'quality.criteria.view', 'quality.redflags.view'],
+                        'submenu' => [
+                            ['label' => __('Formularios'), 'route' => 'quality.forms.index', 'pattern' => 'quality/formularios*', 'permission' => 'quality.forms.view', 'icon' => 'document-text'],
+                            ['label' => __('Criterios'), 'route' => 'quality.criteria.index', 'pattern' => 'quality/criterios*', 'permission' => 'quality.criteria.view', 'icon' => 'clipboard-document'],
+                            ['label' => __('Hallazgos críticos'), 'route' => 'quality.red-flags.index', 'pattern' => 'quality/hallazgos*', 'permission' => 'quality.redflags.view', 'icon' => 'exclamation-triangle'],
+                            ['label' => __('Configuración por cola'), 'route' => 'quality.queues.criteria', 'pattern' => 'quality/colas/criterios*', 'permission' => ['quality.criteria.view', 'quality.queues.manage'], 'icon' => 'queue-list'],
+                        ],
+                    ],
                 ],
             ],
 
@@ -255,9 +272,6 @@ class MenuHelper
                         'label' => __('Catálogos y Sistema'),
                         'icon' => 'wrench-screwdriver',
                         'submenu' => [
-                            ['label' => __('Criterios de Evaluación'), 'route' => 'quality.criteria.index', 'pattern' => 'quality/criterios', 'permission' => 'quality.criteria.view', 'icon' => 'clipboard-document'],
-                            ['label' => __('Criterios por Cola'), 'route' => 'quality.queues.criteria', 'pattern' => 'quality/colas/criterios*', 'permission' => 'quality.criteria.view', 'icon' => 'list-bullet'],
-                            ['label' => __('Colas de Evaluación'), 'route' => 'quality.queues.index', 'pattern' => 'quality/colas', 'permission' => 'quality.queues.manage', 'icon' => 'queue-list'],
                             ['label' => __('Colas del Contact Center'), 'route' => 'contact-center.admin.queues.index', 'pattern' => 'contact-center/catalogs/queues*', 'permission' => 'call_queues.manage', 'icon' => 'queue-list'],
                             ['label' => __('Canales'), 'route' => 'contact-center.admin.channels.index', 'pattern' => 'contact-center/catalogs/channels*', 'permission' => 'channels.manage', 'icon' => 'signal'],
                             ['label' => __('Subtipos de Caso'), 'route' => 'contact-center.admin.subtypes.index', 'pattern' => 'contact-center/catalogs/subtypes*', 'permission' => 'case_subtypes.manage', 'icon' => 'tag'],

@@ -5,30 +5,34 @@ declare(strict_types=1);
 use App\Modules\QualityModule\Livewire\CalibrationForm;
 use App\Modules\QualityModule\Livewire\CriteriaForm;
 use App\Modules\QualityModule\Livewire\CriteriaList;
-use App\Modules\QualityModule\Livewire\EvaluationDetail;
-use App\Modules\QualityModule\Livewire\EvaluationForm;
+use App\Modules\QualityModule\Livewire\CriteriaShow;
 use App\Modules\QualityModule\Livewire\EvaluationIndex;
+use App\Modules\QualityModule\Livewire\EvaluationResult;
+use App\Modules\QualityModule\Livewire\EvaluationStation;
 use App\Modules\QualityModule\Livewire\FeedbackForm;
-use App\Modules\QualityModule\Livewire\ManageQueueCriteria;
-use App\Modules\QualityModule\Livewire\QueueList;
-use App\Modules\QualityModule\Livewire\TeamEvaluationSelector;
+use App\Modules\QualityModule\Livewire\FormBuilder;
+use App\Modules\QualityModule\Livewire\FormForm;
+use App\Modules\QualityModule\Livewire\FormIndex;
+use App\Modules\QualityModule\Livewire\FormShow;
+use App\Modules\QualityModule\Livewire\InteractionSelector;
+use App\Modules\QualityModule\Livewire\QualityDashboard;
+use App\Modules\QualityModule\Livewire\QueueQualityConfig;
+use App\Modules\QualityModule\Livewire\RedFlagIndex;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/evaluaciones', EvaluationIndex::class)
     ->middleware('can:quality.evaluations.view')
     ->name('evaluations.index');
 
-Route::get('/evaluaciones/crear', TeamEvaluationSelector::class)
+Route::get('/evaluaciones/crear', InteractionSelector::class)
     ->middleware('can:quality.evaluations.create')
     ->name('evaluations.create');
 
-Route::get('/evaluaciones/crear/{employee}', EvaluationForm::class)
-    ->middleware('can:quality.evaluations.create')
-    ->name('evaluations.form');
-
-Route::get('/evaluaciones/{evaluation}', EvaluationDetail::class)
-    ->middleware('can:quality.evaluations.view')
+Route::get('/evaluaciones/{evaluation}', EvaluationStation::class)
     ->name('evaluations.show');
+
+Route::get('/evaluaciones/{evaluation}/resultado', EvaluationResult::class)
+    ->name('evaluations.result');
 
 Route::get('/evaluaciones/{evaluation}/feedback', FeedbackForm::class)
     ->middleware('can:quality.feedback.create')
@@ -50,10 +54,38 @@ Route::get('/criterios/{criteria}/editar', CriteriaForm::class)
     ->middleware('can:quality.criteria.update')
     ->name('criteria.edit');
 
-Route::get('/colas', QueueList::class)
-    ->middleware('can:quality.queues.manage')
-    ->name('queues.index');
-
-Route::get('/colas/criterios', ManageQueueCriteria::class)
+Route::get('/colas/criterios', QueueQualityConfig::class)
     ->middleware('can:quality.criteria.view')
     ->name('queues.criteria');
+
+Route::get('/panel', QualityDashboard::class)
+    ->middleware('can:quality.dashboard.view')
+    ->name('dashboard');
+
+Route::get('/criterios/{criteria}', CriteriaShow::class)
+    ->middleware('can:quality.criteria.view')
+    ->name('criteria.show');
+
+Route::get('/hallazgos', RedFlagIndex::class)
+    ->middleware('can:quality.redflags.view')
+    ->name('red-flags.index');
+
+Route::get('/formularios', FormIndex::class)
+    ->middleware('can:quality.forms.view')
+    ->name('forms.index');
+
+Route::get('/formularios/crear', FormForm::class)
+    ->middleware('can:quality.forms.manage')
+    ->name('forms.create');
+
+Route::get('/formularios/{form}/editar', FormForm::class)
+    ->middleware('can:quality.forms.manage')
+    ->name('forms.edit');
+
+Route::get('/formularios/{form}/editor', FormBuilder::class)
+    ->middleware('can:quality.forms.manage')
+    ->name('forms.builder');
+
+Route::get('/formularios/{form}', FormShow::class)
+    ->middleware('can:quality.forms.view')
+    ->name('forms.show');

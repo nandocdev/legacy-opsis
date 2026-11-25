@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-wfm.page-header title="Agregar Feedback" :description="'Evaluación: ' . ($evaluation->queue?->code ?? '') . ' — ' . ($evaluation->dteval?->format('d/m/Y') ?? '')">
+    <x-wfm.page-header title="Agregar Feedback" :description="'Evaluación: ' . ($evaluation->queue?->name ?? '') . ' — ' . ($evaluation->dteval?->format('d/m/Y') ?? '')">
         <x-slot:actions>
             <flux:button href="{{ route('quality.evaluations.show', $evaluation->id) }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
         </x-slot:actions>

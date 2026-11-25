@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Providers;
 
+use App\Modules\QualityModule\Console\Commands\BootstrapFormsCommand;
 use App\Modules\QualityModule\Console\Commands\ImportCsvCriteriaCommand;
 use App\Modules\QualityModule\Console\Commands\SeedQualityData;
 use App\Modules\QualityModule\Events\CalibrationCreated;
@@ -18,22 +19,34 @@ use App\Modules\QualityModule\Listeners\UpdateQueueScoreAverages;
 use App\Modules\QualityModule\Livewire\CalibrationForm;
 use App\Modules\QualityModule\Livewire\CriteriaForm;
 use App\Modules\QualityModule\Livewire\CriteriaList;
-use App\Modules\QualityModule\Livewire\EvaluationDetail;
-use App\Modules\QualityModule\Livewire\EvaluationForm;
+use App\Modules\QualityModule\Livewire\CriteriaShow;
 use App\Modules\QualityModule\Livewire\EvaluationIndex;
+use App\Modules\QualityModule\Livewire\EvaluationResult;
+use App\Modules\QualityModule\Livewire\EvaluationStation;
 use App\Modules\QualityModule\Livewire\FeedbackForm;
-use App\Modules\QualityModule\Livewire\ManageQueueCriteria;
-use App\Modules\QualityModule\Livewire\QueueList;
-use App\Modules\QualityModule\Livewire\TeamEvaluationSelector;
+use App\Modules\QualityModule\Livewire\FormBuilder;
+use App\Modules\QualityModule\Livewire\FormForm;
+use App\Modules\QualityModule\Livewire\FormIndex;
+use App\Modules\QualityModule\Livewire\FormShow;
+use App\Modules\QualityModule\Livewire\InteractionSelector;
+use App\Modules\QualityModule\Livewire\QualityDashboard;
+use App\Modules\QualityModule\Livewire\QueueQualityConfig;
+use App\Modules\QualityModule\Livewire\RedFlagIndex;
 use App\Modules\QualityModule\Models\CalibrationLog;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\Feedback;
+use App\Modules\QualityModule\Models\Form;
+use App\Modules\QualityModule\Models\QueueConfiguration;
+use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Modules\QualityModule\Observers\EvaluationObserver;
 use App\Modules\QualityModule\Policies\CalibrationPolicy;
 use App\Modules\QualityModule\Policies\CriteriaPolicy;
 use App\Modules\QualityModule\Policies\EvaluationPolicy;
 use App\Modules\QualityModule\Policies\FeedbackPolicy;
+use App\Modules\QualityModule\Policies\FormPolicy;
+use App\Modules\QualityModule\Policies\QueueConfigurationPolicy;
+use App\Modules\QualityModule\Policies\RedFlagPolicy;
 use App\Modules\QualityModule\Repositories\EloquentCriteriaRepository;
 use App\Modules\QualityModule\Repositories\EloquentEvaluationRepository;
 use App\Shared\Contracts\Quality\CriteriaRepositoryInterface;
@@ -82,15 +95,21 @@ class ModuleServiceProvider extends ServiceProvider
     private function registerLivewireComponents(): void
     {
         Livewire::component('quality.evaluation-index', EvaluationIndex::class);
-        Livewire::component('quality.evaluation-form', EvaluationForm::class);
-        Livewire::component('quality.evaluation-detail', EvaluationDetail::class);
+        Livewire::component('quality.evaluation-station', EvaluationStation::class);
+        Livewire::component('quality.evaluation-result', EvaluationResult::class);
         Livewire::component('quality.feedback-form', FeedbackForm::class);
         Livewire::component('quality.calibration-form', CalibrationForm::class);
         Livewire::component('quality.criteria-list', CriteriaList::class);
         Livewire::component('quality.criteria-form', CriteriaForm::class);
-        Livewire::component('quality.queue-list', QueueList::class);
-        Livewire::component('quality.manage-queue-criteria', ManageQueueCriteria::class);
-        Livewire::component('quality.team-evaluation-selector', TeamEvaluationSelector::class);
+        Livewire::component('quality.queue-quality-config', QueueQualityConfig::class);
+        Livewire::component('quality.quality-dashboard', QualityDashboard::class);
+        Livewire::component('quality.interaction-selector', InteractionSelector::class);
+        Livewire::component('quality.form-index', FormIndex::class);
+        Livewire::component('quality.form-form', FormForm::class);
+        Livewire::component('quality.form-builder', FormBuilder::class);
+        Livewire::component('quality.form-show', FormShow::class);
+        Livewire::component('quality.criteria-show', CriteriaShow::class);
+        Livewire::component('quality.red-flag-index', RedFlagIndex::class);
     }
 
     private function registerPolicies(): void
@@ -99,6 +118,9 @@ class ModuleServiceProvider extends ServiceProvider
         Gate::policy(Criteria::class, CriteriaPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
         Gate::policy(CalibrationLog::class, CalibrationPolicy::class);
+        Gate::policy(Form::class, FormPolicy::class);
+        Gate::policy(RedFlagCriteria::class, RedFlagPolicy::class);
+        Gate::policy(QueueConfiguration::class, QueueConfigurationPolicy::class);
     }
 
     private function registerEventListeners(): void
@@ -135,6 +157,7 @@ class ModuleServiceProvider extends ServiceProvider
             $this->commands([
                 SeedQualityData::class,
                 ImportCsvCriteriaCommand::class,
+                BootstrapFormsCommand::class,
             ]);
         }
     }

@@ -13,7 +13,7 @@ interface CriteriaRepositoryInterface
     /**
      * @return Collection<int, CriteriaVersion>
      */
-    public function getActiveByQueue(string $queueId): Collection;
+    public function getActiveByQueue(int $queueId): Collection;
 
     /**
      * @return Collection<int, Criteria>

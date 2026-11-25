@@ -6,23 +6,28 @@ namespace App\Modules\QualityModule\Enums;
 
 enum EvaluationStatus: string
 {
-    case PendienteCalibracion = 'pendiente_calibracion';
-    case Activa = 'activa';
-    case ConFeedback = 'con_feedback';
-    case Eliminada = 'eliminada';
+    case Pending = 'pending';
+    case InProgress = 'in_progress';
+    case Completed = 'completed';
+    case Voided = 'voided';
 
     public function label(): string
     {
         return match ($this) {
-            self::PendienteCalibracion => 'Pendiente Calibración',
-            self::Activa => 'Activa',
-            self::ConFeedback => 'Con Feedback',
-            self::Eliminada => 'Eliminada',
+            self::Pending => 'Pendiente',
+            self::InProgress => 'En curso',
+            self::Completed => 'Completada',
+            self::Voided => 'Anulada',
         };
     }
 
     public function isActive(): bool
     {
-        return in_array($this, [self::Activa, self::PendienteCalibracion, self::ConFeedback]);
+        return in_array($this, [self::Pending, self::InProgress, self::Completed], true);
+    }
+
+    public function isEditable(): bool
+    {
+        return in_array($this, [self::Pending, self::InProgress], true);
     }
 }

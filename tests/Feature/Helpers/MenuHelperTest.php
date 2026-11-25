@@ -222,3 +222,40 @@ it('un supervisor ve Mi Equipo con Aprobaciones Pendientes pero no Asignaciones 
     $adminGroup = collect($items)->firstWhere('label', 'Administración');
     expect($adminGroup)->toBeNull();
 });
+
+it('expone el bloque Calidad con panel, evaluaciones y administracion de QA', function () {
+    $items = MenuHelper::getSidebarItems($this->admin);
+
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+
+    expect($quality)->not->toBeNull();
+
+    $labels = collect($quality['submenu'])->pluck('label')->all();
+
+    expect($labels)->toContain('Panel de Calidad', 'Evaluaciones', 'Administración de QA');
+
+    $adminQa = collect($quality['submenu'])->firstWhere('label', 'Administración de QA');
+
+    expect(collect($adminQa['submenu'])->pluck('label')->all())
+        ->toContain('Formularios', 'Criterios', 'Hallazgos críticos', 'Configuración por cola');
+});
+
+it('no duplica rutas de calidad fuera del bloque Calidad', function () {
+    $items = menuHelperBuildItems();
+
+    $qualityRoutes = [
+        'quality.dashboard',
+        'quality.evaluations.index',
+        'quality.forms.index',
+        'quality.criteria.index',
+        'quality.red-flags.index',
+        'quality.queues.criteria',
+    ];
+
+    $flatRoutes = menuHelperFlattenRoutes($items);
+
+    foreach ($qualityRoutes as $route) {
+        expect(collect($flatRoutes)->filter(fn ($candidate) => $candidate === $route)->count())
+            ->toBe(1, "La ruta {$route} debe aparecer una sola vez.");
+    }
+});

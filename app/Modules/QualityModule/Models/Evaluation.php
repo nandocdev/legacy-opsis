@@ -4,8 +4,15 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Models;
 
+use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Enums\CalibrationStatus;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Enums\FeedbackStatus;
+use App\Modules\QualityModule\Enums\ReviewStatus;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -19,17 +26,29 @@ class Evaluation extends BaseModel
 
     protected $fillable = [
         'queue_id',
+        'call_record_id',
+        'form_version_id',
         'employee_id',
         'evaluator_id',
-        'clip_id',
         'dtcall',
         'tmcall',
         'dteval',
         'tmeval',
         'score',
+        'score_base',
+        'score_final',
+        'max_score_applicable',
+        'classification',
         'callobs',
         'has_redflag',
         'status',
+        'review_status',
+        'feedback_status',
+        'calibration_status',
+        'assigned_to',
+        'due_at',
+        'reopened_at',
+        'reopened_by',
     ];
 
     protected function casts(): array
@@ -40,13 +59,32 @@ class Evaluation extends BaseModel
             'dteval' => 'date',
             'tmeval' => 'datetime',
             'score' => 'integer',
+            'score_base' => 'integer',
+            'score_final' => 'integer',
+            'max_score_applicable' => 'integer',
             'has_redflag' => 'boolean',
+            'status' => EvaluationStatus::class,
+            'review_status' => ReviewStatus::class,
+            'feedback_status' => FeedbackStatus::class,
+            'calibration_status' => CalibrationStatus::class,
+            'due_at' => 'datetime',
+            'reopened_at' => 'datetime',
         ];
     }
 
     public function queue(): BelongsTo
     {
-        return $this->belongsTo(Queue::class, 'queue_id');
+        return $this->belongsTo(CallQueue::class, 'queue_id');
+    }
+
+    public function callRecord(): BelongsTo
+    {
+        return $this->belongsTo(CallRecord::class, 'call_record_id');
+    }
+
+    public function formVersion(): BelongsTo
+    {
+        return $this->belongsTo(FormVersion::class, 'form_version_id');
     }
 
     public function employee(): BelongsTo
@@ -77,5 +115,27 @@ class Evaluation extends BaseModel
     public function calibrations(): HasMany
     {
         return $this->hasMany(CalibrationLog::class, 'evaluation_id');
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->hasAnyRole(['admin', 'wfm', 'director', 'quality-admin', 'quality-coordinator'])) {
+            return $query;
+        }
+
+        $teamIds = Team::where('supervisor_id', $user->id)->pluck('id');
+        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
+
+        if ($ownTeamId !== null) {
+            $teamIds->push($ownTeamId);
+        }
+
+        return $query->where(function ($q) use ($user, $teamIds) {
+            $q->where('evaluator_id', $user->id)
+                ->orWhereHas('employee', function ($employeeQuery) use ($user, $teamIds) {
+                    $employeeQuery->where('user_id', $user->id)
+                        ->orWhereIn('team_id', $teamIds);
+                });
+        });
     }
 }

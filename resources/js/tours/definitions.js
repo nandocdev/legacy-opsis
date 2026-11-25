@@ -792,88 +792,17 @@ export const tourDefinitions = {
         ],
     },
 
-    // 🎯 Calidad / Formulario de Evaluación
-    'quality.evaluation-form': {
-        title: 'Nueva Evaluación',
+    // 📄 Calidad / Formularios
+    'quality.forms': {
+        title: 'Formularios de Calidad',
         version: 1,
         steps: [
             {
-                element: '[data-tour="quality-form-header"]',
+                element: '[data-tour="quality-forms-header"]',
                 popover: {
-                    title: 'Nueva Evaluación de Calidad',
-                    description: 'Registra una evaluación de calidad para una llamada del agente seleccionado.',
+                    title: 'Formularios versionados',
+                    description: 'Administra los instrumentos de evaluación y sus versiones publicadas.',
                     side: 'bottom',
-                    align: 'start',
-                },
-            },
-            {
-                element: '[data-tour="quality-form-context"]',
-                popover: {
-                    title: 'Contexto de la Llamada',
-                    description: 'Confirma la cola, el empleado y la fecha/hora de la llamada a evaluar.',
-                    side: 'bottom',
-                    align: 'start',
-                },
-            },
-            {
-                element: '[data-tour="quality-form-criteria"]',
-                popover: {
-                    title: 'Criterios de Evaluación',
-                    description: 'Marca cada criterio como cumplido o no. Los criterios dependen de la cola seleccionada.',
-                    side: 'top',
-                    align: 'center',
-                },
-            },
-            {
-                element: '[data-tour="quality-form-redflags"]',
-                popover: {
-                    title: 'Red Flags',
-                    description: 'Selecciona las incidencias graves aplicables; restan puntos automáticamente del score.',
-                    side: 'top',
-                    align: 'start',
-                },
-            },
-            {
-                element: '[data-tour="quality-form-obs"]',
-                popover: {
-                    title: 'Observaciones y Guardado',
-                    description: 'Agrega comentarios y guarda la evaluación cuando hayas completado los criterios.',
-                    side: 'top',
-                    align: 'start',
-                },
-            },
-        ],
-    },
-
-    // 📋 Calidad / Detalle de Evaluación
-    'quality.evaluation-detail': {
-        title: 'Detalle de Evaluación',
-        version: 1,
-        steps: [
-            {
-                element: '[data-tour="quality-detail-header"]',
-                popover: {
-                    title: 'Detalle de la Evaluación',
-                    description: 'Resumen completo de la evaluación: cola, empleado, evaluador, estado y score.',
-                    side: 'bottom',
-                    align: 'start',
-                },
-            },
-            {
-                element: '[data-tour="quality-detail-scores"]',
-                popover: {
-                    title: 'Puntajes por Criterio',
-                    description: 'Desglose del score por criterio evaluado y el total alcanzado.',
-                    side: 'top',
-                    align: 'center',
-                },
-            },
-            {
-                element: '[data-tour="quality-detail-actions"]',
-                popover: {
-                    title: 'Feedback y Calibración',
-                    description: 'Agrega feedback al agente o calibra el score cuando la evaluación está activa.',
-                    side: 'left',
                     align: 'start',
                 },
             },
