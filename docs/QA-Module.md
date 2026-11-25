@@ -897,3 +897,51 @@ Prioridad:
 La primera entrega debe permitir **evaluar una interacción real de principio a fin, obtener un resultado confiable, identificar hallazgos y dar seguimiento a la mejora**.
 
 El siguiente paso es el **PRD funcional del módulo QA** con: catálogo de casos de uso, inventario definitivo de rutas, modelo de datos, matriz de permisos y criterios de aceptación. Sin ese cierre, cualquier implementación vuelve a construir sobre supuestos.
+
+---
+
+## 15. Implementación Fase 1 — decisiones y verificación
+
+> Estado: implementado en rama `feature/QA-F1-core`, sin commits. La base de desarrollo aparece migrada (batch 3) por una acción externa a esta sesión; no se ejecutó `migrate` sobre desarrollo desde este trabajo. Verificar backup y reconciliación antes de continuar (decisión 7).
+
+### Decisiones vinculantes aplicadas
+
+1. Formularios versionados reales (`quality_forms → quality_form_versions → quality_form_sections → quality_form_criteria`), con bootstrap idempotente desde `quality_queue_criteria`.
+2. `CSQ_CENTRO_CONTACTO` usa el formulario CM-Tr publicado; WEB queda como borrador sin cola asignada.
+3. Una única evaluación activa por `call_record_id` mediante índice único parcial y guarda en la Action.
+4. Muestreo con metas, cumplimiento y selección manual; sin motor automático.
+5. El agente no recibe el grupo Calidad en el sidebar; accede por enlace/notificación con Policy self.
+6. Rol `auditor` creado con permisos solo de lectura.
+7. Migraciones Fase 0/Fase 1 no ejecutadas en desarrollo; requieren backup, reconciliación y autorización explícita.
+8. Feedback y calibración conservan sus rutas, fuera del menú nuevo de F1.
+
+### Mapa de implementación
+
+| Capacidad | Implementación |
+|---|---|
+| Bandeja | `EvaluationIndex`, filtros de estado/fecha/agente/equipo/cola/evaluador/canal/resultado/hallazgo/alcance |
+| Selector de interacción | `InteractionSelector` + `FindEligibleCallRecordsAction` sobre `call_records` |
+| Estación | `EvaluationStation`, dos paneles, borrador, finalización y barra persistente |
+| Resultado | `EvaluationResult` + `BuildEvaluationResultAction`, PDF vía `GeneratePdfReportAction` |
+| Formularios | `FormIndex`, `FormForm`, `FormBuilder`, `FormShow`, publicación inmutable y clonado |
+| Criterios | `CriteriaShow` + administración existente |
+| Hallazgos | `RedFlagIndex` con impacto `penalty/cap/flag_only/requires_review` |
+| Configuración por cola | `QueueQualityConfig` con formulario publicado, vigencia y muestreo |
+| Muestreo | `quality_sampling_targets` + `CalculateSamplingComplianceAction` |
+| Panel | `QualityDashboard` + `BuildQualityDashboardAction` |
+| Navegación | Bloque Calidad con Panel, Evaluaciones y Administración de QA; sin duplicados |
+
+### Pruebas de aceptación ejecutadas
+
+```text
+QA + Analytics: 65 passed (193 assertions)
+Suite completa: 824 passed, 26 failed preexistentes, 2 skipped
+```
+
+Cobertura añadida: versionado/publicación inmutable, bootstrap idempotente, snapshot de formulario y criterio, duplicados por interacción, flujo borrador→finalización→resultado, Policies por alcance, agente por enlace directo, configuración por cola, muestreo y panel.
+
+### Pendiente antes de producción
+
+- Respaldo y migración controlada del esquema.
+- Decisión operativa sobre datos de `call_records` (hoy 0 en desarrollo).
+- Revisión de los 26 fallos preexistentes ajenos a QA.
