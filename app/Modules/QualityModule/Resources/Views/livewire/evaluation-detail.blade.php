@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-wfm.page-header :title="'Detalle de Evaluación — ' . ($evaluation->queue?->code ?? '')" :description="$evaluation->dteval?->format('d/m/Y') ?? ''" tour="quality.evaluation-detail" data-tour="quality-detail-header">
+    <x-wfm.page-header :title="'Detalle de Evaluación — ' . ($evaluation->queue?->name ?? '')" :description="$evaluation->dteval?->format('d/m/Y') ?? ''" tour="quality.evaluation-detail" data-tour="quality-detail-header">
         <x-slot:actions>
             <flux:button href="{{ route('quality.evaluations.index') }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
         </x-slot:actions>
@@ -45,7 +45,7 @@
                 <div class="space-y-2">
                     <div>
                         <p class="kpi-label">Cola</p>
-                        <p class="text-xs font-medium">{{ $evaluation->queue?->code }} — {{ $evaluation->queue?->name }}</p>
+                        <p class="text-xs font-medium">{{ $evaluation->queue?->name }}</p>
                     </div>
                     <div>
                         <p class="kpi-label">Empleado ID</p>

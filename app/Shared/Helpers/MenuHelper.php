@@ -257,7 +257,6 @@ class MenuHelper
                         'submenu' => [
                             ['label' => __('Criterios de Evaluación'), 'route' => 'quality.criteria.index', 'pattern' => 'quality/criterios', 'permission' => 'quality.criteria.view', 'icon' => 'clipboard-document'],
                             ['label' => __('Criterios por Cola'), 'route' => 'quality.queues.criteria', 'pattern' => 'quality/colas/criterios*', 'permission' => 'quality.criteria.view', 'icon' => 'list-bullet'],
-                            ['label' => __('Colas de Evaluación'), 'route' => 'quality.queues.index', 'pattern' => 'quality/colas', 'permission' => 'quality.queues.manage', 'icon' => 'queue-list'],
                             ['label' => __('Colas del Contact Center'), 'route' => 'contact-center.admin.queues.index', 'pattern' => 'contact-center/catalogs/queues*', 'permission' => 'call_queues.manage', 'icon' => 'queue-list'],
                             ['label' => __('Canales'), 'route' => 'contact-center.admin.channels.index', 'pattern' => 'contact-center/catalogs/channels*', 'permission' => 'channels.manage', 'icon' => 'signal'],
                             ['label' => __('Subtipos de Caso'), 'route' => 'contact-center.admin.subtypes.index', 'pattern' => 'contact-center/catalogs/subtypes*', 'permission' => 'case_subtypes.manage', 'icon' => 'tag'],

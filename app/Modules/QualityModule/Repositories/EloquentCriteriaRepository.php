@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 
 final class EloquentCriteriaRepository implements CriteriaRepositoryInterface
 {
-    public function getActiveByQueue(string $queueId): Collection
+    public function getActiveByQueue(int $queueId): Collection
     {
         return CriteriaVersion::whereHas('queueCriteria', fn ($q) => $q
             ->where('queue_id', $queueId)

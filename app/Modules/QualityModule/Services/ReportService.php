@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Services;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
-use App\Modules\QualityModule\Models\Queue;
 use App\Shared\Support\Cache\CachePolicyService;
 use Illuminate\Support\Facades\Cache;
 
@@ -19,7 +19,7 @@ class ReportService
     public function getQueueAverages(): array
     {
         return $this->cachePolicy->remember('quality', 'quality', 'dashboard:averages', function () {
-            $queues = Queue::where('is_active', true)->get();
+            $queues = CallQueue::qualityEvaluable()->where('is_active', true)->get();
             $averages = [];
 
             foreach ($queues as $queue) {
@@ -29,7 +29,7 @@ class ReportService
 
                 $averages[$queue->id] = [
                     'name' => $queue->name,
-                    'code' => $queue->code,
+                    'code' => $queue->name,
                     'average' => round((float) $avg, 2),
                 ];
             }
@@ -42,7 +42,7 @@ class ReportService
     {
         $this->cachePolicy->flushByPattern('quality', 'quality');
 
-        $queues = Queue::where('is_active', true)->get();
+        $queues = CallQueue::qualityEvaluable()->where('is_active', true)->get();
         foreach ($queues as $queue) {
             Cache::forget("quality:queue_avg:{$queue->id}");
         }

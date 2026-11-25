@@ -15,7 +15,6 @@
                             <button wire:click="selectQueue('{{ $queue->id }}')"
                                     class="w-full text-left px-3 py-2 rounded-md text-sm transition-colors duration-150
                                     {{ $selectedQueueId === $queue->id ? 'bg-indigo-50 text-indigo-700 font-semibold dark:bg-indigo-900/30 dark:text-indigo-300' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50 text-slate-700 dark:text-slate-300' }}">
-                                <span class="font-mono text-xs">{{ $queue->code }}</span>
                                 <span class="block text-xs text-slate-400">{{ $queue->name }}</span>
                             </button>
                         @endforeach
@@ -62,7 +61,7 @@
                         <div class="flex items-center justify-between">
                             <flux:heading size="lg">
                                 @php $queue = $queues->firstWhere('id', $selectedQueueId); @endphp
-                                {{ $queue?->code }} — {{ $queue?->name ?? '' }}
+                                {{ $queue?->name ?? '' }}
                             </flux:heading>
                             <flux:text size="xs" class="text-slate-400">{{ $assignedCriteria->count() }} criterios</flux:text>
                         </div>

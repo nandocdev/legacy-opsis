@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\PersonnelModule\Models\Team;
-use App\Modules\QualityModule\Models\Queue;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -16,7 +16,7 @@ class EvaluationIndex extends Component
 
     public string $search = '';
 
-    public ?string $queueFilter = null;
+    public ?int $queueFilter = null;
 
     public ?string $dateFrom = null;
 
@@ -104,7 +104,7 @@ class EvaluationIndex extends Component
 
         return view('quality::livewire.evaluation-index', [
             'evaluations' => $evaluations,
-            'queues' => Queue::orderBy('name')->get(),
+            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'teams' => Team::orderBy('name')->get(),
         ]);
     }

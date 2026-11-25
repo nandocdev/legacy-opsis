@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\CriteriaVersion;
-use App\Modules\QualityModule\Models\Queue;
 use App\Modules\QualityModule\Models\QueueCriteria;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use Carbon\CarbonImmutable;
@@ -17,13 +17,13 @@ use RuntimeException;
 final class CsvCriteriaImporter
 {
     private const QUEUE_MAP = [
-        'au' => 'AU',
-        'cm_tr' => 'CM-Tr',
-        'cm_canc' => 'CM-Canc',
-        'cm_conf' => 'CM-Conf',
-        'farm' => 'Farm',
-        'sipe' => 'SIPE',
-        'web' => 'WEB',
+        'au' => ['code' => 'AU', 'queue' => 'CSQ_INFORMACION_GENERAL'],
+        'cm_tr' => ['code' => 'CM-Tr', 'queue' => 'CSQ_CENTRO_CONTACTO'],
+        'cm_canc' => ['code' => 'CM-Canc', 'queue' => 'CSQ_CANCELACION_CITAS'],
+        'cm_conf' => ['code' => 'CM-Conf', 'queue' => 'CSQ_CONFIRMACION_CITAS'],
+        'farm' => ['code' => 'Farm', 'queue' => 'CSQ_FARMACIA'],
+        'sipe' => ['code' => 'SIPE', 'queue' => 'CSQ_SIPE'],
+        'web' => ['code' => 'WEB', 'queue' => 'CSQ_CENTRO_CONTACTO'],
     ];
 
     public function execute(): array
@@ -67,10 +67,10 @@ final class CsvCriteriaImporter
             return 0;
         }
 
-        $queueCode = self::QUEUE_MAP[$prefix];
+        $queueCode = self::QUEUE_MAP[$prefix]['code'];
         $fiscalYearStart = $this->parseFiscalYear($basename);
 
-        $queue = Queue::firstWhere('code', $queueCode);
+        $queue = CallQueue::firstWhere('name', self::QUEUE_MAP[$prefix]['queue']);
         if (! $queue) {
             return 0;
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Models;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Models\BaseModel;
@@ -52,7 +53,7 @@ class Evaluation extends BaseModel
 
     public function queue(): BelongsTo
     {
-        return $this->belongsTo(Queue::class, 'queue_id');
+        return $this->belongsTo(CallQueue::class, 'queue_id');
     }
 
     public function employee(): BelongsTo

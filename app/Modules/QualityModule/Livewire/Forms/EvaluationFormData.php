@@ -9,7 +9,7 @@ use Livewire\Form;
 
 final class EvaluationFormData extends Form
 {
-    public string $queue_id = '';
+    public ?int $queue_id = null;
 
     public int $employee_id = 0;
 
@@ -30,7 +30,7 @@ final class EvaluationFormData extends Form
     public function rules(): array
     {
         return [
-            'queue_id' => 'required|string|exists:quality_queues,id',
+            'queue_id' => 'required|integer|exists:call_queues,id',
             'employee_id' => 'required|integer|exists:employees,id',
             'clip_id' => 'nullable|integer|exists:processed_clips,id',
             'dtcall' => 'nullable|date|before_or_equal:today',

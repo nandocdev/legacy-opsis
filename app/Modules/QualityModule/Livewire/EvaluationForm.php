@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\StoreEvaluationAction;
 use App\Modules\QualityModule\DTOs\CreateEvaluationDTO;
 use App\Modules\QualityModule\Enums\EvaluationAnswer;
 use App\Modules\QualityModule\Livewire\Forms\EvaluationFormData;
-use App\Modules\QualityModule\Models\Queue;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Shared\Contracts\Quality\CriteriaRepositoryInterface;
 use Illuminate\Support\Collection;
@@ -27,7 +27,7 @@ class EvaluationForm extends Component
     {
         $this->employee = $employee;
         $this->form->employee_id = $employee->id;
-        $this->form->queue_id = request('queue', '');
+        $this->form->queue_id = request()->filled('queue') ? (int) request('queue') : null;
         $this->criterios = collect();
 
         if ($this->form->queue_id) {
@@ -97,7 +97,7 @@ class EvaluationForm extends Component
     public function render()
     {
         return view('quality::livewire.evaluation-form', [
-            'queues' => Queue::orderBy('code')->get(),
+            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'redFlagCriteria' => RedFlagCriteria::where('is_active', true)->get(),
         ])->layout('layouts.app', ['title' => 'Nueva Evaluación']);
     }

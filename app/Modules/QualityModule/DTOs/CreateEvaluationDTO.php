@@ -13,7 +13,7 @@ final class CreateEvaluationDTO extends Data
      * @param  array<array{red_flag_criteria_id: string}>  $red_flags
      */
     public function __construct(
-        public readonly string $queue_id,
+        public readonly int $queue_id,
         public readonly int $employee_id,
         public readonly int $evaluator_id,
         public readonly ?int $clip_id = null,

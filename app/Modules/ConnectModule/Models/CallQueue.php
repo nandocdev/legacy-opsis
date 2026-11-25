@@ -16,11 +16,13 @@ class CallQueue extends Model
         'name',
         'description',
         'is_active',
+        'is_quality_evaluable',
         'channel_id',
     ];
 
     protected $casts = [
         'is_active' => 'boolean',
+        'is_quality_evaluable' => 'boolean',
     ];
 
     public function subtypes(): HasMany
@@ -36,6 +38,11 @@ class CallQueue extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
+    }
+
+    public function scopeQualityEvaluable($query)
+    {
+        return $query->where('is_quality_evaluable', true);
     }
 
     public static function activeNames(): array

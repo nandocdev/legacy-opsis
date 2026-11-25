@@ -12,7 +12,7 @@
             <div data-tour="quality-form-context" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                 <flux:select wire:model.live="form.queue_id" label="Cola *" placeholder="Seleccione una cola">
                     @foreach($queues as $queue)
-                        <option value="{{ $queue->id }}">{{ $queue->code }} — {{ $queue->name }}</option>
+                        <option value="{{ $queue->id }}">{{ $queue->name }}</option>
                     @endforeach
                 </flux:select>
                 <flux:input value="{{ $employee->username }} — {{ $employee->full_name }}" label="Empleado *" disabled />

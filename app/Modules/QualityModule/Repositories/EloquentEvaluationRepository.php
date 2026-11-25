@@ -54,7 +54,7 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
             ->find($id);
     }
 
-    public function avgScoreByQueue(string $queueId): float
+    public function avgScoreByQueue(int $queueId): float
     {
         return (float) Evaluation::where('queue_id', $queueId)
             ->where('status', 'activa')

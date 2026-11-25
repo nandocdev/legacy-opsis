@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\StoreCalibrationAction;
 use App\Modules\QualityModule\DTOs\CreateCalibrationDTO;
 use App\Modules\QualityModule\Events\CalibrationCreated;
 use App\Modules\QualityModule\Models\Evaluation;
-use App\Modules\QualityModule\Models\Queue;
 use Illuminate\Support\Facades\Event;
 
 it('adds calibration to an evaluation and updates the score', function () {
@@ -16,7 +16,7 @@ it('adds calibration to an evaluation and updates the score', function () {
 
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
-    $queue = Queue::create(['code' => 'CAL', 'name' => 'CAL', 'is_active' => true]);
+    $queue = CallQueue::create(['name' => 'CAL', 'is_active' => true, 'is_quality_evaluable' => true]);
 
     $evaluation = Evaluation::create([
         'queue_id' => $queue->id,

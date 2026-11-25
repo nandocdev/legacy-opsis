@@ -13,7 +13,7 @@
                 <flux:select wire:model.live="queueFilter" placeholder="Cola" class="!w-44">
                     <option value="">Todas</option>
                     @foreach($queues as $queue)
-                        <option value="{{ $queue->id }}">{{ $queue->code }} — {{ $queue->name }}</option>
+                        <option value="{{ $queue->id }}">{{ $queue->name }}</option>
                     @endforeach
                 </flux:select>
                 <flux:select wire:model.live="teamFilter" placeholder="Equipo" class="!w-44">
@@ -51,7 +51,7 @@
                     @endif
                 </flux:table.cell>
                 <flux:table.cell>
-                    <flux:badge size="sm" color="slate">{{ $evaluation->queue?->code }}</flux:badge>
+                    <flux:badge size="sm" color="slate">{{ $evaluation->queue?->name }}</flux:badge>
                 </flux:table.cell>
                 <flux:table.cell class="text-sm">{{ $evaluation->employee?->name ?? 'Desconocido' }}</flux:table.cell>
                 <flux:table.cell class="text-sm">{{ $evaluation->evaluator?->name ?? 'Desconocido' }}</flux:table.cell>

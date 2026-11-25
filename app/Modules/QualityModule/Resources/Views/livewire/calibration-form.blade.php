@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-wfm.page-header title="Calibrar Evaluación" :description="'Evaluación: ' . ($evaluation->queue?->code ?? '') . ' — Score actual: ' . ($evaluation->score ?? '—')">
+    <x-wfm.page-header title="Calibrar Evaluación" :description="'Evaluación: ' . ($evaluation->queue?->name ?? '') . ' — Score actual: ' . ($evaluation->score ?? '—')">
         <x-slot:actions>
             <flux:button href="{{ route('quality.evaluations.show', $evaluation->id) }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
         </x-slot:actions>

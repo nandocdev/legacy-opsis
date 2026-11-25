@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\StoreEvaluationAction;
@@ -11,7 +12,6 @@ use App\Modules\QualityModule\Events\EvaluationCreated;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\CriteriaVersion;
 use App\Modules\QualityModule\Models\Evaluation;
-use App\Modules\QualityModule\Models\Queue;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use Illuminate\Support\Facades\Event;
 use Spatie\Permission\Models\Role;
@@ -23,10 +23,10 @@ it('creates an evaluation and dispatches event', function () {
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
 
-    $queue = Queue::create([
-        'code' => 'TEST',
+    $queue = CallQueue::create([
         'name' => 'Test Queue',
         'is_active' => true,
+        'is_quality_evaluable' => true,
     ]);
 
     $criteria = Criteria::create(['code' => 'C01']);
@@ -157,7 +157,7 @@ function qualityEvaluationFixture(): array
 {
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
-    $queue = Queue::create(['code' => 'FIX', 'name' => 'Fixture', 'is_active' => true]);
+    $queue = CallQueue::create(['name' => 'Fixture', 'is_active' => true, 'is_quality_evaluable' => true]);
 
     $criteria = Criteria::create(['code' => 'FIX-'.uniqid()]);
     $version = CriteriaVersion::create([

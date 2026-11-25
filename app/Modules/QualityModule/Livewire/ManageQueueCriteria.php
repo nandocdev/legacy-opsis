@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\QualityModule\Actions\AssignCriteriaToQueueAction;
 use App\Modules\QualityModule\Actions\CreateCriteriaVersionAction;
 use App\Modules\QualityModule\Actions\RemoveCriteriaFromQueueAction;
@@ -11,7 +12,6 @@ use App\Modules\QualityModule\Actions\ReorderQueueCriteriaAction;
 use App\Modules\QualityModule\Actions\ToggleQueueCriteriaAction;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\CriteriaVersion;
-use App\Modules\QualityModule\Models\Queue;
 use App\Modules\QualityModule\Models\QueueCriteria;
 use Livewire\Component;
 
@@ -33,7 +33,7 @@ class ManageQueueCriteria extends Component
 
     public function mount(): void
     {
-        $this->selectedQueueId = request('queue', Queue::first()?->id);
+        $this->selectedQueueId = request('queue', CallQueue::qualityEvaluable()->first()?->id);
     }
 
     public function selectQueue(string $queueId): void
@@ -118,7 +118,7 @@ class ManageQueueCriteria extends Component
 
     public function render()
     {
-        $queues = Queue::orderBy('code')->get();
+        $queues = CallQueue::qualityEvaluable()->orderBy('name')->get();
 
         $assignedCriteria = collect();
         if ($this->selectedQueueId) {

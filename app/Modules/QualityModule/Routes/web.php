@@ -10,7 +10,6 @@ use App\Modules\QualityModule\Livewire\EvaluationForm;
 use App\Modules\QualityModule\Livewire\EvaluationIndex;
 use App\Modules\QualityModule\Livewire\FeedbackForm;
 use App\Modules\QualityModule\Livewire\ManageQueueCriteria;
-use App\Modules\QualityModule\Livewire\QueueList;
 use App\Modules\QualityModule\Livewire\TeamEvaluationSelector;
 use Illuminate\Support\Facades\Route;
 
@@ -49,10 +48,6 @@ Route::get('/criterios/crear', CriteriaForm::class)
 Route::get('/criterios/{criteria}/editar', CriteriaForm::class)
     ->middleware('can:quality.criteria.update')
     ->name('criteria.edit');
-
-Route::get('/colas', QueueList::class)
-    ->middleware('can:quality.queues.manage')
-    ->name('queues.index');
 
 Route::get('/colas/criterios', ManageQueueCriteria::class)
     ->middleware('can:quality.criteria.view')

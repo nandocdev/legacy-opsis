@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Models\Evaluation;
-use App\Modules\QualityModule\Models\Queue;
 
 it('can associate an evaluation with a clip id from videoparser', function () {
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
-    $queue = Queue::create(['code' => 'VID', 'name' => 'VID', 'is_active' => true]);
+    $queue = CallQueue::create(['name' => 'VID', 'is_active' => true, 'is_quality_evaluable' => true]);
 
     // clip_id es bigint en el esquema actual: el identificador numérico del
     // clip en el sistema externo de videoparser.
