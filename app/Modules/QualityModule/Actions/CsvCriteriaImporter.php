@@ -26,9 +26,9 @@ final class CsvCriteriaImporter
         'web' => ['code' => 'WEB', 'queue' => 'CSQ_CENTRO_CONTACTO'],
     ];
 
-    public function execute(): array
+    public function execute(?string $csvDir = null): array
     {
-        $csvDir = base_path('database/data/QA');
+        $csvDir ??= base_path('database/data/QA');
 
         if (! is_dir($csvDir)) {
             throw new RuntimeException('CSV directory not found: '.$csvDir);
@@ -91,34 +91,56 @@ final class CsvCriteriaImporter
                 ['code' => $criteriaCode],
             );
 
-            $version = CriteriaVersion::updateOrCreate(
-                [
+            $incoming = [
+                'criterio_text' => Str::limit($criteriaText, 250),
+                'puntaje' => $puntaje,
+                'descripcion' => $row['descripción'] ?? null,
+            ];
+
+            $version = $criteria->versions()
+                ->whereNull('valid_to')
+                ->latest('version')
+                ->first();
+
+            if ($version === null) {
+                $version = CriteriaVersion::create([
                     'criteria_id' => $criteria->id,
                     'version' => 1,
-                ],
-                [
-                    'criteria_id' => $criteria->id,
-                    'version' => 1,
-                    'criterio_text' => Str::limit($criteriaText, 250),
+                    'criterio_text' => $incoming['criterio_text'],
                     'puntaje' => $puntaje,
-                    'descripcion' => $row['descripción'] ?? null,
+                    'descripcion' => $incoming['descripcion'],
                     'valid_from' => $fiscalYearStart->toDateString(),
                     'valid_to' => null,
-                ]
-            );
+                ]);
+            } elseif (
+                $version->criterio_text !== $incoming['criterio_text']
+                || $version->puntaje !== $puntaje
+                || (string) $version->descripcion !== (string) $incoming['descripcion']
+            ) {
+                // Nunca se muta una versión existente: se crea una nueva para
+                // preservar la trazabilidad de evaluaciones históricas.
+                $version = app(CreateCriteriaVersionAction::class)->execute($criteria->id, $incoming);
+            }
 
-            QueueCriteria::updateOrCreate(
-                [
-                    'queue_id' => $queue->id,
+            $assignment = QueueCriteria::query()
+                ->where('queue_id', $queue->id)
+                ->whereHas('criteriaVersion', fn ($query) => $query->where('criteria_id', $criteria->id))
+                ->first();
+
+            if ($assignment !== null) {
+                $assignment->update([
                     'criteria_version_id' => $version->id,
-                ],
-                [
+                    'orden' => (int) $row['id'],
+                    'is_active' => true,
+                ]);
+            } else {
+                QueueCriteria::create([
                     'queue_id' => $queue->id,
                     'criteria_version_id' => $version->id,
                     'orden' => (int) $row['id'],
                     'is_active' => true,
-                ]
-            );
+                ]);
+            }
 
             $count++;
         }

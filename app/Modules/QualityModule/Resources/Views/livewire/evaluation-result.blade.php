@@ -1,0 +1,132 @@
+<div class="space-y-6">
+    <x-wfm.page-header :title="'Resultado — ' . ($evaluation->employee?->full_name ?? 'Agente')" :description="'Interacción #' . ($evaluation->call_record_id ?? '—') . ' · ' . ($evaluation->queue?->name ?? 'Sin cola')">
+        <x-slot:actions>
+            <flux:button href="{{ route('quality.evaluations.index') }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
+            @can('create', [App\Modules\QualityModule\Models\Feedback::class, $evaluation])
+                <flux:button href="{{ route('quality.feedback.create', $evaluation->id) }}" variant="subtle" icon="chat-bubble-left-right" wire:navigate>Feedback</flux:button>
+            @endcan
+            @can('review', $evaluation)
+                <flux:button wire:click="requestReview" variant="subtle" icon="flag" wire:loading.attr="disabled" wire:target="requestReview">Solicitar revisión</flux:button>
+            @endcan
+            @can('reopen', $evaluation)
+                <flux:button wire:click="reopen" variant="subtle" icon="arrow-path" wire:confirm="¿Reabrir la evaluación para editarla?" wire:loading.attr="disabled" wire:target="reopen">Reabrir</flux:button>
+            @endcan
+            @can('reports.export')
+                <flux:button wire:click="exportPdf" variant="primary" icon="document-arrow-down" wire:loading.attr="disabled" wire:target="exportPdf">Descargar PDF</flux:button>
+            @endcan
+        </x-slot:actions>
+    </x-wfm.page-header>
+
+    @if(session('message'))
+        <flux:callout color="green" icon="check-circle">{{ session('message') }}</flux:callout>
+    @endif
+
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <x-wfm.kpi label="Score base" :value="$evaluation->score_base ?? '—'" />
+        <x-wfm.kpi label="Score final" :value="$evaluation->score_final ?? $evaluation->score ?? '—'" />
+        <x-wfm.kpi label="Clasificación" :value="$evaluation->classification ?? '—'" />
+        <x-wfm.kpi label="Hallazgos" :value="$evaluation->redFlags->count()" />
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 space-y-4">
+            @foreach($result['sections'] as $section)
+                <x-wfm.section :title="$section['name'] . ($section['score'] !== null ? ' · ' . $section['score'] . '%' : '')">
+                    <div class="space-y-2">
+                        @foreach($section['criteria'] as $criterion)
+                            <div class="flex items-start justify-between gap-3 p-2 rounded bg-wfm-surface">
+                                <div class="min-w-0">
+                                    <p class="text-xs font-medium">{{ $criterion['text'] }}</p>
+                                    <div class="flex flex-wrap gap-2 mt-1">
+                                        <flux:badge size="sm" color="zinc">{{ $criterion['code'] }}</flux:badge>
+                                        <flux:badge size="sm" color="sky">Peso {{ $criterion['weight'] }}</flux:badge>
+                                        <flux:badge size="sm" color="{{ $criterion['answer'] === App\Modules\QualityModule\Enums\EvaluationAnswer::Cumple ? 'green' : ($criterion['answer'] === App\Modules\QualityModule\Enums\EvaluationAnswer::NoAplica ? 'slate' : 'red') }}">
+                                            {{ $criterion['answer']?->label() ?? 'Sin responder' }}
+                                        </flux:badge>
+                                    </div>
+                                    @if($criterion['comment'])
+                                        <p class="text-xs text-slate-500 mt-1">{{ $criterion['comment'] }}</p>
+                                    @endif
+                                    @if($criterion['evidence'])
+                                        <p class="text-xs text-wfm-operational mt-1 break-all">{{ $criterion['evidence'] }}</p>
+                                    @endif
+                                </div>
+                                <span class="text-sm font-semibold">{{ $criterion['points'] ?? '—' }}</span>
+                            </div>
+                        @endforeach
+                    </div>
+                </x-wfm.section>
+            @endforeach
+        </div>
+
+        <div class="space-y-4">
+            <x-wfm.section title="Estado">
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">Evaluación</span><span>{{ $evaluation->status->label() }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Revisión</span><span>{{ $evaluation->review_status->label() }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Feedback</span><span>{{ $evaluation->feedback_status->label() }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Calibración</span><span>{{ $evaluation->calibration_status->label() }}</span></div>
+                </div>
+            </x-wfm.section>
+
+            <x-wfm.section title="Hallazgos críticos">
+                <div class="space-y-2">
+                    @forelse($evaluation->redFlags as $finding)
+                        <div class="p-2 rounded bg-red-50 dark:bg-red-950/30">
+                            <p class="text-xs font-medium">{{ $finding->redFlagCriteria?->criterio_text }}</p>
+                            <p class="text-[10px] text-red-600">{{ $finding->impact_type->label() }} · {{ $finding->impact_value }} (aplicado: {{ $finding->penalty_applied }})</p>
+                        </div>
+                    @empty
+                        <flux:text size="xs" class="text-slate-400">Sin hallazgos críticos.</flux:text>
+                    @endforelse
+                </div>
+            </x-wfm.section>
+
+            <x-wfm.section title="Oportunidades de mejora">
+                <div class="space-y-1">
+                    @forelse($result['opportunities'] as $item)
+                        <p class="text-xs">• {{ $item }}</p>
+                    @empty
+                        <flux:text size="xs" class="text-slate-400">Sin oportunidades registradas.</flux:text>
+                    @endforelse
+                </div>
+            </x-wfm.section>
+
+            <x-wfm.section title="Fortalezas">
+                <div class="space-y-1">
+                    @forelse($result['strengths'] as $item)
+                        <p class="text-xs">• {{ $item }}</p>
+                    @empty
+                        <flux:text size="xs" class="text-slate-400">Sin fortalezas registradas.</flux:text>
+                    @endforelse
+                </div>
+            </x-wfm.section>
+
+            @if($evaluation->callobs)
+                <x-wfm.section title="Observaciones del evaluador">
+                    <p class="text-xs">{{ $evaluation->callobs }}</p>
+                </x-wfm.section>
+            @endif
+
+            <x-wfm.section title="Historial">
+                <div class="space-y-2 text-xs">
+                    @foreach($evaluation->feedbacks as $feedback)
+                        <div class="p-2 rounded bg-wfm-surface">
+                            <p>{{ $feedback->obsfeed }}</p>
+                            <p class="text-[10px] text-slate-400">{{ $feedback->creator?->name }} · {{ $feedback->created_at?->format('d/m/Y H:i') }}</p>
+                        </div>
+                    @endforeach
+                    @foreach($evaluation->calibrations as $calibration)
+                        <div class="p-2 rounded bg-wfm-surface">
+                            <p>{{ $calibration->score_anterior }} → {{ $calibration->score_nuevo }}</p>
+                            <p class="text-[10px] text-slate-400">{{ $calibration->creator?->name }} · {{ $calibration->created_at?->format('d/m/Y H:i') }}</p>
+                        </div>
+                    @endforeach
+                    @if($evaluation->feedbacks->isEmpty() && $evaluation->calibrations->isEmpty())
+                        <flux:text size="xs" class="text-slate-400">Sin eventos posteriores.</flux:text>
+                    @endif
+                </div>
+            </x-wfm.section>
+        </div>
+    </div>
+</div>

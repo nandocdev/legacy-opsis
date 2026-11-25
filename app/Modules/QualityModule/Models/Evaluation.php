@@ -27,6 +27,7 @@ class Evaluation extends BaseModel
     protected $fillable = [
         'queue_id',
         'call_record_id',
+        'form_version_id',
         'employee_id',
         'evaluator_id',
         'dtcall',
@@ -37,6 +38,7 @@ class Evaluation extends BaseModel
         'score_base',
         'score_final',
         'max_score_applicable',
+        'classification',
         'callobs',
         'has_redflag',
         'status',
@@ -78,6 +80,11 @@ class Evaluation extends BaseModel
     public function callRecord(): BelongsTo
     {
         return $this->belongsTo(CallRecord::class, 'call_record_id');
+    }
+
+    public function formVersion(): BelongsTo
+    {
+        return $this->belongsTo(FormVersion::class, 'form_version_id');
     }
 
     public function employee(): BelongsTo

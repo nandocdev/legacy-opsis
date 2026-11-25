@@ -15,10 +15,13 @@ class EvaluationScore extends BaseModel
     protected $fillable = [
         'evaluation_id',
         'criteria_version_id',
+        'criterio_text',
         'respuesta',
         'peso',
         'es_aplicable',
         'puntaje_obtenido',
+        'comentario',
+        'evidencia',
     ];
 
     protected function casts(): array

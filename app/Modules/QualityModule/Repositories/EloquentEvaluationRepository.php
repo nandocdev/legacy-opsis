@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Repositories;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -13,10 +14,29 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 {
     public function paginated(array $filters, string $sortField = 'dteval', string $sortDirection = 'desc', ?User $viewer = null): LengthAwarePaginator
     {
-        $query = Evaluation::with(['queue', 'employee', 'evaluator', 'scores', 'feedbacks', 'calibrations']);
+        $query = Evaluation::with([
+            'queue.channel',
+            'employee.team',
+            'evaluator',
+            'formVersion',
+        ]);
 
         if ($viewer !== null) {
             $query->visibleTo($viewer);
+        }
+
+        $scope = $filters['scope'] ?? 'all';
+
+        if ($scope === 'mine' && $viewer !== null) {
+            $query->where(function ($sub) use ($viewer) {
+                $sub->where('evaluator_id', $viewer->id)
+                    ->orWhere('assigned_to', $viewer->id);
+            });
+        }
+
+        if ($scope === 'unassigned') {
+            $query->whereNull('assigned_to')
+                ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value]);
         }
 
         if (! empty($filters['fecha_desde'])) {
@@ -32,9 +52,7 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
         }
 
         if (! empty($filters['team_id'])) {
-            $query->whereHas('employee', function ($q) use ($filters) {
-                $q->where('team_id', $filters['team_id']);
-            });
+            $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $filters['team_id']));
         }
 
         if (! empty($filters['evaluator_id'])) {
@@ -45,8 +63,35 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
             $query->where('employee_id', $filters['employee_id']);
         }
 
+        if (! empty($filters['channel_id'])) {
+            $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $filters['channel_id']));
+        }
+
+        if (! empty($filters['classification'])) {
+            $query->where('classification', $filters['classification']);
+        }
+
+        if (array_key_exists('has_redflag', $filters) && $filters['has_redflag'] !== null) {
+            $query->where('has_redflag', (bool) $filters['has_redflag']);
+        }
+
         if (! empty($filters['status'])) {
             $query->where('status', $filters['status']);
+        }
+
+        if (! empty($filters['search'])) {
+            $search = $filters['search'];
+
+            $query->where(function ($sub) use ($search) {
+                $sub->where('call_record_id', 'ilike', "%{$search}%")
+                    ->orWhereHas('employee', function ($employee) use ($search) {
+                        $employee->where('first_name', 'ilike', "%{$search}%")
+                            ->orWhere('last_name', 'ilike', "%{$search}%")
+                            ->orWhere('username', 'ilike', "%{$search}%")
+                            ->orWhere('employee_number', 'ilike', "%{$search}%");
+                    })
+                    ->orWhereHas('evaluator', fn ($evaluator) => $evaluator->where('name', 'ilike', "%{$search}%"));
+            });
         }
 
         return $query->orderBy($sortField, $sortDirection)
@@ -55,14 +100,24 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 
     public function find(string $id): ?Evaluation
     {
-        return Evaluation::with(['queue', 'scores.criteriaVersion', 'feedbacks', 'calibrations'])
-            ->find($id);
+        return Evaluation::with([
+            'queue.channel',
+            'employee.team',
+            'evaluator',
+            'callRecord.queue.channel',
+            'formVersion.classifications',
+            'formVersion.sections.criteria.criteriaVersion.criteria',
+            'scores.criteriaVersion.criteria',
+            'redFlags.redFlagCriteria',
+            'feedbacks.creator',
+            'calibrations.creator',
+        ])->find($id);
     }
 
     public function avgScoreByQueue(int $queueId): float
     {
         return (float) Evaluation::where('queue_id', $queueId)
-            ->where('status', 'completed')
+            ->where('status', EvaluationStatus::Completed->value)
             ->avg('score');
     }
 

@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\QualityModule\Livewire;
+
+use App\Modules\QualityModule\Actions\Evaluations\CalculateEvaluationPreviewAction;
+use App\Modules\QualityModule\Actions\Evaluations\FinalizeEvaluationAction;
+use App\Modules\QualityModule\Actions\Evaluations\ReopenEvaluationAction;
+use App\Modules\QualityModule\Actions\Evaluations\RequestEvaluationReviewAction;
+use App\Modules\QualityModule\Actions\Evaluations\SaveEvaluationDraftAction;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Models\Evaluation;
+use Illuminate\Support\Facades\Gate;
+use Livewire\Component;
+
+class EvaluationStation extends Component
+{
+    public Evaluation $evaluation;
+
+    /** @var array<string, array{respuesta: string, comentario: ?string, evidencia: ?string}> */
+    public array $answers = [];
+
+    /** @var array<string, bool> */
+    public array $selectedRedFlags = [];
+
+    public ?string $callobs = null;
+
+    public function mount(Evaluation $evaluation): void
+    {
+        Gate::authorize('view', $evaluation);
+
+        $this->evaluation = $evaluation->load([
+            'queue.channel',
+            'employee.team',
+            'evaluator',
+            'callRecord.queue.channel',
+            'formVersion.form',
+            'formVersion.sections.criteria.criteriaVersion.criteria',
+            'formVersion.classifications',
+            'formVersion.redFlags.redFlagCriteria',
+            'scores',
+            'redFlags',
+        ]);
+
+        if ($this->evaluation->status === EvaluationStatus::Completed) {
+            $this->redirectRoute('quality.evaluations.result', ['evaluation' => $evaluation->id], navigate: true);
+
+            return;
+        }
+
+        $this->callobs = $evaluation->callobs;
+
+        foreach ($this->evaluation->formVersion?->sections->flatMap->criteria ?? [] as $criterion) {
+            $score = $this->evaluation->scores->firstWhere('criteria_version_id', $criterion->criteria_version_id);
+
+            $this->answers[$criterion->criteria_version_id] = [
+                'respuesta' => $score?->respuesta?->value ?? '',
+                'comentario' => $score?->comentario,
+                'evidencia' => $score?->evidencia,
+            ];
+        }
+
+        foreach ($this->evaluation->redFlags as $redFlag) {
+            $this->selectedRedFlags[$redFlag->red_flag_criteria_id] = true;
+        }
+    }
+
+    public function saveDraft(SaveEvaluationDraftAction $action): void
+    {
+        Gate::authorize('evaluate', $this->evaluation);
+
+        $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+
+        $this->evaluation->refresh();
+        session()->flash('message', 'Borrador guardado.');
+    }
+
+    public function finalize(FinalizeEvaluationAction $action): void
+    {
+        Gate::authorize('evaluate', $this->evaluation);
+
+        $evaluation = $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+
+        $this->redirectRoute('quality.evaluations.result', ['evaluation' => $evaluation->id], navigate: true);
+    }
+
+    public function reopen(ReopenEvaluationAction $action): void
+    {
+        Gate::authorize('reopen', $this->evaluation);
+
+        $action->execute($this->evaluation, (int) auth()->id());
+        $this->evaluation->refresh();
+    }
+
+    public function requestReview(RequestEvaluationReviewAction $action): void
+    {
+        Gate::authorize('review', $this->evaluation);
+
+        $action->execute($this->evaluation, (int) auth()->id());
+        $this->evaluation->refresh();
+        session()->flash('message', 'Revisión solicitada.');
+    }
+
+    public function render(CalculateEvaluationPreviewAction $preview)
+    {
+        $sections = $this->evaluation->formVersion?->sections ?? collect();
+        $redFlags = $this->evaluation->formVersion?->redFlags ?? collect();
+
+        $previewResult = $this->evaluation->formVersion !== null
+            ? $preview->execute($this->evaluation->formVersion, $this->answers, $this->redFlagIds())
+            : null;
+
+        $totalCriteria = $sections->flatMap->criteria->count();
+        $answered = collect($this->answers)->filter(fn ($answer) => ($answer['respuesta'] ?? '') !== '')->count();
+
+        return view('quality::livewire.evaluation-station', [
+            'sections' => $sections,
+            'redFlags' => $redFlags,
+            'preview' => $previewResult,
+            'totalCriteria' => $totalCriteria,
+            'answeredCriteria' => $answered,
+            'progress' => $totalCriteria > 0 ? (int) round(($answered / $totalCriteria) * 100) : 0,
+        ])->layout('layouts.app', ['title' => 'Estación de Evaluación']);
+    }
+
+    /**
+     * @return array<string, array{respuesta: string, comentario: ?string, evidencia: ?string}>
+     */
+    private function filledAnswers(): array
+    {
+        return collect($this->answers)
+            ->filter(fn ($answer) => ($answer['respuesta'] ?? '') !== '')
+            ->all();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function redFlagIds(): array
+    {
+        return collect($this->selectedRedFlags)
+            ->filter(fn ($selected) => (bool) $selected)
+            ->keys()
+            ->all();
+    }
+}

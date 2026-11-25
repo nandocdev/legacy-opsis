@@ -58,6 +58,36 @@ class EvaluationPolicy
             && $this->canAccessEmployee($user, $evaluation);
     }
 
+    public function evaluate(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.evaluate')
+            && $evaluation->status->isEditable()
+            && ($this->hasGlobalScope($user)
+                || $evaluation->assigned_to === $user->id
+                || $evaluation->evaluator_id === $user->id);
+    }
+
+    public function assign(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.assign')
+            && $evaluation->status !== EvaluationStatus::Completed
+            && $evaluation->status !== EvaluationStatus::Voided;
+    }
+
+    public function reopen(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.reopen')
+            && $evaluation->status === EvaluationStatus::Completed
+            && $this->canAccessEmployee($user, $evaluation);
+    }
+
+    public function review(User $user, Evaluation $evaluation): bool
+    {
+        return $user->hasPermissionTo('quality.evaluations.review')
+            && $evaluation->status === EvaluationStatus::Completed
+            && $this->canAccessEmployee($user, $evaluation);
+    }
+
     private function hasGlobalScope(User $user): bool
     {
         return $user->hasAnyRole([
