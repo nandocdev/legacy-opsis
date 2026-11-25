@@ -14,6 +14,14 @@
             @if(auth()->user()->hasPermissionTo('quality.coaching.manage'))
                 <flux:button href="{{ route('quality.coaching.create', ['evaluation' => $evaluation->id]) }}" variant="primary" icon="academic-cap" wire:navigate>Iniciar coaching</flux:button>
             @endif
+            @can('create', App\Modules\QualityModule\Models\CalibrationSession::class)
+                @if($evaluation->evaluation_purpose === App\Modules\QualityModule\Enums\EvaluationPurpose::Operational
+                    && $evaluation->call_record_id !== null
+                    && $evaluation->form_version_id !== null
+                    && $evaluation->sourceCalibrationSessions->whereNotIn('status', ['completed', 'cancelled'])->isEmpty())
+                    <flux:button href="{{ route('quality.calibrations.create', ['evaluacion' => $evaluation->id]) }}" variant="subtle" icon="scale" wire:navigate>Calibrar</flux:button>
+                @endif
+            @endcan
             @can('reports.export')
                 <flux:button wire:click="exportPdf" variant="primary" icon="document-arrow-down" wire:loading.attr="disabled" wire:target="exportPdf">Descargar PDF</flux:button>
             @endcan
@@ -112,6 +120,18 @@
             @endif
 
 
+
+            <x-wfm.section title="Calibraciones">
+                @forelse($evaluation->sourceCalibrationSessions as $calibration)
+                    <a href="{{ route('quality.calibrations.show', $calibration->id) }}" wire:navigate class="block text-xs p-2 rounded hover:bg-wfm-surface">
+                        <span class="font-medium">{{ $calibration->code }}</span>
+                        · {{ $calibration->status->label() }}
+                        · {{ $calibration->facilitator?->name ?? '—' }}
+                    </a>
+                @empty
+                    <flux:text size="xs" class="text-slate-400">Sin sesiones de calibración.</flux:text>
+                @endforelse
+            </x-wfm.section>
             <x-wfm.section title="Coaching y mejora">
                 @forelse($evaluation->coachingSessions as $session)
                     <a href="{{ route('quality.coaching.show', $session->id) }}" wire:navigate class="block text-xs p-2 rounded hover:bg-wfm-surface">

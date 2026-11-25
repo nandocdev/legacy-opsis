@@ -118,9 +118,11 @@
                             @else
                                 <flux:menu.item icon="play" href="{{ route('quality.evaluations.show', $evaluation->id) }}" wire:navigate>Continuar</flux:menu.item>
                             @endif
-                            @can('create', [App\Modules\QualityModule\Models\CalibrationLog::class, $evaluation])
-                                <flux:menu.item icon="scale" href="{{ route('quality.calibrations.create', $evaluation->id) }}" wire:navigate>Calibrar</flux:menu.item>
-                            @endcan
+                            @if($evaluation->evaluation_purpose === App\Modules\QualityModule\Enums\EvaluationPurpose::Operational && $evaluation->call_record_id !== null && $evaluation->form_version_id !== null)
+                                @can('create', App\Modules\QualityModule\Models\CalibrationSession::class)
+                                    <flux:menu.item icon="scale" href="{{ route('quality.calibrations.create', ['evaluacion' => $evaluation->id]) }}" wire:navigate>Calibrar</flux:menu.item>
+                                @endcan
+                            @endif
                             @can('create', [App\Modules\QualityModule\Models\Feedback::class, $evaluation])
                                 <flux:menu.item icon="chat-bubble-left-right" href="{{ route('quality.feedback.create', $evaluation->id) }}" wire:navigate>Dar feedback</flux:menu.item>
                             @endcan

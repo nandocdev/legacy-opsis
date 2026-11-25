@@ -36,6 +36,8 @@ class EvaluationResult extends Component
             'coachingSessions.owner',
             'coachingSessions.commitments',
             'improvementPlans',
+            'sourceCalibrationSessions.facilitator',
+            'sourceCalibrationSessions.participants',
         ]);
     }
 

@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Modules\QualityModule\Livewire\CalibrationCreate;
 use App\Modules\QualityModule\Livewire\CalibrationForm;
+use App\Modules\QualityModule\Livewire\CalibrationIndex;
+use App\Modules\QualityModule\Livewire\CalibrationShow;
 use App\Modules\QualityModule\Livewire\CoachingFollowUp;
 use App\Modules\QualityModule\Livewire\CoachingForm;
 use App\Modules\QualityModule\Livewire\CoachingIndex;
@@ -45,9 +48,9 @@ Route::get('/evaluaciones/{evaluation}/feedback', FeedbackForm::class)
     ->middleware('can:quality.feedback.create')
     ->name('feedback.create');
 
-Route::get('/evaluaciones/{evaluation}/calibrar', CalibrationForm::class)
+Route::get('/evaluaciones/{evaluation}/calibrar-legado', CalibrationForm::class)
     ->middleware('can:quality.calibrations.create')
-    ->name('calibrations.create');
+    ->name('calibrations.legacy');
 
 Route::get('/criterios', CriteriaList::class)
     ->middleware('can:quality.criteria.view')
@@ -122,3 +125,14 @@ Route::get('/coaching/{session}', CoachingShow::class)
 Route::get('/coaching/{session}/seguimiento', CoachingFollowUp::class)
     ->middleware('can:quality.coaching.manage')
     ->name('coaching.follow-up');
+
+Route::get('/calibraciones', CalibrationIndex::class)
+    ->middleware('can:quality.calibrations.view')
+    ->name('calibrations.index');
+
+Route::get('/calibraciones/crear', CalibrationCreate::class)
+    ->middleware('can:quality.calibrations.create')
+    ->name('calibrations.create');
+
+Route::get('/calibraciones/{session}', CalibrationShow::class)
+    ->name('calibrations.show');
