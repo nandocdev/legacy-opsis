@@ -1146,3 +1146,131 @@ QA + Analytics + Menú .......... 117 passed, 2 fallos preexistentes de menú
 - Reutilizar `EvaluationStation` y `FinalizeEvaluationAction`.
 - Asociar `evaluation_id` al participante.
 - Bloquear comparación hasta completar evaluaciones.
+
+---
+
+## 18. Fase 3.2 — Evaluación independiente de calibración
+
+> Implementada sobre el esquema existente. No requiere migraciones nuevas.
+
+### Flujo
+
+```text
+Sesión in_progress
+    → participante inicia su evaluación
+    → borrador personal
+    → finalización y entrega
+    → asociación participante/evaluación
+    → readiness para comparación
+```
+
+### Integración con Core QA
+
+Se reutilizan sin duplicación:
+
+```text
+EvaluationStation
+SaveEvaluationDraftAction
+FinalizeEvaluationAction
+QualityScoringService
+EvaluationScore
+EvaluationRedFlag
+FormVersion / FormCriterion
+EvaluationPolicy
+AuditLog
+```
+
+La evaluación de calibración se crea como `quality_evaluations` real con:
+
+```text
+evaluation_purpose = calibration
+form_version_id = versión congelada en la sesión
+call_record_id = interacción de la sesión
+employee_id = agente de la sesión
+evaluator_id = usuario participante
+```
+
+### Actions F3.2
+
+```text
+StartCalibrationParticipantEvaluationAction
+SaveCalibrationParticipantEvaluationDraftAction
+FinalizeCalibrationParticipantEvaluationAction
+CheckCalibrationSessionSubmissionReadinessAction
+```
+
+### Rutas
+
+```text
+quality.calibrations.evaluate
+```
+
+La estación de evaluación se reutiliza en:
+
+```text
+quality.evaluations.show
+quality.evaluations.result
+```
+
+### Contexto y UI
+
+- Banner de calibración con código de sesión.
+- Formulario congelado visible.
+- Borrador propio.
+- Sin acceso a respuestas, evidencias, hallazgos o scores de otros participantes.
+- Finalización con confirmación de entrega.
+- Readiness visible en el detalle de la sesión.
+- El resultado de calibración no ofrece feedback, coaching ni calibración operativa.
+
+### Reglas de integridad
+
+- Un participante solo puede tener una evaluación de calibración por sesión.
+- El inicio es idempotente: recupera la evaluación existente.
+- El guardado de borrador no marca entrega.
+- La finalización es transaccional y asocia `evaluation_id` al participante.
+- La entrega cambia el participante a `submitted` y registra `submitted_at`.
+- Una evaluación entregada no puede modificarse ni finalizarse dos veces.
+- La evaluación operativa y sus snapshots permanecen intactos.
+- No se notifica al agente.
+- No se contabiliza en dashboard, muestreo, KPIs, analítica ni data mart.
+
+### Readiness
+
+```text
+Evaluadores requeridos = participantes activos con rol facilitator/evaluator
+Observadores y retirados no cuentan
+La sesión debe estar in_progress
+Cada requerido debe tener evaluación propia, completada y asociada
+Se requieren al menos dos evaluadores
+```
+
+La readiness no cambia el estado de la sesión ni habilita comparación; solo determina si F3.3 puede avanzar.
+
+### Permisos
+
+| Actor | Iniciar | Borrador | Finalizar | Ver propia | Ver ajena |
+|---|---|---|---|---|---|
+| Participante evaluador | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Facilitador no evaluador | Gestión | ❌ | ❌ | ❌ | ❌ |
+| Observador | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Gestión QA global | Inicio asistido | ❌ | ❌ | ❌ | Lectura |
+| Auditor | ❌ | ❌ | ❌ | ❌ | Lectura |
+| Agente | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### Verificación
+
+```text
+CalibrationEvaluationTest ..... 20 passed
+CalibrationSessionTest ........ 15 passed
+EvaluationFlowTest ............ 5 passed
+CalibrationTest (legado) ...... 1 passed
+QA + Analytics + Menú ......... 137 passed, 2 fallos preexistentes
+Suite completa ................ 882 passed, 26 failed preexistentes, 2 skipped
+```
+
+### Pendiente F3.3
+
+- Comparación entre evaluaciones.
+- Detección de discrepancias.
+- Métricas de consistencia.
+- Habilitación explícita de la estación de comparación.
