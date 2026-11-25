@@ -100,6 +100,7 @@ class EvaluationIndex extends Component
             ]),
             sortField: $this->sortField,
             sortDirection: $this->sortDirection,
+            viewer: auth()->user(),
         );
 
         return view('quality::livewire.evaluation-index', [

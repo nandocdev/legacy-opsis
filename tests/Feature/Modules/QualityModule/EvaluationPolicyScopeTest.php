@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Policies\FeedbackPolicy;
+use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Illuminate\Support\Facades\Gate;
 
 function qualityPolicyFixture(): array
@@ -99,4 +100,48 @@ it('exige evaluacion completada para registrar feedback', function () {
     $evaluation->update(['status' => 'voided']);
 
     expect($policy->create($user, $evaluation))->toBeFalse();
+});
+
+it('limita la bandeja del supervisor a su equipo', function () {
+    ['evaluation' => $evaluation, 'team' => $team, 'queue' => $queue, 'evaluator' => $evaluator, 'outsiderAgent' => $outsiderAgent] = qualityPolicyFixture();
+
+    $supervisor = User::factory()->create();
+    $supervisor->assignRole(Role::findByName('supervisor', 'web'));
+    $team->update(['supervisor_id' => $supervisor->id]);
+
+    $otherEvaluation = Evaluation::create([
+        'queue_id' => $queue->id,
+        'employee_id' => $outsiderAgent->id,
+        'evaluator_id' => $evaluator->id,
+        'dteval' => now()->toDateString(),
+        'tmeval' => now()->toTimeString(),
+        'score' => 70,
+        'status' => 'completed',
+    ]);
+
+    $repo = app(EvaluationRepositoryInterface::class);
+    $visibleIds = collect($repo->paginated([], 'dteval', 'desc', $supervisor)->items())->pluck('id');
+
+    expect($visibleIds)->toContain($evaluation->id)
+        ->and($visibleIds)->not->toContain($otherEvaluation->id);
+});
+
+it('limita la bandeja del agente a sus propias evaluaciones', function () {
+    ['evaluation' => $evaluation, 'agentUser' => $agentUser, 'queue' => $queue, 'evaluator' => $evaluator, 'outsiderAgent' => $outsiderAgent] = qualityPolicyFixture();
+
+    $otherEvaluation = Evaluation::create([
+        'queue_id' => $queue->id,
+        'employee_id' => $outsiderAgent->id,
+        'evaluator_id' => $evaluator->id,
+        'dteval' => now()->toDateString(),
+        'tmeval' => now()->toTimeString(),
+        'score' => 70,
+        'status' => 'completed',
+    ]);
+
+    $repo = app(EvaluationRepositoryInterface::class);
+    $visibleIds = collect($repo->paginated([], 'dteval', 'desc', $agentUser)->items())->pluck('id');
+
+    expect($visibleIds)->toContain($evaluation->id)
+        ->and($visibleIds)->not->toContain($otherEvaluation->id);
 });

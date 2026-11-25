@@ -4,15 +4,20 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Repositories;
 
+use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 final class EloquentEvaluationRepository implements EvaluationRepositoryInterface
 {
-    public function paginated(array $filters, string $sortField = 'dteval', string $sortDirection = 'desc'): LengthAwarePaginator
+    public function paginated(array $filters, string $sortField = 'dteval', string $sortDirection = 'desc', ?User $viewer = null): LengthAwarePaginator
     {
         $query = Evaluation::with(['queue', 'employee', 'evaluator', 'scores', 'feedbacks', 'calibrations']);
+
+        if ($viewer !== null) {
+            $query->visibleTo($viewer);
+        }
 
         if (! empty($filters['fecha_desde'])) {
             $query->whereDate('dteval', '>=', $filters['fecha_desde']);

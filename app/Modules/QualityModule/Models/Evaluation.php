@@ -8,6 +8,7 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Enums\CalibrationStatus;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
@@ -107,5 +108,27 @@ class Evaluation extends BaseModel
     public function calibrations(): HasMany
     {
         return $this->hasMany(CalibrationLog::class, 'evaluation_id');
+    }
+
+    public function scopeVisibleTo($query, User $user)
+    {
+        if ($user->hasAnyRole(['admin', 'wfm', 'director', 'quality-admin', 'quality-coordinator'])) {
+            return $query;
+        }
+
+        $teamIds = Team::where('supervisor_id', $user->id)->pluck('id');
+        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
+
+        if ($ownTeamId !== null) {
+            $teamIds->push($ownTeamId);
+        }
+
+        return $query->where(function ($q) use ($user, $teamIds) {
+            $q->where('evaluator_id', $user->id)
+                ->orWhereHas('employee', function ($employeeQuery) use ($user, $teamIds) {
+                    $employeeQuery->where('user_id', $user->id)
+                        ->orWhereIn('team_id', $teamIds);
+                });
+        });
     }
 }
