@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Modules\QualityModule\Livewire\Forms\CriteriaFormData;
 
-test('TeamEvaluationSelector registrado en ModuleServiceProvider', function () {
+test('InteractionSelector registrado en ModuleServiceProvider', function () {
     $contents = file_get_contents(app_path('Modules/QualityModule/Providers/ModuleServiceProvider.php'));
-    expect($contents)->toContain('quality.team-evaluation-selector');
+    expect($contents)->toContain('quality.interaction-selector');
 });
 
 test('CriteriaVersionCreated event tiene listener registrado', function () {
