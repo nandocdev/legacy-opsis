@@ -246,6 +246,7 @@ it('no duplica rutas de calidad fuera del bloque Calidad', function () {
     $qualityRoutes = [
         'quality.dashboard',
         'quality.evaluations.index',
+        'quality.calibrations.index',
         'quality.forms.index',
         'quality.criteria.index',
         'quality.red-flags.index',
@@ -277,4 +278,24 @@ it('no muestra coaching a un agente sin permiso global', function () {
     $labels = collect($items)->pluck('label')->all();
 
     expect($labels)->not->toContain('Calidad');
+});
+
+it('expone Calibración dentro de Calidad para usuarios autorizados', function () {
+    $items = MenuHelper::getSidebarItems($this->admin);
+
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+    $labels = collect($quality['submenu'])->pluck('label')->all();
+
+    expect($labels)->toContain('Calibración');
+});
+
+it('el evaluador QA ve la bandeja de calibración', function () {
+    $evaluator = User::factory()->create();
+    $evaluator->assignRole(Role::findByName('quality-evaluator', 'web'));
+
+    $items = MenuHelper::getSidebarItems($evaluator);
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+
+    expect($quality)->not->toBeNull()
+        ->and(collect($quality['submenu'])->pluck('label')->all())->toContain('Calibración');
 });
