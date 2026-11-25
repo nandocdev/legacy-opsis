@@ -15,6 +15,7 @@ use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Enums\ReviewStatus;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -115,6 +116,21 @@ class Evaluation extends BaseModel
     public function calibrations(): HasMany
     {
         return $this->hasMany(CalibrationLog::class, 'evaluation_id');
+    }
+
+    public function coachingSessions(): HasMany
+    {
+        return $this->hasMany(CoachingSession::class, 'evaluation_id');
+    }
+
+    public function improvementPlans(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            ImprovementPlan::class,
+            'quality_improvement_plan_evaluations',
+            'evaluation_id',
+            'improvement_plan_id',
+        )->withTimestamps();
     }
 
     public function scopeVisibleTo($query, User $user)

@@ -7,7 +7,6 @@ namespace App\Shared\Services;
 use App\Modules\CoreModule\Models\NotificationConfig;
 use App\Shared\Enums\NotificationType;
 use App\Shared\Support\Cache\CachePolicyService;
-use Illuminate\Support\Facades\Cache;
 
 class NotificationConfigService
 {
@@ -87,6 +86,10 @@ class NotificationConfigService
             NotificationType::AttendanceIncident => 'Incidencia de Asistencia',
             NotificationType::AdherenceAlert => 'Alerta de Adherencia',
             NotificationType::EvaluationCreated => 'Evaluación de Calidad Realizada',
+            NotificationType::CoachingScheduled => 'Coaching Programado',
+            NotificationType::CoachingCompleted => 'Coaching Realizado',
+            NotificationType::CommitmentAssigned => 'Compromiso de Mejora Asignado',
+            NotificationType::ImprovementPlanCreated => 'Plan de Mejora Creado',
             NotificationType::SyncFailed => 'Fallo de Sincronización',
         };
     }
@@ -107,6 +110,10 @@ class NotificationConfigService
             NotificationType::AttendanceIncident => 'Cuando se registra una incidencia de asistencia (tardanza, ausencia).',
             NotificationType::AdherenceAlert => 'Cuando un agente se desvía de su horario planificado por más de 5 minutos.',
             NotificationType::EvaluationCreated => 'Cuando se completa una evaluación de calidad de una llamada.',
+            NotificationType::CoachingScheduled => 'Cuando se programa una sesión de coaching para un agente.',
+            NotificationType::CoachingCompleted => 'Cuando se registra la realización de una sesión de coaching.',
+            NotificationType::CommitmentAssigned => 'Cuando se asigna un compromiso de mejora a un responsable.',
+            NotificationType::ImprovementPlanCreated => 'Cuando se crea un plan de mejora para un agente.',
             NotificationType::SyncFailed => 'Cuando falla una sincronización con CUIC, Finesse o UCCX.',
         };
     }
