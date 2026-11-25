@@ -84,9 +84,13 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        DB::statement('CREATE OR REPLACE VIEW dim_date AS SELECT date, day, month, year, quarter, day_of_week, day_name, month_name, week_of_year, is_weekend, is_business_day, is_holiday, holiday_name FROM analytics_calendar_dimension');
+        $createView = DB::getDriverName() === 'pgsql'
+            ? 'CREATE OR REPLACE VIEW'
+            : 'CREATE VIEW IF NOT EXISTS';
 
-        DB::statement('CREATE OR REPLACE VIEW dim_interval AS SELECT id AS interval_id, interval_key, start_time, end_time, interval_minutes, slot_number, label FROM analytics_time_interval_dimension');
+        DB::statement("{$createView} dim_date AS SELECT date, day, month, year, quarter, day_of_week, day_name, month_name, week_of_year, is_weekend, is_business_day, is_holiday, holiday_name FROM analytics_calendar_dimension");
+
+        DB::statement("{$createView} dim_interval AS SELECT id AS interval_id, interval_key, start_time, end_time, interval_minutes, slot_number, label FROM analytics_time_interval_dimension");
     }
 
     public function down(): void
