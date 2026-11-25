@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions;
 
 use App\Modules\QualityModule\DTOs\CreateFeedbackDTO;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Events\FeedbackAdded;
 use App\Modules\QualityModule\Models\Evaluation;
@@ -17,6 +18,10 @@ final class StoreFeedbackAction
     {
         return DB::transaction(function () use ($dto) {
             $evaluation = Evaluation::findOrFail($dto->evaluation_id);
+
+            if ($evaluation->evaluation_purpose !== EvaluationPurpose::Operational) {
+                throw new \InvalidArgumentException('El feedback solo aplica a evaluaciones operativas.');
+            }
 
             $feedback = Feedback::create([
                 'evaluation_id' => $dto->evaluation_id,

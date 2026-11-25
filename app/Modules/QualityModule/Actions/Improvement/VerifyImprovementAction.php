@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Improvement;
 
 use App\Modules\AuditModule\Models\AuditLog;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\ImprovementVerificationResult;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\ImprovementPlan;
@@ -26,6 +27,10 @@ final class VerifyImprovementAction
 
             if ($evaluationId !== null) {
                 $evaluation = Evaluation::findOrFail($evaluationId);
+
+                if ($evaluation->evaluation_purpose !== EvaluationPurpose::Operational) {
+                    throw new InvalidArgumentException('La verificación solo puede usar evaluaciones operativas.');
+                }
 
                 if ($evaluation->employee_id !== $locked->employee_id) {
                     throw new InvalidArgumentException('La evaluación de verificación pertenece a otro agente.');

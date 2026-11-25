@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Actions\Improvement;
 
 use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\QualityModule\DTOs\CreateImprovementPlanDTO;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\ImprovementPlanStatus;
 use App\Modules\QualityModule\Events\ImprovementPlanCreated;
 use App\Modules\QualityModule\Models\CoachingSession;
@@ -20,7 +21,11 @@ final class CreateImprovementPlanAction
     public function execute(CreateImprovementPlanDTO $dto): ImprovementPlan
     {
         $result = DB::transaction(function () use ($dto) {
-            $evaluations = Evaluation::whereIn('id', $dto->evaluationIds)->get();
+            $evaluations = Evaluation::whereIn('id', $dto->evaluationIds)->where('evaluation_purpose', EvaluationPurpose::Operational->value)->get();
+
+            if ($evaluations->count() !== count($dto->evaluationIds)) {
+                throw new InvalidArgumentException('El plan solo puede asociar evaluaciones operativas existentes.');
+            }
             $sessions = CoachingSession::whereIn('id', $dto->coachingSessionIds)->get();
 
             foreach ($evaluations as $evaluation) {

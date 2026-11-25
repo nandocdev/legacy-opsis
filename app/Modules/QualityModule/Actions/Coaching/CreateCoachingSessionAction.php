@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Actions\Coaching;
 use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\QualityModule\DTOs\CreateCoachingSessionDTO;
 use App\Modules\QualityModule\Enums\CoachingStatus;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Exceptions\CoachingSessionExistsException;
@@ -23,6 +24,10 @@ final class CreateCoachingSessionAction
         return DB::transaction(function () use ($dto) {
             $evaluation = Evaluation::with(['employee', 'scores', 'redFlags'])
                 ->findOrFail($dto->evaluation_id);
+
+            if ($evaluation->evaluation_purpose !== EvaluationPurpose::Operational) {
+                throw new InvalidArgumentException('El coaching solo aplica a evaluaciones operativas.');
+            }
 
             if ($evaluation->status !== EvaluationStatus::Completed) {
                 throw new InvalidArgumentException('Solo se puede crear coaching desde una evaluación completada.');
