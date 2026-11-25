@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ConnectModule\Console\Commands;
 
 use App\Modules\ConnectModule\Actions\SyncFinesseAgentStatesAction;
+use App\Modules\ConnectModule\Services\OperatingWindowService;
 use App\Modules\PersonnelModule\Actions\SyncEmployeeDataWithCiscoAction;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Console\Isolatable;
@@ -32,6 +33,7 @@ class CiscoSyncCommand extends Command implements Isolatable
     public function handle(
         SyncFinesseAgentStatesAction $syncStatesAction,
         SyncEmployeeDataWithCiscoAction $syncDataAction,
+        OperatingWindowService $operatingWindow,
     ): int {
         $loop = $this->option('loop');
         $interval = (int) $this->option('interval');
@@ -49,9 +51,8 @@ class CiscoSyncCommand extends Command implements Isolatable
 
         do {
             $startTime = microtime(true);
-            $hour = now()->hour;
 
-            if ($hour < 5 || $hour > 19) {
+            if (! $operatingWindow->isOpen(now(), OperatingWindowService::REALTIME)) {
                 $this->warn('Fuera de horario de trabajo, saltando sincronización...');
                 sleep(60);
 

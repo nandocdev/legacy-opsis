@@ -28,6 +28,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ventana operativa
+    |--------------------------------------------------------------------------
+    | Centraliza los horarios usados por los sincronizadores.
+    |   etl:      reportes históricos de CUIC.
+    |   realtime: estados de agentes y métricas CSQ.
+    */
+    'operating_window' => [
+        'etl' => [
+            'start_hour' => (int) env('CONTACT_CENTER_ETL_START_HOUR', 5),
+            'end_hour' => (int) env('CONTACT_CENTER_ETL_END_HOUR', 18),
+        ],
+        'realtime' => [
+            'start_hour' => (int) env('CONTACT_CENTER_REALTIME_START_HOUR', 5),
+            'end_hour' => (int) env('CONTACT_CENTER_REALTIME_END_HOUR', 19),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Finesse - Cisco Finesse API
     |--------------------------------------------------------------------------
     | Configuración para consumir la API REST de Finesse para obtener
@@ -60,6 +79,16 @@ return [
         'verify_ssl' => (bool) env('CUIC_VERIFY_SSL', false),
         'timeout' => (int) env('CUIC_TIMEOUT', 30),
         'locale' => env('CUIC_LOCALE', 'es_PA'),
+
+        /*
+        | Configuración del ETL incremental (checkpoint persistente).
+        */
+        'sync' => [
+            'overlap_minutes' => (int) env('CUIC_SYNC_OVERLAP_MINUTES', 5),
+            'max_backfill_minutes' => (int) env('CUIC_SYNC_MAX_BACKFILL_MINUTES', 1440),
+            'default_window_minutes' => (int) env('CUIC_SYNC_DEFAULT_WINDOW_MINUTES', 60),
+            'lock_seconds' => (int) env('CUIC_SYNC_LOCK_SECONDS', 900),
+        ],
 
         /*
         | Mapa de reportes: clave semántica → configuración completa del reporte.

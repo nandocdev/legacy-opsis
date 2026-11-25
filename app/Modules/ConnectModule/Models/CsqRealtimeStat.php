@@ -33,7 +33,7 @@ class CsqRealtimeStat extends Model
         'service_level_short_term' => 'float',
         'service_level_long_term' => 'float',
         'calls_waiting' => 'integer',
-        'longest_call_in_queue' => 'integer',
+        'longest_call_in_queue' => 'float',
         'agents_logged_on' => 'integer',
         'agents_talking' => 'integer',
         'agents_ready' => 'integer',

@@ -8,6 +8,7 @@ use App\Modules\ConnectModule\Models\AgentCallPerformance;
 use App\Modules\ConnectModule\Models\AgentStateTransition;
 use App\Modules\ConnectModule\Models\ChatRecord;
 use App\Modules\ConnectModule\Services\CuicReportService;
+use App\Modules\ConnectModule\Services\OperatingWindowService;
 use App\Shared\Contracts\Employees\EmployeeLookupRepositoryInterface;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
@@ -29,9 +30,21 @@ use Illuminate\Support\Facades\Log;
  */
 final class SyncCuicDataAction
 {
+    /**
+     * Candado compartido entre el ETL incremental y el backfill histórico.
+     */
+    public const ETL_LOCK_KEY = 'connect:sync:cuic-etl';
+
+    /**
+     * Marca de backfill en curso (TTL corto, refrescada por chunk) para que el
+     * ETL incremental no compita por CUIC durante una carga histórica larga.
+     */
+    public const BACKFILL_FLAG_KEY = 'connect:sync:cuic-etl:backfill';
+
     public function __construct(
         private readonly CuicReportService $cuic,
         private readonly EmployeeLookupRepositoryInterface $employees,
+        private readonly OperatingWindowService $operatingWindow,
     ) {}
 
     /**
@@ -45,15 +58,10 @@ final class SyncCuicDataAction
             'chats' => 0,
         ];
 
-        // Ventana operativa: 05:00 a 18:00 para la mayoría de los reportes
-        $isWithinWindow = $this->isWithinOperatingWindow($start, $end);
-
-        if ($isWithinWindow) {
+        // Ventana operativa centralizada en config/contact-center.php.
+        if ($this->operatingWindow->overlaps($start, $end, OperatingWindowService::ETL)) {
             $stats['transitions'] = $this->syncTransitions($start, $end);
             $stats['performance'] = $this->syncPerformance($start, $end);
-        }
-
-        if ($isWithinWindow) {
             $stats['chats'] = $this->syncChats($start, $end);
         }
 
@@ -149,27 +157,47 @@ final class SyncCuicDataAction
     private function syncChats(CarbonInterface $start, CarbonInterface $end): int
     {
         $rows = $this->cuic->executeReportWithFilter('agent_chat_detail', $start, $end);
+        $skipped = 0;
+        $skippedRowKeys = [];
 
-        $upserts = $rows->map(fn (array $row) => [
-            'conversation_id' => $row['chat_originator'],
-            'agent_login_id' => $row['agent_login_id'],
-            'employee_id' => $this->employees->resolve($row['agent_login_id'], $row['agent_name'] ?? null),
-            'start_time' => Carbon::createFromTimestampMs((int) $row['chat_start_time'], 'UTC')->tz(config('app.timezone')),
-            'end_time' => Carbon::createFromTimestampMs((int) $row['chat_end_time'], 'UTC')->tz(config('app.timezone')),
-            'accepted_at' => Carbon::createFromTimestampMs((int) $row['chat_start_time'], 'UTC')->tz(config('app.timezone'))->addSeconds((int) $row['accept_time']),
-            'total_duration' => (int) ($row['chat_duration'] ?? 0),
-            'talk_time' => (int) ($row['talk_time'] ?? 0),
-            'author_identifier' => $row['chat_originator'] ?? null,
-            'destination_identifier' => $row['chat_destination'] ?? null,
-            'chat_type' => $row['chat_type'] ?? null,
-            'chat_source' => $row['chat_source'] ?? null,
-            'chat_rating' => $row['chat_rating'] ?? null,
-            'raw_agent_name' => $row['agent_name'] ?? null,
-            'created_at' => now(),
-            'updated_at' => now(),
-        ])->unique('conversation_id')
+        $upserts = $rows->map(function (array $row) use (&$skipped, &$skippedRowKeys) {
+            // chat_conversation identifica la conversación; chat_originator es el autor.
+            // Sin conversation_id el upsert colisionaría con la columna UNIQUE.
+            if (empty($row['chat_conversation']) || empty($row['agent_login_id'])) {
+                $skipped++;
+                $skippedRowKeys = array_keys($row);
+
+                return null;
+            }
+
+            return [
+                'conversation_id' => $row['chat_conversation'],
+                'agent_login_id' => $row['agent_login_id'],
+                'employee_id' => $this->employees->resolve($row['agent_login_id'], $row['agent_name'] ?? null),
+                'start_time' => Carbon::createFromTimestampMs((int) $row['chat_start_time'], 'UTC')->tz(config('app.timezone')),
+                'end_time' => Carbon::createFromTimestampMs((int) $row['chat_end_time'], 'UTC')->tz(config('app.timezone')),
+                'accepted_at' => Carbon::createFromTimestampMs((int) $row['chat_start_time'], 'UTC')->tz(config('app.timezone'))->addSeconds((int) ($row['accept_time'] ?? 0)),
+                'total_duration' => (int) ($row['chat_duration'] ?? 0),
+                'talk_time' => (int) ($row['talk_time'] ?? 0),
+                'author_identifier' => $row['chat_originator'] ?? null,
+                'destination_identifier' => $row['chat_destination'] ?? null,
+                'chat_type' => $row['chat_type'] ?? null,
+                'chat_source' => $row['chat_source'] ?? null,
+                'chat_rating' => $row['chat_rating'] ?? null,
+                'raw_agent_name' => $row['agent_name'] ?? null,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ];
+        })->filter()
+            ->unique('conversation_id')
             ->values()
             ->toArray();
+
+        if ($skipped > 0) {
+            Log::warning("[CUIC-ETL] {$skipped} filas de chat omitidas por falta de chat_conversation/agent_login_id.", [
+                'row_keys' => $skippedRowKeys,
+            ]);
+        }
 
         if (empty($upserts)) {
             return 0;
@@ -182,21 +210,5 @@ final class SyncCuicDataAction
         );
 
         return count($upserts);
-    }
-
-    /**
-     * Determina si el intervalo de tiempo tiene solapamiento con la ventana operativa (05:00 - 18:00).
-     */
-    private function isWithinOperatingWindow(CarbonInterface $start, CarbonInterface $end): bool
-    {
-        $hourStart = (int) $start->format('H');
-        $hourEnd = (int) $end->format('H');
-
-        // Si el intervalo termina antes de las 05:00 o empieza a las 18:00 o después, está fuera.
-        if ($hourEnd < 5 || $hourStart >= 18) {
-            return false;
-        }
-
-        return true;
     }
 }

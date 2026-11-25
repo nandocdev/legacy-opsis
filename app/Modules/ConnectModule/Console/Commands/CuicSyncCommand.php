@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\ConnectModule\Console\Commands;
 
+use App\Modules\ConnectModule\Actions\ResolveCuicSyncWindowAction;
 use App\Modules\ConnectModule\Actions\SyncCuicDataAction;
 use App\Modules\ConnectModule\Actions\SyncQueuesFromFinesseAction;
+use App\Modules\ConnectModule\Models\SyncCheckpoint;
 use App\Modules\OperationsModule\Actions\ReconcileEmployeeAttendanceAction;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
 use App\Shared\Events\SyncFailed;
@@ -22,9 +24,9 @@ final class CuicSyncCommand extends Command
      * @var string
      */
     protected $signature = 'cuic:sync 
-                            {--minutes=60 : Cantidad de minutos hacia atrás para sincronizar}
-                            {--from= : Fecha de inicio (Y-m-d H:i:s)}
-                            {--to= : Fecha de fin (Y-m-d H:i:s)}
+                            {--minutes=60 : Cantidad de minutos hacia atrás para sincronizar (solo sin checkpoint)}
+                            {--from= : Fecha de inicio (Y-m-d H:i:s); requiere --to}
+                            {--to= : Fecha de fin (Y-m-d H:i:s); requiere --from}
                             {--loop : Ejecutar en bucle infinito}
                             {--interval=300 : Intervalo en segundos entre cada sincronización (default 5 min)}';
 
@@ -38,14 +40,16 @@ final class CuicSyncCommand extends Command
     /**
      * Execute the console command.
      */
-    public function handle(SyncCuicDataAction $action): int
-    {
+    public function handle(
+        SyncCuicDataAction $action,
+        ResolveCuicSyncWindowAction $windowAction,
+    ): int {
         if ($this->option('loop')) {
             $this->info('=== Iniciando Sincronización CUIC ETL Continua (Ctrl+C para detener) ===');
             $interval = (int) $this->option('interval');
 
             while (true) {
-                $this->performSync($action);
+                $this->performSync($action, $windowAction);
                 $this->line("Esperando {$interval}s para el próximo ciclo...");
                 sleep($interval);
             }
@@ -53,10 +57,36 @@ final class CuicSyncCommand extends Command
 
         $this->info('=== Iniciando Sincronización CUIC ETL Única ===');
 
-        return $this->performSync($action);
+        return $this->performSync($action, $windowAction);
     }
 
-    private function performSync(SyncCuicDataAction $action): int
+    private function performSync(SyncCuicDataAction $action, ResolveCuicSyncWindowAction $windowAction): int
+    {
+        if (Cache::has(SyncCuicDataAction::BACKFILL_FLAG_KEY)) {
+            $this->warn('Backfill histórico de CUIC en curso; se omite el ETL incremental.');
+
+            return self::SUCCESS;
+        }
+
+        $lock = Cache::lock(
+            SyncCuicDataAction::ETL_LOCK_KEY,
+            (int) config('contact-center.cuic.sync.lock_seconds', 900)
+        );
+
+        if (! $lock->get()) {
+            $this->warn('Otra sincronización CUIC está en curso; se omite este ciclo.');
+
+            return self::SUCCESS;
+        }
+
+        try {
+            return $this->runSync($action, $windowAction);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function runSync(SyncCuicDataAction $action, ResolveCuicSyncWindowAction $windowAction): int
     {
         try {
             app(SyncQueuesFromFinesseAction::class)->execute();
@@ -69,23 +99,24 @@ final class CuicSyncCommand extends Command
             ));
         }
 
-        if ($this->option('from') && $this->option('to')) {
-            $start = Carbon::parse((string) $this->option('from'));
-            $end = Carbon::parse((string) $this->option('to'));
-        } else {
-            // Usar checkpoint con backup de 5 minutos, o el fallback en minutos
-            $end = now();
+        try {
+            $from = $this->option('from') ? Carbon::parse((string) $this->option('from')) : null;
+            $to = $this->option('to') ? Carbon::parse((string) $this->option('to')) : null;
+            $window = $windowAction->execute($from, $to);
+        } catch (\Throwable $e) {
+            $this->error('Rango de sincronización inválido: '.$e->getMessage());
 
-            $lastSync = Cache::get('cuic_last_sync_timestamp');
-            if ($lastSync) {
-                $start = Carbon::parse($lastSync)->subMinutes(5); // Solapamiento de seguridad
-            } else {
-                $minutes = (int) $this->option('minutes');
-                $start = now()->subMinutes($minutes);
-            }
+            return self::FAILURE;
         }
 
+        $start = $window->start;
+        $end = $window->end;
+
         $this->line('['.now()->format('H:i:s')."] Rango: <comment>{$start->toDateTimeString()}</comment> a <comment>{$end->toDateTimeString()}</comment>");
+
+        if ($window->clamped) {
+            $this->warn('El cursor era más antiguo que el backfill máximo; se recortó la ventana.');
+        }
 
         try {
             $stats = $action->execute($start, $end);
@@ -116,7 +147,12 @@ final class CuicSyncCommand extends Command
                 $this->info('Reconciliación completada.');
             }
 
-            Cache::put('cuic_last_sync_timestamp', $end->toDateTimeString(), 86400); // 24h ttl
+            if (! $window->explicit) {
+                SyncCheckpoint::updateOrCreate(
+                    ['source' => SyncCheckpoint::CUIC_ETL],
+                    ['cursor_at' => $end, 'last_run_at' => now()]
+                );
+            }
 
             return self::SUCCESS;
         } catch (\Throwable $e) {
