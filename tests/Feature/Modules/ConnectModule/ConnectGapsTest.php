@@ -31,6 +31,13 @@ test('SyncFinesseAgentStatesAction usa Cache para employee mapping', function ()
     expect($policy->getTtl('config'))->toBe(3600);
 });
 
+test('SyncCuicDataAction usa chat_conversation como conversation_id', function () {
+    $contents = file_get_contents(app_path('Modules/ConnectModule/Actions/SyncCuicDataAction.php'));
+
+    expect($contents)->toContain("'conversation_id' => \$row['chat_conversation']");
+    expect($contents)->toContain("'author_identifier' => \$row['chat_originator']");
+});
+
 test('SyncFailed event existe con propiedades correctas', function () {
     $event = new SyncFailed('cuic', 'Error de conexion', 5);
     expect($event->source)->toBe('cuic');
