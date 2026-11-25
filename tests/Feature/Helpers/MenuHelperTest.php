@@ -259,3 +259,22 @@ it('no duplica rutas de calidad fuera del bloque Calidad', function () {
             ->toBe(1, "La ruta {$route} debe aparecer una sola vez.");
     }
 });
+
+it('expone Coaching y Feedback dentro de Calidad', function () {
+    $items = MenuHelper::getSidebarItems($this->admin);
+
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+    $labels = collect($quality['submenu'])->pluck('label')->all();
+
+    expect($labels)->toContain('Coaching y Feedback');
+});
+
+it('no muestra coaching a un agente sin permiso global', function () {
+    $operator = User::factory()->create();
+    $operator->assignRole(Role::findByName('operator', 'web'));
+
+    $items = MenuHelper::getSidebarItems($operator);
+    $labels = collect($items)->pluck('label')->all();
+
+    expect($labels)->not->toContain('Calidad');
+});
