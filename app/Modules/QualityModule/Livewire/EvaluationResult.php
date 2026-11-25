@@ -38,6 +38,7 @@ class EvaluationResult extends Component
             'improvementPlans',
             'sourceCalibrationSessions.facilitator',
             'sourceCalibrationSessions.participants',
+            'calibrationParticipant.session',
         ]);
     }
 

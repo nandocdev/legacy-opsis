@@ -138,6 +138,22 @@
                             </flux:table.cell>
                             <flux:table.cell class="text-right">
                                 <div class="flex justify-end gap-1">
+                                    @if($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress
+                                        && $participant->user_id === auth()->id()
+                                        && $participant->role->canEvaluate()
+                                        && $participant->status === \App\Modules\QualityModule\Enums\CalibrationParticipantStatus::Assigned)
+                                        @if($participant->evaluation_id === null)
+                                            <flux:button size="sm" variant="primary" icon="play" href="{{ route('quality.calibrations.evaluate', $session->id) }}" wire:navigate>Evaluar</flux:button>
+                                        @elseif($participant->evaluation?->status?->isEditable())
+                                            <flux:button size="sm" variant="primary" icon="play" href="{{ route('quality.evaluations.show', $participant->evaluation_id) }}" wire:navigate>Continuar</flux:button>
+                                        @endif
+                                    @endif
+                                    @if($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress
+                                        && $participant->user_id === auth()->id()
+                                        && $participant->status === \App\Modules\QualityModule\Enums\CalibrationParticipantStatus::Submitted
+                                        && $participant->evaluation_id !== null)
+                                        <flux:button size="sm" variant="subtle" icon="eye" href="{{ route('quality.evaluations.result', $participant->evaluation_id) }}" wire:navigate>Mi evaluación</flux:button>
+                                    @endif
                                     @if($editable && $participant->status === \App\Modules\QualityModule\Enums\CalibrationParticipantStatus::Assigned)
                                         @can('updateParticipant', $session)
                                             <flux:button size="sm" variant="ghost" icon="check" wire:click="updateParticipant('{{ $participant->id }}')" />
@@ -186,11 +202,24 @@
         <div class="space-y-4">
             <x-wfm.section title="Progreso">
                 <div class="space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-slate-500">Participantes elegibles</span><span class="font-semibold">{{ $eligible }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Entregados</span><span class="font-semibold">{{ $submitted }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Pendientes</span><span class="font-semibold">{{ max(0, $eligible - $submitted) }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Participantes elegibles</span><span class="font-semibold">{{ $readiness['required'] }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Entregados</span><span class="font-semibold">{{ $readiness['submitted'] }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Pendientes</span><span class="font-semibold">{{ $readiness['pending'] }}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Estado</span><flux:badge size="sm" :color="$statusColors[$session->status->value] ?? 'zinc'">{{ $session->status->label() }}</flux:badge></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-slate-500">Comparación</span>
+                        @if($readiness['ready'])
+                            <flux:badge size="sm" color="green">Lista</flux:badge>
+                        @else
+                            <flux:badge size="sm" color="amber">Pendiente</flux:badge>
+                        @endif
+                    </div>
                 </div>
+                @if($readiness['invalid'] !== [])
+                    <flux:callout color="red" icon="exclamation-triangle" class="mt-3">
+                        Hay {{ count($readiness['invalid']) }} entrega(s) con asociación inválida.
+                    </flux:callout>
+                @endif
                 @if($session->started_at)
                     <p class="text-[11px] text-slate-400 mt-3">Iniciada {{ $session->started_at->format('d/m/Y H:i') }}</p>
                 @endif

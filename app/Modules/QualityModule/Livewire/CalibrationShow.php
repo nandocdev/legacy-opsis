@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Livewire;
 
 use App\Modules\QualityModule\Actions\Calibrations\AddCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Calibrations\CancelCalibrationSessionAction;
+use App\Modules\QualityModule\Actions\Calibrations\CheckCalibrationSessionSubmissionReadinessAction;
 use App\Modules\QualityModule\Actions\Calibrations\RemoveCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Calibrations\ScheduleCalibrationSessionAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationSessionAction;
@@ -232,13 +233,14 @@ class CalibrationShow extends Component
         session()->flash('message', 'Participante eliminado.');
     }
 
-    public function render(CalibrationOptionsService $options)
+    public function render(CalibrationOptionsService $options, CheckCalibrationSessionSubmissionReadinessAction $readiness)
     {
         return view('quality::livewire.calibrations.show', [
             'facilitators' => $options->facilitators(),
             'participantOptions' => $options->participants(),
             'roles' => CalibrationParticipantRole::cases(),
             'types' => CalibrationType::cases(),
+            'readiness' => $readiness->execute($this->session),
         ])->layout('layouts.app', ['title' => 'Detalle de Calibración']);
     }
 

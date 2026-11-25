@@ -25,6 +25,7 @@ use App\Modules\QualityModule\Listeners\SendEvaluationNotification;
 use App\Modules\QualityModule\Listeners\SendImprovementPlanCreatedNotification;
 use App\Modules\QualityModule\Listeners\UpdateQueueScoreAverages;
 use App\Modules\QualityModule\Livewire\CalibrationCreate;
+use App\Modules\QualityModule\Livewire\CalibrationEvaluationEntry;
 use App\Modules\QualityModule\Livewire\CalibrationForm;
 use App\Modules\QualityModule\Livewire\CalibrationIndex;
 use App\Modules\QualityModule\Livewire\CalibrationShow;
@@ -129,6 +130,7 @@ class ModuleServiceProvider extends ServiceProvider
         Livewire::component('quality.calibration-form', CalibrationForm::class);
         Livewire::component('quality.calibration-index', CalibrationIndex::class);
         Livewire::component('quality.calibration-create', CalibrationCreate::class);
+        Livewire::component('quality.calibration-evaluation-entry', CalibrationEvaluationEntry::class);
         Livewire::component('quality.calibration-show', CalibrationShow::class);
         Livewire::component('quality.criteria-list', CriteriaList::class);
         Livewire::component('quality.criteria-form', CriteriaForm::class);

@@ -4,12 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\QualityModule\Actions\Calibrations\FinalizeCalibrationParticipantEvaluationAction;
+use App\Modules\QualityModule\Actions\Calibrations\SaveCalibrationParticipantEvaluationDraftAction;
 use App\Modules\QualityModule\Actions\Evaluations\CalculateEvaluationPreviewAction;
 use App\Modules\QualityModule\Actions\Evaluations\FinalizeEvaluationAction;
 use App\Modules\QualityModule\Actions\Evaluations\ReopenEvaluationAction;
 use App\Modules\QualityModule\Actions\Evaluations\RequestEvaluationReviewAction;
 use App\Modules\QualityModule\Actions\Evaluations\SaveEvaluationDraftAction;
+use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
+use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Models\CalibrationParticipant;
 use App\Modules\QualityModule\Models\Evaluation;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
@@ -26,22 +32,21 @@ class EvaluationStation extends Component
 
     public ?string $callobs = null;
 
+    public bool $isCalibration = false;
+
+    public ?string $calibrationCode = null;
+
+    public ?string $calibrationSessionId = null;
+
+    public bool $canSubmitCalibration = true;
+
     public function mount(Evaluation $evaluation): void
     {
         Gate::authorize('view', $evaluation);
 
-        $this->evaluation = $evaluation->load([
-            'queue.channel',
-            'employee.team',
-            'evaluator',
-            'callRecord.queue.channel',
-            'formVersion.form',
-            'formVersion.sections.criteria.criteriaVersion.criteria',
-            'formVersion.classifications',
-            'formVersion.redFlags.redFlagCriteria',
-            'scores',
-            'redFlags',
-        ]);
+        $this->evaluation = $evaluation->load($this->evaluationRelations());
+
+        $this->configureCalibrationContext();
 
         if ($this->evaluation->status === EvaluationStatus::Completed) {
             $this->redirectRoute('quality.evaluations.result', ['evaluation' => $evaluation->id], navigate: true);
@@ -66,19 +71,64 @@ class EvaluationStation extends Component
         }
     }
 
-    public function saveDraft(SaveEvaluationDraftAction $action): void
+    public function hydrate(): void
     {
+        $this->evaluation = $this->evaluation->load($this->evaluationRelations());
+        $this->configureCalibrationContext();
+    }
+
+    public function saveDraft(
+        SaveEvaluationDraftAction $action,
+        SaveCalibrationParticipantEvaluationDraftAction $calibrationAction,
+    ): void {
         Gate::authorize('evaluate', $this->evaluation);
 
-        $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+        if ($this->isCalibration) {
+            $participant = $this->calibrationParticipant();
 
-        $this->evaluation->refresh();
+            $calibrationAction->execute(
+                $participant,
+                (int) auth()->id(),
+                $this->filledAnswers(),
+                $this->redFlagIds(),
+                $this->callobs,
+            );
+        } else {
+            $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+        }
+
+        $this->evaluation = $this->evaluation->fresh($this->evaluationRelations());
         session()->flash('message', 'Borrador guardado.');
     }
 
-    public function finalize(FinalizeEvaluationAction $action): void
-    {
+    public function finalize(
+        FinalizeEvaluationAction $action,
+        FinalizeCalibrationParticipantEvaluationAction $calibrationAction,
+    ): void {
         Gate::authorize('evaluate', $this->evaluation);
+
+        if ($this->isCalibration) {
+            $result = $calibrationAction->execute(
+                $this->calibrationParticipant(),
+                (int) auth()->id(),
+                $this->filledAnswers(),
+                $this->redFlagIds(),
+                $this->callobs,
+            );
+
+            session()->flash(
+                'message',
+                $result->readiness['ready']
+                    ? 'Evaluación entregada. La calibración está lista para comparación.'
+                    : 'Evaluación entregada. La calibración espera las evaluaciones restantes.',
+            );
+
+            $this->redirectRoute('quality.calibrations.show', [
+                'session' => $this->calibrationSessionId,
+            ], navigate: true);
+
+            return;
+        }
 
         $evaluation = $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
 
@@ -90,7 +140,7 @@ class EvaluationStation extends Component
         Gate::authorize('reopen', $this->evaluation);
 
         $action->execute($this->evaluation, (int) auth()->id());
-        $this->evaluation->refresh();
+        $this->evaluation = $this->evaluation->fresh($this->evaluationRelations());
     }
 
     public function requestReview(RequestEvaluationReviewAction $action): void
@@ -98,7 +148,7 @@ class EvaluationStation extends Component
         Gate::authorize('review', $this->evaluation);
 
         $action->execute($this->evaluation, (int) auth()->id());
-        $this->evaluation->refresh();
+        $this->evaluation = $this->evaluation->fresh($this->evaluationRelations());
         session()->flash('message', 'Revisión solicitada.');
     }
 
@@ -121,7 +171,7 @@ class EvaluationStation extends Component
             'totalCriteria' => $totalCriteria,
             'answeredCriteria' => $answered,
             'progress' => $totalCriteria > 0 ? (int) round(($answered / $totalCriteria) * 100) : 0,
-        ])->layout('layouts.app', ['title' => 'Estación de Evaluación']);
+        ])->layout('layouts.app', ['title' => $this->isCalibration ? 'Evaluación de Calibración' : 'Estación de Evaluación']);
     }
 
     /**
@@ -143,5 +193,49 @@ class EvaluationStation extends Component
             ->filter(fn ($selected) => (bool) $selected)
             ->keys()
             ->all();
+    }
+
+    private function configureCalibrationContext(): void
+    {
+        if ($this->evaluation->evaluation_purpose !== EvaluationPurpose::Calibration) {
+            return;
+        }
+
+        $participant = $this->evaluation->calibrationParticipant;
+
+        abort_if($participant === null, 403, 'La evaluación no tiene participación de calibración.');
+
+        $this->isCalibration = true;
+        $this->calibrationCode = $participant->session?->code;
+        $this->calibrationSessionId = $participant->session?->id;
+        $this->canSubmitCalibration = $participant->user_id === auth()->id()
+            && $participant->session?->status === CalibrationSessionStatus::InProgress
+            && $participant->status === CalibrationParticipantStatus::Assigned
+            && $participant->role->canEvaluate();
+    }
+
+    private function calibrationParticipant(): CalibrationParticipant
+    {
+        return CalibrationParticipant::where('evaluation_id', $this->evaluation->id)->firstOrFail();
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function evaluationRelations(): array
+    {
+        return [
+            'queue.channel',
+            'employee.team',
+            'evaluator',
+            'callRecord.queue.channel',
+            'formVersion.form',
+            'formVersion.sections.criteria.criteriaVersion.criteria',
+            'formVersion.classifications',
+            'formVersion.redFlags.redFlagCriteria',
+            'scores',
+            'redFlags',
+            'calibrationParticipant.session',
+        ];
     }
 }
