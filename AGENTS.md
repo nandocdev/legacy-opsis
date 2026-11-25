@@ -62,8 +62,11 @@ app/Modules/{Modulo}/
 
 ## 🔄 FLUJO DE TRABAJO — 5 FASES OBLIGATORIAS
 
-> **Regla absoluta:** Las fases son secuenciales. No puedes avanzar a la siguiente fase sin completar y confirmar la anterior con el desarrollador.
+> **Regla absoluta:** Las fases son secuenciales. No puedes avanzar a la siguiente fase sin completar y confirmar la anterior con el 
 
+### Skills
+- **UI Design:** `.opencode/skills/ub-mode` Para implementar interfaces con Livewire y FluxUI.
+- **UB Mode**:** `.opencode/skills/ui-design` Para generar código de manera incremental y atómica, siguiendo las reglas de la arquitectura modular. 
 ---
 
 ### FASE 1 — Lectura y Análisis
