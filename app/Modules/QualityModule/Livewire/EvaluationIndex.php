@@ -103,11 +103,12 @@ class EvaluationIndex extends Component
             'evaluations' => $evaluations,
             'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'teams' => Team::orderBy('name')->get(),
-            'evaluators' => User::whereIn('id', Evaluation::query()->select('evaluator_id')->distinct())
+            'evaluators' => User::whereIn('id', Evaluation::query()->operational()->select('evaluator_id')->distinct())
                 ->orderBy('name')
                 ->get(),
             'channels' => Channel::orderBy('name')->get(),
             'classifications' => Evaluation::query()
+                ->operational()
                 ->whereNotNull('classification')
                 ->distinct()
                 ->orderBy('classification')

@@ -98,6 +98,7 @@ class CoachingForm extends Component
     {
         $evaluations = Evaluation::query()
             ->visibleTo(auth()->user())
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->with(['employee.team', 'queue'])
             ->latest('dteval')

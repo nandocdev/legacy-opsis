@@ -142,6 +142,7 @@ class ImprovementPlanForm extends Component
     {
         $evaluations = $this->employeeId
             ? Evaluation::where('employee_id', $this->employeeId)
+                ->operational()
                 ->where('status', EvaluationStatus::Completed->value)
                 ->with('queue')
                 ->latest('dteval')

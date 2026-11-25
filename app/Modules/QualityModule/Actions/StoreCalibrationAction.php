@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Actions;
 
 use App\Modules\QualityModule\DTOs\CreateCalibrationDTO;
 use App\Modules\QualityModule\Enums\CalibrationStatus;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Events\CalibrationCreated;
 use App\Modules\QualityModule\Models\CalibrationLog;
 use App\Modules\QualityModule\Models\Evaluation;
@@ -17,6 +18,10 @@ final class StoreCalibrationAction
     {
         return DB::transaction(function () use ($dto) {
             $evaluation = Evaluation::findOrFail($dto->evaluation_id);
+
+            if ($evaluation->evaluation_purpose !== EvaluationPurpose::Operational) {
+                throw new \InvalidArgumentException('El ajuste legado solo aplica a evaluaciones operativas.');
+            }
 
             $calibration = CalibrationLog::create([
                 'evaluation_id' => $dto->evaluation_id,

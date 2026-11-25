@@ -79,7 +79,7 @@ class QualityDashboard extends Component
             'queueOptions' => $queueOptions,
             'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'teams' => Team::orderBy('name')->get(),
-            'evaluators' => User::whereIn('id', Evaluation::query()->select('evaluator_id')->distinct())->orderBy('name')->get(),
+            'evaluators' => User::whereIn('id', Evaluation::query()->operational()->select('evaluator_id')->distinct())->orderBy('name')->get(),
             'channels' => Channel::orderBy('name')->get(),
         ])->layout('layouts.app', ['title' => 'Panel de Calidad']);
     }

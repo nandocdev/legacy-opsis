@@ -14,12 +14,14 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 {
     public function paginated(array $filters, string $sortField = 'dteval', string $sortDirection = 'desc', ?User $viewer = null): LengthAwarePaginator
     {
-        $query = Evaluation::with([
-            'queue.channel',
-            'employee.team',
-            'evaluator',
-            'formVersion',
-        ]);
+        $query = Evaluation::query()
+            ->operational()
+            ->with([
+                'queue.channel',
+                'employee.team',
+                'evaluator',
+                'formVersion',
+            ]);
 
         if ($viewer !== null) {
             $query->visibleTo($viewer);
@@ -117,12 +119,13 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
     public function avgScoreByQueue(int $queueId): float
     {
         return (float) Evaluation::where('queue_id', $queueId)
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->avg('score');
     }
 
     public function countByStatus(string $status): int
     {
-        return Evaluation::where('status', $status)->count();
+        return Evaluation::query()->operational()->where('status', $status)->count();
     }
 }

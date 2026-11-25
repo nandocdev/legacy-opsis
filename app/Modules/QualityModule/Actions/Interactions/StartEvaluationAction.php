@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Interactions;
 
 use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Exceptions\EvaluationAlreadyExistsException;
 use App\Modules\QualityModule\Models\Evaluation;
@@ -34,6 +35,7 @@ final class StartEvaluationAction
             }
 
             $existing = Evaluation::where('call_record_id', $call->id)
+                ->where('evaluation_purpose', EvaluationPurpose::Operational->value)
                 ->where('status', '!=', EvaluationStatus::Voided->value)
                 ->lockForUpdate()
                 ->first();
@@ -51,6 +53,7 @@ final class StartEvaluationAction
                 'queue_id' => $call->queue_id,
                 'call_record_id' => $call->id,
                 'form_version_id' => $formVersion->id,
+                'evaluation_purpose' => EvaluationPurpose::Operational,
                 'employee_id' => $call->employee_id,
                 'evaluator_id' => $evaluatorId,
                 'assigned_to' => $evaluatorId,

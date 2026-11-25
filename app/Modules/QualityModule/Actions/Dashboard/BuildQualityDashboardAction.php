@@ -31,6 +31,7 @@ final class BuildQualityDashboardAction
         $to = $filters['date_to'] ?? CarbonImmutable::now()->toDateString();
 
         $base = Evaluation::query()
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->whereBetween('dteval', [$from, $to])
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
@@ -178,6 +179,7 @@ final class BuildQualityDashboardAction
         $alerts = [];
 
         $overdue = Evaluation::query()
+            ->operational()
             ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
@@ -189,6 +191,7 @@ final class BuildQualityDashboardAction
         }
 
         $critical = Evaluation::query()
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->where('has_redflag', true)
             ->whereBetween('dteval', [now()->subDays(7)->toDateString(), now()->toDateString()])
@@ -199,6 +202,7 @@ final class BuildQualityDashboardAction
         }
 
         $pendingFeedback = Evaluation::query()
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->where('feedback_status', FeedbackStatus::None->value)
             ->count();

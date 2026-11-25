@@ -320,7 +320,9 @@ final class RefreshDataMartJob implements ShouldQueue
 
     private function refreshFactQuality(CarbonInterface $start, CarbonInterface $end): void
     {
-        Evaluation::whereBetween('dteval', [$start->toDateString(), $end->toDateString()])
+        Evaluation::query()
+            ->operational()
+            ->whereBetween('dteval', [$start->toDateString(), $end->toDateString()])
             ->with(['employee.team', 'queue'])
             ->chunk(100, function ($evaluations) {
                 $batch = [];

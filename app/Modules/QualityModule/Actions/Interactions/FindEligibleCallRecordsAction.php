@@ -19,6 +19,7 @@ final class FindEligibleCallRecordsAction
         $today = now()->toDateString();
 
         $evaluatedCallIds = Evaluation::query()
+            ->operational()
             ->whereNotNull('call_record_id')
             ->where('status', '!=', 'voided')
             ->whereNull('deleted_at')

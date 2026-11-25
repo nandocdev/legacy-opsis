@@ -8,6 +8,7 @@ use App\Modules\QualityModule\DTOs\CreateEvaluationDTO;
 use App\Modules\QualityModule\DTOs\CriterionScoreInput;
 use App\Modules\QualityModule\DTOs\FindingInput;
 use App\Modules\QualityModule\Enums\EvaluationAnswer;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FindingImpact;
 use App\Modules\QualityModule\Events\EvaluationCreated;
@@ -153,6 +154,7 @@ final class StoreEvaluationAction
                     'queue_id' => $dto->queue_id,
                     'call_record_id' => $dto->call_record_id,
                     'form_version_id' => $formVersion?->id,
+                    'evaluation_purpose' => EvaluationPurpose::Operational,
                     'employee_id' => $dto->employee_id,
                     'evaluator_id' => $dto->evaluator_id,
                     'dtcall' => $dto->dtcall,
@@ -172,7 +174,7 @@ final class StoreEvaluationAction
                     'assigned_to' => $dto->evaluator_id,
                 ]);
             } catch (QueryException $exception) {
-                if (str_contains($exception->getMessage(), 'quality_evaluations_active_call_record_unique')) {
+                if (str_contains($exception->getMessage(), 'quality_evaluations_active_operational_call_unique')) {
                     throw EvaluationAlreadyExistsException::forCallRecord((int) $dto->call_record_id);
                 }
 
@@ -208,6 +210,7 @@ final class StoreEvaluationAction
         }
 
         $exists = Evaluation::where('call_record_id', $dto->call_record_id)
+            ->where('evaluation_purpose', EvaluationPurpose::Operational->value)
             ->where('status', '!=', EvaluationStatus::Voided->value)
             ->lockForUpdate()
             ->exists();

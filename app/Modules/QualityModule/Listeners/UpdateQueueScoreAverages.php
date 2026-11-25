@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Listeners;
 
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Events\CalibrationCreated;
 use App\Modules\QualityModule\Events\EvaluationCreated;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +18,7 @@ class UpdateQueueScoreAverages
             $event instanceof CalibrationCreated => $event->calibration->evaluation,
         };
 
-        if (! $evaluation?->queue_id) {
+        if (! $evaluation?->queue_id || $evaluation->evaluation_purpose === EvaluationPurpose::Calibration) {
             return;
         }
 

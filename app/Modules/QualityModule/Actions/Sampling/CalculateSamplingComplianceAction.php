@@ -45,6 +45,7 @@ final class CalculateSamplingComplianceAction
         }
 
         $completed = Evaluation::query()
+            ->operational()
             ->where('queue_id', $queueId)
             ->where('status', EvaluationStatus::Completed->value)
             ->whereBetween('dteval', [$start, $end])
