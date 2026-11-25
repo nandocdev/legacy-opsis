@@ -116,6 +116,7 @@
 | -------------------- | --------------------------- | ----------------------- | ------------------------------------------------ | -------------------------- |
 | Panel de Calidad     | `quality.dashboard`         | `quality/panel*`        | KPIs operativos, alertas y prioridades           | `quality.dashboard.view`   |
 | Evaluaciones         | `quality.evaluations.index` | `quality/evaluaciones*` | Bandeja con filtros y alcance all/mine/unassigned| `quality.evaluations.view` |
+| Calibración          | `quality.calibrations.index` | `quality/calibraciones*` | Sesiones de consistencia, participantes y progreso | `quality.calibrations.view` |
 | Coaching y Feedback  | `quality.coaching.index`    | `quality/coaching*`     | Sesiones, compromisos, seguimiento y planes    | `quality.coaching.view`   |
 
 #### Administración de QA
@@ -261,7 +262,7 @@
 | **Agente / Operador**        | _(ninguno especial)_                                                                   | Dashboard, Mi Trabajo, Soporte (Mis Tickets), Documentación, Archivos |
 | **Coordinador / Supervisor** | `schedules.view_team`, `schedules.approve_requests`, `workflows.viewAny`               | + Mi Equipo completo                                                  |
 | **WFM Analyst**              | `schedules.view_all`, `schedules.manage`, `wfm.*`, `analytics.view`, `operations.view` | + Planificación, Operación, Analítica, Reportes                       |
-| **Calidad**                  | `quality.evaluations.view`, `quality.evaluations.create`                               | + Calidad                                                             |
+| **Calidad**                  | `quality.evaluations.view`, `quality.evaluations.create`, `quality.calibrations.view` | + Calidad                                                             |
 | **Contact Center Admin**     | `call_records.viewAny`, `call_queues.manage`, `channels.manage`                        | + Centro de Contacto, Catálogos de colas                              |
 | **Comunicaciones**           | `news.create`, `polls.manage`, `shoutouts.manage`                                      | + Comunicaciones                                                      |
 | **Admin Sistema**            | `admin.system`, `audit.view`, `users.view`, `roles.view`, `employees.*`                | + Administración completa                                             |

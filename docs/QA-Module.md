@@ -1027,3 +1027,122 @@ QA + Analytics + Menú ........... 100 passed, 2 fallos preexistentes de menú
 - Validar con datos reales y revisar N+1 en volúmenes altos.
 - Notificaciones de vencimiento automático quedan fuera de F2.
 - CRUD visual de clasificaciones y exclusiones de muestreo continúan como deuda de F1.
+
+
+---
+
+## 17. Fase 3.1 — Sesiones y participantes de calibración
+
+> Implementación base. Migraciones F3 **no aplicadas** a desarrollo.
+
+### Decisiones aplicadas
+
+- `quality_evaluations.evaluation_purpose`: `operational | calibration`.
+- Índice único operativo por `call_record_id`; las evaluaciones de calibración quedan fuera.
+- La calibración se crea desde una evaluación operativa completada.
+- El formulario y la versión quedan congelados en la sesión.
+- Una evaluación de origen solo puede tener una sesión activa.
+- El flujo legado `quality_calibration_log` se conserva como historial; su ruta pasa a `quality.calibrations.legacy`.
+
+### Migraciones creadas
+
+```text
+2026_11_27_000001_add_evaluation_purpose_to_quality_evaluations
+2026_11_27_000002_create_quality_calibration_sessions_and_participants
+```
+
+### Tablas
+
+```text
+quality_calibration_sessions
+quality_calibration_participants
+```
+
+### Modelo
+
+- `CalibrationSession`: interacción, agente, cola, evaluación de origen, formulario/versión, facilitador, fechas, estado, umbral y participantes.
+- `CalibrationParticipant`: usuario, rol, estado, evaluación individual y fechas.
+- `EvaluationPurpose`: separa evaluación operativa de evaluación de calibración.
+
+### Estados
+
+Sesión:
+
+```text
+draft → scheduled → in_progress → reviewing → completed
+                  ↘ cancelled
+```
+
+Participante:
+
+```text
+assigned → submitted
+assigned → withdrawn
+```
+
+### Actions
+
+```text
+FindCalibrationEligibleInteractionsAction
+CreateCalibrationSessionAction
+UpdateCalibrationSessionAction
+ScheduleCalibrationSessionAction
+StartCalibrationSessionAction
+CancelCalibrationSessionAction
+AddCalibrationParticipantAction
+UpdateCalibrationParticipantAction
+WithdrawCalibrationParticipantAction
+RemoveCalibrationParticipantAction
+```
+
+### Rutas
+
+```text
+quality.calibrations.index
+quality.calibrations.create
+quality.calibrations.show
+quality.calibrations.legacy
+```
+
+### Vistas
+
+```text
+CalibrationIndex
+CalibrationCreate
+CalibrationShow
+```
+
+### Permisos
+
+| Rol | view | create/manage |
+|---|---|---|
+| quality-admin | ✅ | ✅ |
+| quality-coordinator | ✅ | ✅ |
+| quality-supervisor | ✅ | ✅ |
+| quality-evaluator | ✅ | ❌ |
+| auditor | ✅ | ❌ |
+| supervisor/coordinator operativo | ✅ | ❌ |
+| agente | ❌ | ❌ |
+
+### Integridad operativa
+
+- Bandeja de evaluaciones filtra `evaluation_purpose = operational`.
+- Dashboard, muestreo, reportes, data mart y KPIs filtran evaluaciones operativas.
+- Las evaluaciones de calibración no notifican al agente.
+- El agente no accede a evaluaciones de calibración por ID.
+- El evaluador participante puede evaluar su calibración solo con la sesión en ejecución.
+- El score original y los snapshots no se modifican.
+
+### Verificación
+
+```text
+CalibrationSessionTest ......... 15 passed
+QA + Analytics + Menú .......... 117 passed, 2 fallos preexistentes de menú
+```
+
+### Pendiente F3.2
+
+- Crear la evaluación independiente por participante.
+- Reutilizar `EvaluationStation` y `FinalizeEvaluationAction`.
+- Asociar `evaluation_id` al participante.
+- Bloquear comparación hasta completar evaluaciones.
