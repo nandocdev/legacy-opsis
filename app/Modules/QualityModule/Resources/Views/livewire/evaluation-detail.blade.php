@@ -59,10 +59,10 @@
                         <p class="kpi-label">Estado</p>
                         <x-wfm.agent-status :status="$evaluation->status === 'activa' ? 'available' : 'offline'" :label="$evaluation->status" size="xs" />
                     </div>
-                    @if($evaluation->clip_id)
+                    @if($evaluation->call_record_id)
                         <div>
-                            <p class="kpi-label">Clip ID</p>
-                            <p class="text-xs">{{ $evaluation->clip_id }}</p>
+                            <p class="kpi-label">Interacción</p>
+                            <p class="text-xs">#{{ $evaluation->call_record_id }}</p>
                         </div>
                     @endif
                 </div>

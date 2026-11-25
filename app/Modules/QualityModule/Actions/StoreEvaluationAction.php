@@ -110,7 +110,7 @@ final class StoreEvaluationAction
                 'queue_id' => $dto->queue_id,
                 'employee_id' => $dto->employee_id,
                 'evaluator_id' => $dto->evaluator_id,
-                'clip_id' => $dto->clip_id,
+                'call_record_id' => $dto->call_record_id,
                 'dtcall' => $dto->dtcall,
                 'tmcall' => $dto->tmcall,
                 'dteval' => $dto->dteval ?? now()->toDateString(),

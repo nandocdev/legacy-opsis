@@ -16,7 +16,7 @@ final class CreateEvaluationDTO extends Data
         public readonly int $queue_id,
         public readonly int $employee_id,
         public readonly int $evaluator_id,
-        public readonly ?int $clip_id = null,
+        public readonly ?int $call_record_id = null,
         public readonly ?string $dtcall = null,
         public readonly ?string $tmcall = null,
         public readonly ?string $dteval = null,

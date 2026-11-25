@@ -13,7 +13,7 @@ final class EvaluationFormData extends Form
 
     public int $employee_id = 0;
 
-    public ?int $clip_id = null;
+    public ?int $call_record_id = null;
 
     public ?string $dtcall = null;
 
@@ -32,7 +32,7 @@ final class EvaluationFormData extends Form
         return [
             'queue_id' => 'required|integer|exists:call_queues,id',
             'employee_id' => 'required|integer|exists:employees,id',
-            'clip_id' => 'nullable|integer|exists:processed_clips,id',
+            'call_record_id' => 'nullable|integer|exists:call_records,id',
             'dtcall' => 'nullable|date|before_or_equal:today',
             'tmcall' => 'nullable|date_format:H:i',
             'callobs' => 'nullable|string|max:2500',

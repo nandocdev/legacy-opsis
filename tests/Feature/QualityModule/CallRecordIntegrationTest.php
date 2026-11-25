@@ -3,26 +3,30 @@
 declare(strict_types=1);
 
 use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Models\Evaluation;
 
-it('can associate an evaluation with a clip id from videoparser', function () {
+it('vincula una evaluacion con una interaccion real de call_records', function () {
     $user = User::factory()->create();
     $employee = Employee::factory()->create();
-    $queue = CallQueue::create(['name' => 'VID', 'is_active' => true, 'is_quality_evaluable' => true]);
+    $queue = CallQueue::create(['name' => 'CSQ_TEST_CALLS', 'is_active' => true, 'is_quality_evaluable' => true]);
 
-    // clip_id es bigint en el esquema actual: el identificador numérico del
-    // clip en el sistema externo de videoparser.
-    $clipId = 12345;
+    $call = CallRecord::create([
+        'cisco_call_id' => 'call-1',
+        'sequence_number' => 0,
+        'queue_id' => $queue->id,
+        'phone_number' => '555-0000',
+        'ivr_started_at' => now(),
+        'employee_id' => $employee->id,
+    ]);
 
     $evaluation = Evaluation::create([
         'queue_id' => $queue->id,
+        'call_record_id' => $call->id,
         'employee_id' => $employee->id,
         'evaluator_id' => $user->id,
-        'clip_id' => $clipId,
-        'dtcall' => now()->toDateString(),
-        'tmcall' => now()->toTimeString(),
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 100,
@@ -31,8 +35,8 @@ it('can associate an evaluation with a clip id from videoparser', function () {
 
     $this->assertDatabaseHas('quality_evaluations', [
         'id' => $evaluation->id,
-        'clip_id' => $clipId,
+        'call_record_id' => $call->id,
     ]);
 
-    expect((int) $evaluation->clip_id)->toBe($clipId);
+    expect($evaluation->fresh()->callRecord?->is($call))->toBeTrue();
 });

@@ -42,7 +42,6 @@ it('creates an evaluation and dispatches event', function () {
         queue_id: $queue->id,
         employee_id: $employee->id,
         evaluator_id: $user->id,
-        clip_id: null,
         dtcall: now()->toDateString(),
         tmcall: now()->toTimeString(),
         dteval: now()->toDateString(),

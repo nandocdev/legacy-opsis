@@ -28,6 +28,7 @@ class EvaluationForm extends Component
         $this->employee = $employee;
         $this->form->employee_id = $employee->id;
         $this->form->queue_id = request()->filled('queue') ? (int) request('queue') : null;
+        $this->form->call_record_id = request()->filled('call') ? (int) request('call') : null;
         $this->criterios = collect();
 
         if ($this->form->queue_id) {
@@ -79,7 +80,7 @@ class EvaluationForm extends Component
             queue_id: $this->form->queue_id,
             employee_id: $this->form->employee_id,
             evaluator_id: (int) auth()->id(),
-            clip_id: $this->form->clip_id,
+            call_record_id: $this->form->call_record_id,
             dtcall: $this->form->dtcall,
             tmcall: $this->form->tmcall,
             callobs: $this->form->callobs,
