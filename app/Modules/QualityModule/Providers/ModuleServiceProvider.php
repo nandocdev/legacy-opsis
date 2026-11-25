@@ -8,15 +8,27 @@ use App\Modules\QualityModule\Console\Commands\BootstrapFormsCommand;
 use App\Modules\QualityModule\Console\Commands\ImportCsvCriteriaCommand;
 use App\Modules\QualityModule\Console\Commands\SeedQualityData;
 use App\Modules\QualityModule\Events\CalibrationCreated;
+use App\Modules\QualityModule\Events\CoachingCommitmentAssigned;
+use App\Modules\QualityModule\Events\CoachingSessionCompleted;
+use App\Modules\QualityModule\Events\CoachingSessionScheduled;
 use App\Modules\QualityModule\Events\CriteriaVersionCreated;
 use App\Modules\QualityModule\Events\EvaluationCreated;
 use App\Modules\QualityModule\Events\FeedbackAdded;
+use App\Modules\QualityModule\Events\ImprovementPlanCreated;
 use App\Modules\QualityModule\Listeners\LogCriteriaVersionCreated;
 use App\Modules\QualityModule\Listeners\LogEvaluationAudit;
 use App\Modules\QualityModule\Listeners\LogFeedbackAudit;
+use App\Modules\QualityModule\Listeners\SendCoachingCompletedNotification;
+use App\Modules\QualityModule\Listeners\SendCoachingScheduledNotification;
+use App\Modules\QualityModule\Listeners\SendCommitmentAssignedNotification;
 use App\Modules\QualityModule\Listeners\SendEvaluationNotification;
+use App\Modules\QualityModule\Listeners\SendImprovementPlanCreatedNotification;
 use App\Modules\QualityModule\Listeners\UpdateQueueScoreAverages;
 use App\Modules\QualityModule\Livewire\CalibrationForm;
+use App\Modules\QualityModule\Livewire\CoachingFollowUp;
+use App\Modules\QualityModule\Livewire\CoachingForm;
+use App\Modules\QualityModule\Livewire\CoachingIndex;
+use App\Modules\QualityModule\Livewire\CoachingShow;
 use App\Modules\QualityModule\Livewire\CriteriaForm;
 use App\Modules\QualityModule\Livewire\CriteriaList;
 use App\Modules\QualityModule\Livewire\CriteriaShow;
@@ -28,23 +40,32 @@ use App\Modules\QualityModule\Livewire\FormBuilder;
 use App\Modules\QualityModule\Livewire\FormForm;
 use App\Modules\QualityModule\Livewire\FormIndex;
 use App\Modules\QualityModule\Livewire\FormShow;
+use App\Modules\QualityModule\Livewire\ImprovementPlanForm;
+use App\Modules\QualityModule\Livewire\ImprovementPlanIndex;
+use App\Modules\QualityModule\Livewire\ImprovementPlanShow;
 use App\Modules\QualityModule\Livewire\InteractionSelector;
 use App\Modules\QualityModule\Livewire\QualityDashboard;
 use App\Modules\QualityModule\Livewire\QueueQualityConfig;
 use App\Modules\QualityModule\Livewire\RedFlagIndex;
 use App\Modules\QualityModule\Models\CalibrationLog;
+use App\Modules\QualityModule\Models\CoachingCommitment;
+use App\Modules\QualityModule\Models\CoachingSession;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\Feedback;
 use App\Modules\QualityModule\Models\Form;
+use App\Modules\QualityModule\Models\ImprovementPlan;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Modules\QualityModule\Observers\EvaluationObserver;
 use App\Modules\QualityModule\Policies\CalibrationPolicy;
+use App\Modules\QualityModule\Policies\CoachingCommitmentPolicy;
+use App\Modules\QualityModule\Policies\CoachingSessionPolicy;
 use App\Modules\QualityModule\Policies\CriteriaPolicy;
 use App\Modules\QualityModule\Policies\EvaluationPolicy;
 use App\Modules\QualityModule\Policies\FeedbackPolicy;
 use App\Modules\QualityModule\Policies\FormPolicy;
+use App\Modules\QualityModule\Policies\ImprovementPlanPolicy;
 use App\Modules\QualityModule\Policies\QueueConfigurationPolicy;
 use App\Modules\QualityModule\Policies\RedFlagPolicy;
 use App\Modules\QualityModule\Repositories\EloquentCriteriaRepository;
@@ -110,6 +131,13 @@ class ModuleServiceProvider extends ServiceProvider
         Livewire::component('quality.form-show', FormShow::class);
         Livewire::component('quality.criteria-show', CriteriaShow::class);
         Livewire::component('quality.red-flag-index', RedFlagIndex::class);
+        Livewire::component('quality.coaching-index', CoachingIndex::class);
+        Livewire::component('quality.coaching-form', CoachingForm::class);
+        Livewire::component('quality.coaching-show', CoachingShow::class);
+        Livewire::component('quality.coaching-follow-up', CoachingFollowUp::class);
+        Livewire::component('quality.improvement-plan-index', ImprovementPlanIndex::class);
+        Livewire::component('quality.improvement-plan-form', ImprovementPlanForm::class);
+        Livewire::component('quality.improvement-plan-show', ImprovementPlanShow::class);
     }
 
     private function registerPolicies(): void
@@ -121,6 +149,9 @@ class ModuleServiceProvider extends ServiceProvider
         Gate::policy(Form::class, FormPolicy::class);
         Gate::policy(RedFlagCriteria::class, RedFlagPolicy::class);
         Gate::policy(QueueConfiguration::class, QueueConfigurationPolicy::class);
+        Gate::policy(CoachingSession::class, CoachingSessionPolicy::class);
+        Gate::policy(CoachingCommitment::class, CoachingCommitmentPolicy::class);
+        Gate::policy(ImprovementPlan::class, ImprovementPlanPolicy::class);
     }
 
     private function registerEventListeners(): void
@@ -148,6 +179,22 @@ class ModuleServiceProvider extends ServiceProvider
         Event::listen(
             CriteriaVersionCreated::class,
             LogCriteriaVersionCreated::class,
+        );
+        Event::listen(
+            CoachingSessionScheduled::class,
+            SendCoachingScheduledNotification::class,
+        );
+        Event::listen(
+            CoachingSessionCompleted::class,
+            SendCoachingCompletedNotification::class,
+        );
+        Event::listen(
+            CoachingCommitmentAssigned::class,
+            SendCommitmentAssignedNotification::class,
+        );
+        Event::listen(
+            ImprovementPlanCreated::class,
+            SendImprovementPlanCreatedNotification::class,
         );
     }
 
