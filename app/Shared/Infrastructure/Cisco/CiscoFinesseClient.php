@@ -32,15 +32,15 @@ class CiscoFinesseClient
 
     public function __construct()
     {
-        $this->baseUrl = config('services.uccx.url_base', env('UCCX_URL_BASE'));
-        $this->username = config('services.uccx.username', env('UCCX_USERNAME'));
-        $this->password = config('services.uccx.password', env('UCCX_PASSWORD'));
-        $this->timeout = (int) config('services.uccx.timeout', env('UCCX_TIMEOUT', 15));
-        $this->batchTimeout = (int) config('services.uccx.batch_timeout', env('UCCX_BATCH_TIMEOUT', 45));
-        $this->verifySsl = (bool) config('services.uccx.verify_ssl', env('UCCX_VERIFY_SSL', false));
-        $this->maxRetries = (int) config('services.uccx.max_retries', env('UCCX_MAX_RETRIES', 2));
-        $this->circuitBreakerThreshold = (int) config('services.uccx.circuit_breaker_threshold', env('UCCX_CIRCUIT_BREAKER_THRESHOLD', 5));
-        $this->circuitBreakerResetSeconds = (int) config('services.uccx.circuit_breaker_reset_seconds', env('UCCX_CIRCUIT_BREAKER_RESET_SECONDS', 60));
+        $this->baseUrl = (string) config('services.uccx.url_base', '');
+        $this->username = (string) config('services.uccx.username', '');
+        $this->password = (string) config('services.uccx.password', '');
+        $this->timeout = (int) config('services.uccx.timeout', 15);
+        $this->batchTimeout = (int) config('services.uccx.batch_timeout', 45);
+        $this->verifySsl = (bool) config('services.uccx.verify_ssl', false);
+        $this->maxRetries = (int) config('services.uccx.max_retries', 2);
+        $this->circuitBreakerThreshold = (int) config('services.uccx.circuit_breaker_threshold', 5);
+        $this->circuitBreakerResetSeconds = (int) config('services.uccx.circuit_breaker_reset_seconds', 60);
     }
 
     /**
@@ -52,8 +52,6 @@ class CiscoFinesseClient
             Log::warning("Circuit breaker abierto para Cisco Finesse. Saltando petición: {$endpoint}");
             throw new Exception('Circuit breaker abierto para Cisco Finesse. Reintentando en: '.$this->circuitBreakerResetSeconds.' segundos.');
         }
-
-        $attempt = 0;
 
         try {
             $response = Http::withBasicAuth($this->username, $this->password)
@@ -71,10 +69,7 @@ class CiscoFinesseClient
                 })
                 ->get("{$this->baseUrl}/{$endpoint}");
 
-            $attempt = $response->transferStats?->getRequest()?->getUri() ? 0 : 0;
-
             if ($response->failed()) {
-                $this->recordFailure();
                 Log::warning("Cisco Finesse respondió con error {$response->status()} en {$endpoint}");
 
                 throw new Exception("Cisco Finesse HTTP {$response->status()} en {$endpoint}");

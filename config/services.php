@@ -46,8 +46,12 @@ return [
         'url_base' => env('UCCX_URL_BASE'),
         'username' => env('UCCX_USERNAME'),
         'password' => env('UCCX_PASSWORD'),
-        'timeout' => env('UCCX_TIMEOUT', 15),
-        'verify_ssl' => env('UCCX_VERIFY_SSL', false),
+        'timeout' => (int) env('UCCX_TIMEOUT', 15),
+        'batch_timeout' => (int) env('UCCX_BATCH_TIMEOUT', 45),
+        'verify_ssl' => (bool) env('UCCX_VERIFY_SSL', false),
+        'max_retries' => (int) env('UCCX_MAX_RETRIES', 2),
+        'circuit_breaker_threshold' => (int) env('UCCX_CIRCUIT_BREAKER_THRESHOLD', 5),
+        'circuit_breaker_reset_seconds' => (int) env('UCCX_CIRCUIT_BREAKER_RESET_SECONDS', 60),
     ],
 
 ];

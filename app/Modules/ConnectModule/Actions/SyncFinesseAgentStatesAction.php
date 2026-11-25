@@ -18,12 +18,37 @@ use Illuminate\Support\Facades\Log;
 
 class SyncFinesseAgentStatesAction
 {
+    /**
+     * Candado único para evitar dos escritores concurrentes sobre agent_states
+     * (script shell, scheduler y job usan la misma clave).
+     */
+    public const LOCK_KEY = 'connect:sync:agent-states';
+
+    public const LOCK_TTL = 300;
+
     public function __construct(
         private CiscoFinesseClient $client,
         private readonly CachePolicyService $cachePolicy,
     ) {}
 
     public function execute(): array
+    {
+        $lock = Cache::lock(self::LOCK_KEY, self::LOCK_TTL);
+
+        if (! $lock->get()) {
+            Log::debug('[CISCO] Sincronización de estados ya en curso; se omite este ciclo.');
+
+            return ['success' => 0, 'error' => 0, 'skipped' => 1];
+        }
+
+        try {
+            return $this->run();
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function run(): array
     {
         $ciscoUsers = $this->getCiscoUserIds();
 
@@ -33,9 +58,7 @@ class SyncFinesseAgentStatesAction
             return ['success' => 0, 'error' => 0, 'skipped' => 0];
         }
 
-        $employeeCacheKey = 'cisco_active_employees:'.sha1(implode('|', $ciscoUsers));
-
-        $employees = $this->cachePolicy->remember('connect', 'employees', 'active_by_users:'.substr($employeeCacheKey, 25, 8), function () use ($ciscoUsers) {
+        $employees = $this->cachePolicy->remember('connect', 'employees', 'active_by_users:'.sha1(implode('|', $ciscoUsers)), function () use ($ciscoUsers) {
             return Employee::where('is_active', true)
                 ->where(function ($q) use ($ciscoUsers) {
                     $q->whereIn('username', $ciscoUsers)
@@ -46,7 +69,7 @@ class SyncFinesseAgentStatesAction
         });
 
         if (! is_array($employees)) {
-            Cache::forget('cisco_active_employees');
+            $this->cachePolicy->flushByPattern('connect', 'employees');
 
             return ['success' => 0, 'error' => 0, 'skipped' => 0];
         }
@@ -198,27 +221,29 @@ class SyncFinesseAgentStatesAction
         }
 
         // Ignorar fallos de teléfono transitorios para no romper trazabilidad de WFM
-        $isPhoneFailure = $reasonCode !== null && (
-            (str_contains($reasonCode, 'PHONE') && str_contains($reasonCode, 'FAIL')) ||
-            str_contains($reasonCode, 'PHONEFAIULER')
-        );
+        // Finesse reporta variantes como PHONE_FAILURE y PHONEFAIULER (typo del servidor).
+        $isPhoneFailure = $reasonCode !== null
+            && str_contains($reasonCode, 'PHONE')
+            && (str_contains($reasonCode, 'FAIL') || str_contains($reasonCode, 'FAIULER'));
 
         if ($isPhoneFailure && $existingState) {
             // Actualizamos solo metadatos, manteniendo el estado y tiempo anterior
-            $this->logStateTransition($employeeId, $externalId, $fromState, $state, $reasonCode, now()->utc());
+            DB::transaction(function () use ($employeeId, $externalId, $fromState, $state, $reasonCode, $data, $dialogInfo): void {
+                $this->logStateTransition($employeeId, $externalId, $fromState, $state, $reasonCode, now()->utc());
 
-            DB::table('agent_realtime_states')
-                ->where('employee_id', $employeeId)
-                ->update([
-                    'external_id' => $externalId,
-                    'metadata' => json_encode(array_merge($data, [
-                        'ignored_transient_state' => $state,
-                        'ignored_transient_reason' => $reasonCode,
-                        'last_sync_at' => now()->utc()->toIso8601String(),
-                        'call_info' => $dialogInfo,
-                    ])),
-                    'updated_at' => now(),
-                ]);
+                DB::table('agent_realtime_states')
+                    ->where('employee_id', $employeeId)
+                    ->update([
+                        'external_id' => $externalId,
+                        'metadata' => json_encode(array_merge($data, [
+                            'ignored_transient_state' => $state,
+                            'ignored_transient_reason' => $reasonCode,
+                            'last_sync_at' => now()->utc()->toIso8601String(),
+                            'call_info' => $dialogInfo,
+                        ])),
+                        'updated_at' => now(),
+                    ]);
+            });
 
             return;
         }
@@ -240,9 +265,6 @@ class SyncFinesseAgentStatesAction
             $lastChangedAt = Carbon::parse($existingState->last_changed_at)->utc();
         }
 
-        // Siempre registrar la transición en AgentStateTransition para auditoría inmutable
-        $this->logStateTransition($employeeId, $externalId, $fromState, $state, $reasonCode, $lastChangedAt);
-
         // Actualizar o crear el estado realtime
         $stateChanged = ! $existingState
             || strtoupper((string) $existingState->current_state) !== $state
@@ -262,20 +284,25 @@ class SyncFinesseAgentStatesAction
             'updated_at' => now(),
         ];
 
-        if ($stateChanged || ! $existingState) {
-            DB::table('agent_realtime_states')->updateOrInsert(
-                ['employee_id' => $employeeId],
-                $payload
-            );
-        } else {
-            // Mantener updated_at fresco para el indicador de sincronización en tiempo real
-            DB::table('agent_realtime_states')
-                ->where('employee_id', $employeeId)
-                ->update([
-                    'metadata' => $payload['metadata'],
-                    'updated_at' => now(),
-                ]);
-        }
+        // La transición (auditoría) y el snapshot realtime se escriben atómicamente.
+        DB::transaction(function () use ($employeeId, $externalId, $fromState, $state, $reasonCode, $lastChangedAt, $payload, $stateChanged, $existingState): void {
+            $this->logStateTransition($employeeId, $externalId, $fromState, $state, $reasonCode, $lastChangedAt);
+
+            if ($stateChanged || ! $existingState) {
+                DB::table('agent_realtime_states')->updateOrInsert(
+                    ['employee_id' => $employeeId],
+                    $payload
+                );
+            } else {
+                // Mantener updated_at fresco para el indicador de sincronización en tiempo real
+                DB::table('agent_realtime_states')
+                    ->where('employee_id', $employeeId)
+                    ->update([
+                        'metadata' => $payload['metadata'],
+                        'updated_at' => now(),
+                    ]);
+            }
+        });
     }
 
     /**

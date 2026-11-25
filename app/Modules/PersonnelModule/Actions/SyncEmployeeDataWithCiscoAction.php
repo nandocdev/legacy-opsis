@@ -39,6 +39,11 @@ class SyncEmployeeDataWithCiscoAction
 
             $stats['total_cisco_users'] = count($ciscoUsers);
 
+            // Preload de empleados en una sola query (evita N+1 por usuario Cisco).
+            $employeesByUsername = Employee::whereIn('username', collect($ciscoUsers)->pluck('loginId')->filter()->unique()->values()->all())
+                ->get()
+                ->keyBy('username');
+
             // Caché de equipos para evitar queries repetitivas
             $teamsCache = Team::whereNotNull('cisco_team_id')->get()->keyBy('cisco_team_id');
 
@@ -49,7 +54,7 @@ class SyncEmployeeDataWithCiscoAction
                     continue;
                 }
 
-                $employee = Employee::where('username', $loginId)->first();
+                $employee = $employeesByUsername->get($loginId);
 
                 if (! $employee) {
                     $stats['unmatched_users']++;
