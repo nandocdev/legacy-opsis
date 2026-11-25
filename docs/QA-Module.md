@@ -1106,3 +1106,283 @@ La primera entrega debe permitir evaluar una interacción de principio a fin, ob
 Ese sería el punto de partida más sólido para rediseñar QA en OPSIS sin volver a caer en una reconstrucción extensa que no llegue a un producto operativo.
 
 Si seguimos este diseño, el siguiente paso lógico es definir el PRD funcional del módulo QA y el inventario definitivo de vistas, casos de uso, entidades y permisos, antes de modificar código.
+
+---
+
+Si QA (`QualityModule`) es una entrada desplegable del sidebar, no deberíamos convertir cada una de las 25 vistas propuestas en una opción del menú. Eso generaría un menú demasiado extenso y dificultaría la navegación.
+
+**El sidebar debe representar áreas de trabajo, no el inventario completo de vistas del módulo.**
+
+Diseñaría QA con una jerarquía de navegación que responda a las tareas del usuario: monitorear calidad, evaluar interacciones, gestionar mejoras y administrar el sistema.
+
+# **1. Propuesta de sidebar para QA**
+
+# **Calidad (QA)**
+
+Gestión y aseguramiento de calidad
+
+**Centro de Calidad**
+
+**Evaluaciones**
+
+&#x20;Bandeja de evaluaciones
+
+&#x20;Mis evaluaciones
+
+**Coaching & Feedback**
+
+**Calibración**
+
+**Analítica**
+
+&#x20;Calidad por agente
+
+&#x20;Calidad por equipo
+
+&#x20;Calidad por cola
+
+&#x20;Tendencias y criterios
+
+**Configuración**
+
+&#x20;Formularios
+
+&#x20;Criterios
+
+&#x20;Configuración por cola
+
+Representación conceptual del menú desplegable, no una captura real de OPSIS.
+
+# **2. Estructura definitiva del menú**
+
+Mi propuesta sería mantener **6 entradas de navegación principales** dentro de QA, con submenús únicamente donde aportan valor.
+
+| Entrada                   | Ruta sugerida                 | Propósito                                            |
+| ------------------------- | ----------------------------- | ---------------------------------------------------- |
+| &#x20;Centro de Calidad   | `quality.dashboard`           | Visión general, alertas, KPIs y prioridades.         |
+| &#x20;Evaluaciones        | `quality.evaluations.index`   | Administrar, ejecutar y consultar evaluaciones.      |
+| &#x20;Coaching & Feedback | `quality.coaching.index`      | Gestionar retroalimentación, sesiones y mejoras.     |
+| &#x20;Calibración         | `quality.calibration.index`   | Alinear criterios y consistencia entre evaluadores.  |
+| &#x20;Analítica           | `quality.analytics.dashboard` | Analizar resultados, tendencias y desempeño.         |
+| &#x20;Configuración       | `quality.forms.index`         | Configurar formularios, criterios y reglas por cola. |
+
+## **3. ¿Qué vistas se esconden detrás de cada entrada?**
+
+No todas las vistas necesitan estar visibles en el sidebar. Algunas son vistas de contexto que se acceden desde una tabla, detalle, botón o acción.
+
+### **01. Centro de Calidad**
+
+**Entrada directa, sin submenú.**
+
+Ruta: `quality.dashboard`
+
+Contenido:
+
+- KPI de calidad general.
+- Evaluaciones realizadas y pendientes.
+- Red Flags.
+- Distribución de calidad por equipo.
+- Tendencia histórica.
+- Criterios con mayores fallos.
+- Alertas de trabajo prioritario.
+- Seguimiento del cumplimiento de muestreo.
+
+Accesos contextuales:
+
+Desde el dashboard, el usuario puede ir directamente a las evaluaciones pendientes, agentes con oportunidades de mejora, sesiones de coaching pendientes o tendencias.
+
+### **02. Evaluaciones**
+
+**Entrada con submenú opcional.**
+
+Ruta principal: `quality.evaluations.index`
+
+| Subentrada              | Ruta                        | Descripción                                                   |
+| ----------------------- | --------------------------- | ------------------------------------------------------------- |
+| Bandeja de evaluaciones | `quality.evaluations.index` | Evaluaciones asignadas, pendientes, en proceso y completadas. |
+| Mis evaluaciones        | `quality.evaluations.mine`  | Trabajo asignado al evaluador actual.                         |
+
+Vistas de contexto (no menú):
+
+- `quality.evaluations.show` — estación de evaluación.
+- `quality.evaluations.result` — resultado detallado.
+- `quality.evaluations.review` — revisión, si se implementa como proceso independiente.
+- Historial de evaluación — sección dentro del resultado.
+
+**Mi recomendación**
+
+No crearía un submenú separado para Resultados. Los resultados deben consultarse desde la bandeja, el agente, el equipo, la interacción o el dashboard. La bandeja puede tener filtros por estado, periodo y evaluador.
+
+### **03. Coaching & Feedback**
+
+**Entrada directa a la gestión de mejora.**
+
+Ruta: `quality.coaching.index`
+
+Esta sección es la bandeja de trabajo para supervisores, coordinadores y responsables de seguimiento.
+
+Vistas de contexto:
+
+| Vista               | Ruta                         | Propósito                                                |
+| ------------------- | ---------------------------- | -------------------------------------------------------- |
+| Bandeja de coaching | `quality.coaching.index`     | Feedback pendiente, programado, realizado y seguimiento. |
+| Detalle de coaching | `quality.coaching.show`      | Consulta de sesión, acuerdos, historial y resultados.    |
+| Crear sesión        | `quality.coaching.create`    | Registrar una nueva sesión.                              |
+| Seguimiento         | `quality.coaching.follow-up` | Revisar compromisos y avances.                           |
+
+No incluiría Crear sesión como subentrada del sidebar. Es una acción de la bandeja, de una evaluación o de un perfil de agente.
+
+### **04. Calibración**
+
+**Entrada directa a las sesiones de calibración.**
+
+Ruta: `quality.calibration.index`
+
+| Vista                   | Ruta                          | Propósito                                             |
+| ----------------------- | ----------------------------- | ----------------------------------------------------- |
+| Sesiones de calibración | `quality.calibration.index`   | Historial, próximas sesiones y sesiones en curso.     |
+| Detalle de sesión       | `quality.calibration.show`    | Participantes, interacción, acuerdos y observaciones. |
+| Crear sesión            | `quality.calibration.create`  | Programar y preparar una sesión.                      |
+| Comparación             | `quality.calibration.compare` | Comparar evaluaciones de una misma interacción.       |
+| Resultado               | `quality.calibration.result`  | Registrar consenso, discrepancias y conclusiones.     |
+
+Las vistas de comparación y resultado se acceden desde una sesión, no desde el sidebar.
+
+### **05. Analítica**
+
+**Entrada con submenú.**
+
+Ruta principal: `quality.analytics.dashboard`
+
+| Subentrada | Ruta                          |
+| ---------- | ----------------------------- |
+| Resumen    | `quality.analytics.dashboard` |
+| Por agente | `quality.analytics.agents`    |
+| Por equipo | `quality.analytics.teams`     |
+| Por cola   | `quality.analytics.queues`    |
+| Criterios  | `quality.analytics.criteria`  |
+| Tendencias | `quality.analytics.trends`    |
+
+Reportes y exportaciones:
+
+No los separaría necesariamente como una entrada independiente. Los reportes exportables deberían estar disponibles dentro de los dashboards y vistas analíticas.
+
+Si en el futuro existe un catálogo de reportes parametrizados, entonces sí tendría sentido añadir `quality.reports.index` como vista independiente, sin necesidad de que sea otra entrada del menú.
+
+### **06. Configuración**
+
+**Entrada con submenú, restringida a permisos administrativos.**
+
+Ruta principal: `quality.forms.index`
+
+| Subentrada             | Ruta                                | Propósito                                        |
+| ---------------------- | ----------------------------------- | ------------------------------------------------ |
+| Formularios            | `quality.forms.index`               | Gestionar scorecards y versiones.                |
+| Criterios              | `quality.criteria.index`            | Catálogo reutilizable de criterios.              |
+| Configuración por cola | `quality.queue-configuration.index` | Definir formularios, muestreo y reglas por cola. |
+
+Vistas de contexto:
+
+| Vista                 | Ruta                      |
+| --------------------- | ------------------------- |
+| Crear formulario      | `quality.forms.create`    |
+| Editar formulario     | `quality.forms.edit`      |
+| Detalle de formulario | `quality.forms.show`      |
+| Editor de formulario  | `quality.forms.builder`   |
+| Detalle de criterio   | `quality.criteria.show`   |
+| Crear criterio        | `quality.criteria.create` |
+| Editar criterio       | `quality.criteria.edit`   |
+
+Estas acciones se ejecutan desde las respectivas listas y detalles.
+
+# **4. Cómo se vería el árbol de navegación técnico**
+
+Este sería el árbol que propondría para el `MenuHelper`, manteniendo una estructura compacta y coherente con OPSIS.
+
+```
+Quality
+├── Centro de Calidad
+│   └── quality.dashboard
+│
+├── Evaluaciones
+│   ├── Bandeja de evaluaciones
+│   │   └── quality.evaluations.index
+│   └── Mis evaluaciones
+│       └── quality.evaluations.mine
+│
+├── Coaching & Feedback
+│   └── quality.coaching.index
+│
+├── Calibración
+│   └── quality.calibration.index
+│
+├── Analítica
+│   ├── Resumen
+│   │   └── quality.analytics.dashboard
+│   ├── Por agente
+│   │   └── quality.analytics.agents
+│   ├── Por equipo
+│   │   └── quality.analytics.teams
+│   ├── Por cola
+│   │   └── quality.analytics.queues
+│   ├── Criterios
+│   │   └── quality.analytics.criteria
+│   └── Tendencias
+│       └── quality.analytics.trends
+│
+└── Configuración
+    ├── Formularios
+    │   └── quality.forms.index
+    ├── Criterios
+    │   └── quality.criteria.index
+    └── Configuración por cola
+        └── quality.queue-configuration.index
+```
+
+Las vistas show, create, edit, builder, compare y result no son entradas de navegación, sino páginas de contexto.
+
+# **5. Organización visual y comportamiento**
+
+Aplicaría estas reglas al sidebar:
+
+| Regla                      | Comportamiento                                      |
+| -------------------------- | --------------------------------------------------- |
+| &#x20;Centro de Calidad    | Acceso directo.                                     |
+| &#x20;Entradas con submenú | Expandir/contraer.                                  |
+| &#x20;Vista activa         | Resaltar subentrada y mantener grupo expandido.     |
+| &#x20;Configuración        | Mostrar según permisos.                             |
+| &#x20;Permisos             | Ocultar opciones no autorizadas.                    |
+| &#x20;Vistas de detalle    | Navegar desde acciones contextuales.                |
+| &#x20;Pendientes           | Mostrar badges solo cuando aporten valor operativo. |
+
+# **6. Decisión arquitectónica que tomaría**
+
+**QA debe tener una navegación de 6 áreas, no de 25 vistas.**
+
+**Monitorear**
+
+Centro de Calidad
+
+**Evaluar**
+
+Evaluaciones
+
+**Mejorar**
+
+Coaching & Feedback
+
+**Alinear**
+
+Calibración
+
+**Analizar**
+
+Analítica
+
+**Configurar**
+
+Formularios, criterios y colas
+
+Esta estructura es la que usaría como **propuesta definitiva de navegación para QualityModule**. Es suficientemente compacta para el sidebar, pero permite que el módulo evolucione sin convertir la navegación en un catálogo de páginas.
+
+El siguiente paso sería mapear este árbol contra las vistas, rutas, componentes y casos de uso que ya existen en OPSIS, para determinar exactamente qué reutilizamos, qué rediseñamos y qué debemos implementar.
