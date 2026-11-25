@@ -27,6 +27,9 @@ class Evaluation extends BaseModel
         'dteval',
         'tmeval',
         'score',
+        'score_base',
+        'score_final',
+        'max_score_applicable',
         'callobs',
         'has_redflag',
         'status',
@@ -40,6 +43,9 @@ class Evaluation extends BaseModel
             'dteval' => 'date',
             'tmeval' => 'datetime',
             'score' => 'integer',
+            'score_base' => 'integer',
+            'score_final' => 'integer',
+            'max_score_applicable' => 'integer',
             'has_redflag' => 'boolean',
         ];
     }

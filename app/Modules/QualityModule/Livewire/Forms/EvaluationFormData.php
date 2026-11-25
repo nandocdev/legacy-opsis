@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire\Forms;
 
+use App\Modules\QualityModule\Enums\EvaluationAnswer;
 use Livewire\Form;
 
 final class EvaluationFormData extends Form
@@ -20,7 +21,7 @@ final class EvaluationFormData extends Form
 
     public ?string $callobs = null;
 
-    /** @var array<array{criteria_version_id: string, cumple: bool}> */
+    /** @var array<array{criteria_version_id: string, respuesta: string}> */
     public array $scores = [];
 
     /** @var array<int, bool> */
@@ -36,6 +37,8 @@ final class EvaluationFormData extends Form
             'tmcall' => 'nullable|date_format:H:i',
             'callobs' => 'nullable|string|max:2500',
             'scores' => 'required|array|min:1',
+            'scores.*.criteria_version_id' => 'required|string|exists:quality_criteria_versions,id',
+            'scores.*.respuesta' => ['required', 'string', 'in:'.implode(',', EvaluationAnswer::values())],
             'red_flags' => 'nullable|array',
         ];
     }
@@ -49,6 +52,7 @@ final class EvaluationFormData extends Form
             'tmcall' => 'hora de llamada',
             'callobs' => 'observaciones',
             'scores' => 'puntajes',
+            'scores.*.respuesta' => 'respuesta',
         ];
     }
 }

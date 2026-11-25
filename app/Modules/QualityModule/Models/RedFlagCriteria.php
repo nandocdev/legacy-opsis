@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Models;
 
+use App\Modules\QualityModule\Enums\FindingImpact;
 use App\Shared\Models\BaseModel;
 
 class RedFlagCriteria extends BaseModel
@@ -13,6 +14,8 @@ class RedFlagCriteria extends BaseModel
     protected $fillable = [
         'criterio_text',
         'perdida',
+        'impact_type',
+        'impact_value',
         'is_active',
     ];
 
@@ -20,6 +23,8 @@ class RedFlagCriteria extends BaseModel
     {
         return [
             'perdida' => 'integer',
+            'impact_type' => FindingImpact::class,
+            'impact_value' => 'integer',
             'is_active' => 'boolean',
         ];
     }

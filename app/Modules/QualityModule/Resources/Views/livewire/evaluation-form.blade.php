@@ -41,11 +41,11 @@
                                     <flux:text size="xs" class="text-slate-400">{{ $criterio->puntaje }} pts</flux:text>
                                 </div>
                                 <div class="flex items-center gap-3">
-                                    <div class="flex items-center gap-2">
-                                        <flux:text size="xs" class="text-slate-400">No cumple</flux:text>
-                                        <flux:switch wire:model.live="form.scores.{{ $index }}.cumple" />
-                                        <flux:text size="xs" class="text-slate-400">Cumple</flux:text>
-                                    </div>
+                                    <flux:select wire:model.live="form.scores.{{ $index }}.respuesta" size="sm" class="w-36">
+                                        @foreach(\App\Modules\QualityModule\Enums\EvaluationAnswer::cases() as $answer)
+                                            <option value="{{ $answer->value }}">{{ $answer->label() }}</option>
+                                        @endforeach
+                                    </flux:select>
                                 </div>
                             </div>
                             @if($criterio->descripcion)

@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Livewire;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\StoreEvaluationAction;
 use App\Modules\QualityModule\DTOs\CreateEvaluationDTO;
+use App\Modules\QualityModule\Enums\EvaluationAnswer;
 use App\Modules\QualityModule\Livewire\Forms\EvaluationFormData;
 use App\Modules\QualityModule\Models\Queue;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
@@ -50,7 +51,7 @@ class EvaluationForm extends Component
         foreach ($this->criterios as $criterio) {
             $this->form->scores[] = [
                 'criteria_version_id' => $criterio->id,
-                'cumple' => false,
+                'respuesta' => EvaluationAnswer::NoCumple->value,
             ];
         }
     }
@@ -60,11 +61,10 @@ class EvaluationForm extends Component
         $this->form->validate();
 
         $scoresDTO = [];
-        foreach ($this->form->scores as $i => $score) {
-            $criteriaVersion = $this->criterios[$i] ?? null;
+        foreach ($this->form->scores as $score) {
             $scoresDTO[] = [
                 'criteria_version_id' => $score['criteria_version_id'],
-                'puntaje' => ($score['cumple'] ?? false) ? ($criteriaVersion?->puntaje ?? 0) : 0,
+                'respuesta' => $score['respuesta'],
             ];
         }
 

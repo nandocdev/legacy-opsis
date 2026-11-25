@@ -9,7 +9,7 @@ use Spatie\LaravelData\Data;
 final class CreateEvaluationDTO extends Data
 {
     /**
-     * @param  array<array{criteria_version_id: string, puntaje: int}>  $scores
+     * @param  array<array{criteria_version_id: string, respuesta?: string, puntaje?: int, peso?: int}>  $scores
      * @param  array<array{red_flag_criteria_id: string}>  $red_flags
      */
     public function __construct(
