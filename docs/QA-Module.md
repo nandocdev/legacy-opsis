@@ -945,3 +945,85 @@ Cobertura añadida: versionado/publicación inmutable, bootstrap idempotente, sn
 - Respaldo y migración controlada del esquema.
 - Decisión operativa sobre datos de `call_records` (hoy 0 en desarrollo).
 - Revisión de los 26 fallos preexistentes ajenos a QA.
+
+---
+
+## 16. Fase 2 — Coaching y mejora continua
+
+> Implementado en `feature/QA-F2-coaching`. Migraciones **no aplicadas** a desarrollo; pendiente de autorización.
+
+### Flujo
+
+```text
+Evaluación completada → Sesión de coaching → Compromisos → Seguimiento → Plan de mejora → Verificación
+```
+
+### Persistencia
+
+```text
+quality_coaching_sessions
+quality_coaching_session_criteria
+quality_coaching_session_red_flags
+quality_coaching_commitments
+quality_commitment_progress_entries
+quality_coaching_session_follow_ups
+quality_improvement_plans
+quality_improvement_plan_evaluations
+quality_improvement_plan_sessions
+quality_improvement_plan_actions
+quality_improvement_plan_follow_ups
+quality_improvement_verifications
+```
+
+- ULID, FKs a evaluaciones, empleados y usuarios.
+- Una sesión activa por evaluación mediante índice único parcial.
+- Compromisos vencidos derivados de `due_date`, sin estado persistido `overdue`.
+- Historial de avances y seguimientos solo por inserción.
+- Sin tablas duplicadas de empleados, usuarios, equipos o colas.
+
+### Rutas
+
+```text
+quality.coaching.index
+quality.coaching.create
+quality.coaching.show
+quality.coaching.follow-up
+quality.coaching.plans.index
+quality.coaching.plans.create
+quality.coaching.plans.show
+```
+
+### Permisos
+
+Se reutilizan `quality.coaching.view` y `quality.coaching.manage`:
+
+| Rol | view | manage |
+|---|---|---|
+| quality-admin / quality-coordinator | ✅ | ✅ |
+| quality-supervisor / supervisor | ✅ | ✅ |
+| quality-evaluator / coordinator | ✅ | ❌ |
+| auditor | ✅ | ❌ |
+| agente | Policy self | ❌ |
+
+### Integración con Fase 1
+
+- `quality.feedback.create` se conserva como feedback rápido legacy.
+- Coaching sincroniza `evaluation.feedback_status`: scheduled, delivered, closed.
+- El resultado de evaluación muestra sesiones, planes y acceso a iniciar coaching.
+- No se modifica scoring ni snapshots.
+
+### Verificación
+
+```text
+CoachingFlowTest ................ 9 passed
+CoachingUiTest .................. 5 passed
+CoachingAuthorizationTest ....... 5 passed
+QA + Analytics + Menú ........... 100 passed, 2 fallos preexistentes de menú
+```
+
+### Pendiente antes de producción
+
+- Autorizar y ejecutar migraciones F2.
+- Validar con datos reales y revisar N+1 en volúmenes altos.
+- Notificaciones de vencimiento automático quedan fuera de F2.
+- CRUD visual de clasificaciones y exclusiones de muestreo continúan como deuda de F1.

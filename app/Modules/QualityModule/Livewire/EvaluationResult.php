@@ -33,6 +33,9 @@ class EvaluationResult extends Component
             'redFlags.redFlagCriteria',
             'feedbacks.creator',
             'calibrations.creator',
+            'coachingSessions.owner',
+            'coachingSessions.commitments',
+            'improvementPlans',
         ]);
     }
 

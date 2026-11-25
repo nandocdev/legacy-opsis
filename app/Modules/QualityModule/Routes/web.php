@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use App\Modules\QualityModule\Livewire\CalibrationForm;
+use App\Modules\QualityModule\Livewire\CoachingFollowUp;
+use App\Modules\QualityModule\Livewire\CoachingForm;
+use App\Modules\QualityModule\Livewire\CoachingIndex;
+use App\Modules\QualityModule\Livewire\CoachingShow;
 use App\Modules\QualityModule\Livewire\CriteriaForm;
 use App\Modules\QualityModule\Livewire\CriteriaList;
 use App\Modules\QualityModule\Livewire\CriteriaShow;
@@ -14,6 +18,9 @@ use App\Modules\QualityModule\Livewire\FormBuilder;
 use App\Modules\QualityModule\Livewire\FormForm;
 use App\Modules\QualityModule\Livewire\FormIndex;
 use App\Modules\QualityModule\Livewire\FormShow;
+use App\Modules\QualityModule\Livewire\ImprovementPlanForm;
+use App\Modules\QualityModule\Livewire\ImprovementPlanIndex;
+use App\Modules\QualityModule\Livewire\ImprovementPlanShow;
 use App\Modules\QualityModule\Livewire\InteractionSelector;
 use App\Modules\QualityModule\Livewire\QualityDashboard;
 use App\Modules\QualityModule\Livewire\QueueQualityConfig;
@@ -89,3 +96,29 @@ Route::get('/formularios/{form}/editor', FormBuilder::class)
 Route::get('/formularios/{form}', FormShow::class)
     ->middleware('can:quality.forms.view')
     ->name('forms.show');
+
+Route::get('/coaching', CoachingIndex::class)
+    ->middleware('can:quality.coaching.view')
+    ->name('coaching.index');
+
+Route::get('/coaching/crear', CoachingForm::class)
+    ->middleware('can:quality.coaching.manage')
+    ->name('coaching.create');
+
+Route::get('/coaching/planes', ImprovementPlanIndex::class)
+    ->middleware('can:quality.coaching.view')
+    ->name('coaching.plans.index');
+
+Route::get('/coaching/planes/crear', ImprovementPlanForm::class)
+    ->middleware('can:quality.coaching.manage')
+    ->name('coaching.plans.create');
+
+Route::get('/coaching/planes/{plan}', ImprovementPlanShow::class)
+    ->name('coaching.plans.show');
+
+Route::get('/coaching/{session}', CoachingShow::class)
+    ->name('coaching.show');
+
+Route::get('/coaching/{session}/seguimiento', CoachingFollowUp::class)
+    ->middleware('can:quality.coaching.manage')
+    ->name('coaching.follow-up');

@@ -11,6 +11,9 @@
             @can('reopen', $evaluation)
                 <flux:button wire:click="reopen" variant="subtle" icon="arrow-path" wire:confirm="¿Reabrir la evaluación para editarla?" wire:loading.attr="disabled" wire:target="reopen">Reabrir</flux:button>
             @endcan
+            @if(auth()->user()->hasPermissionTo('quality.coaching.manage'))
+                <flux:button href="{{ route('quality.coaching.create', ['evaluation' => $evaluation->id]) }}" variant="primary" icon="academic-cap" wire:navigate>Iniciar coaching</flux:button>
+            @endif
             @can('reports.export')
                 <flux:button wire:click="exportPdf" variant="primary" icon="document-arrow-down" wire:loading.attr="disabled" wire:target="exportPdf">Descargar PDF</flux:button>
             @endcan
@@ -108,6 +111,26 @@
                 </x-wfm.section>
             @endif
 
+
+            <x-wfm.section title="Coaching y mejora">
+                @forelse($evaluation->coachingSessions as $session)
+                    <a href="{{ route('quality.coaching.show', $session->id) }}" wire:navigate class="block text-xs p-2 rounded hover:bg-wfm-surface">
+                        <span class="font-medium">{{ $session->status->label() }}</span>
+                        · {{ $session->owner?->name ?? '—' }}
+                        · {{ $session->scheduled_at?->format('d/m/Y') ?? $session->created_at?->format('d/m/Y') }}
+                    </a>
+                @empty
+                    <flux:text size="xs" class="text-slate-400">Sin sesiones de coaching.</flux:text>
+                @endforelse
+
+                @forelse($evaluation->improvementPlans as $plan)
+                    <a href="{{ route('quality.coaching.plans.show', $plan->id) }}" wire:navigate class="block text-xs p-2 rounded hover:bg-wfm-surface">
+                        Plan: {{ $plan->title }} · {{ $plan->status->label() }}
+                    </a>
+                @empty
+                    <flux:text size="xs" class="text-slate-400">Sin planes de mejora.</flux:text>
+                @endforelse
+            </x-wfm.section>
             <x-wfm.section title="Historial">
                 <div class="space-y-2 text-xs">
                     @foreach($evaluation->feedbacks as $feedback)

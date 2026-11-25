@@ -116,6 +116,7 @@
 | -------------------- | --------------------------- | ----------------------- | ------------------------------------------------ | -------------------------- |
 | Panel de Calidad     | `quality.dashboard`         | `quality/panel*`        | KPIs operativos, alertas y prioridades           | `quality.dashboard.view`   |
 | Evaluaciones         | `quality.evaluations.index` | `quality/evaluaciones*` | Bandeja con filtros y alcance all/mine/unassigned| `quality.evaluations.view` |
+| Coaching y Feedback  | `quality.coaching.index`    | `quality/coaching*`     | Sesiones, compromisos, seguimiento y planes    | `quality.coaching.view`   |
 
 #### Administración de QA
 
@@ -129,6 +130,8 @@
 | Configuración por cola | `quality.queues.criteria` | `quality/colas/criterios*`  | Formulario publicado, muestreo y vigencia      | `quality.criteria.view` (ver) / `quality.queues.manage` (editar) |
 
 > `quality.evaluations.create` no es un ítem de menú: se accede desde el botón “Nueva Evaluación” de la bandeja.
+>
+> Los planes de mejora se acceden desde la bandeja de Coaching.
 
 ### 📞 Centro de Contacto — Módulo Cisco
 
