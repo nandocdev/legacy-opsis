@@ -59,7 +59,7 @@
                     <x-wfm.adherence-badge :value="$evaluation->score ?? 0" target="60" size="xs" />
                 </flux:table.cell>
                 <flux:table.cell>
-                    <x-wfm.agent-status :status="$evaluation->status === 'activa' ? 'available' : 'offline'" :label="$evaluation->status" size="xs" />
+                    <x-wfm.agent-status :status="$evaluation->status === \App\Modules\QualityModule\Enums\EvaluationStatus::Completed ? 'available' : 'offline'" :label="$evaluation->status->label()" size="xs" />
                 </flux:table.cell>
                 <flux:table.cell class="text-right">
                     <flux:dropdown>

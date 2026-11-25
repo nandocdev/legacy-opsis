@@ -27,7 +27,7 @@ it('adds calibration to an evaluation and updates the score', function () {
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 80,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     $dto = new CreateCalibrationDTO(
@@ -42,7 +42,8 @@ it('adds calibration to an evaluation and updates the score', function () {
 
     $evaluation->refresh();
 
-    expect($evaluation->score)->toBe(95)
+    expect($evaluation->score)->toBe(80)
+        ->and($evaluation->calibration_status->value)->toBe('agreed')
         ->and($calibration->score_anterior)->toBe(80)
         ->and($calibration->score_nuevo)->toBe(95)
         ->and($calibration->obs)->toBe('Recalibrated');

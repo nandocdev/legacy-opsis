@@ -56,7 +56,7 @@ it('inserta fact_quality usando el ulid de la evaluacion y su score final', func
         'score_base' => 80,
         'score_final' => 65,
         'max_score_applicable' => 100,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     (new RefreshDataMartJob)->handle();

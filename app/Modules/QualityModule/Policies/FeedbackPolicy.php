@@ -13,6 +13,6 @@ class FeedbackPolicy
     public function create(User $user, Evaluation $evaluation): bool
     {
         return $user->hasPermissionTo('quality.feedback.create')
-            && $evaluation->status === EvaluationStatus::Activa->value;
+            && $evaluation->status === EvaluationStatus::Completed;
     }
 }

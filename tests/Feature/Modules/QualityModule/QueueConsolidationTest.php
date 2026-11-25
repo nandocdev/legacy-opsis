@@ -48,7 +48,7 @@ it('vincula la evaluacion con una cola del contact center', function () {
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 100,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     expect($evaluation->queue)->toBeInstanceOf(CallQueue::class)

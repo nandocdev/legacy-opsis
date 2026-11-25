@@ -8,6 +8,10 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\QualityModule\Enums\CalibrationStatus;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Enums\FeedbackStatus;
+use App\Modules\QualityModule\Enums\ReviewStatus;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -35,6 +39,13 @@ class Evaluation extends BaseModel
         'callobs',
         'has_redflag',
         'status',
+        'review_status',
+        'feedback_status',
+        'calibration_status',
+        'assigned_to',
+        'due_at',
+        'reopened_at',
+        'reopened_by',
     ];
 
     protected function casts(): array
@@ -49,6 +60,12 @@ class Evaluation extends BaseModel
             'score_final' => 'integer',
             'max_score_applicable' => 'integer',
             'has_redflag' => 'boolean',
+            'status' => EvaluationStatus::class,
+            'review_status' => ReviewStatus::class,
+            'feedback_status' => FeedbackStatus::class,
+            'calibration_status' => CalibrationStatus::class,
+            'due_at' => 'datetime',
+            'reopened_at' => 'datetime',
         ];
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions;
 
 use App\Modules\QualityModule\DTOs\CreateFeedbackDTO;
-use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Events\FeedbackAdded;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\Feedback;
@@ -25,7 +25,7 @@ final class StoreFeedbackAction
             ]);
 
             $evaluation->update([
-                'status' => EvaluationStatus::ConFeedback->value,
+                'feedback_status' => FeedbackStatus::Delivered,
             ]);
 
             FeedbackAdded::dispatch($feedback);

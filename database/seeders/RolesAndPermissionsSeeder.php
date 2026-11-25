@@ -311,6 +311,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'knowledge.viewAny',
             'directory.manage',
             'quality.evaluations.view',
+            'quality.dashboard.view',
             'workflows.viewAny',
             'workflows.approve',
             'reports.export',
@@ -430,16 +431,19 @@ class RolesAndPermissionsSeeder extends Seeder
         $qualityRoles = [
             'quality-evaluator' => [
                 'quality.evaluations.view',
+                'quality.dashboard.view',
                 'quality.evaluations.create',
                 'quality.feedback.create',
             ],
             'quality-supervisor' => [
                 'quality.evaluations.view',
+                'quality.dashboard.view',
                 'quality.evaluations.create',
                 'quality.feedback.create',
             ],
             'quality-coordinator' => [
                 'quality.evaluations.view',
+                'quality.dashboard.view',
                 'quality.evaluations.create',
                 'quality.evaluations.delete',
                 'quality.feedback.create',

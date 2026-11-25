@@ -128,7 +128,7 @@ class MenuHelper
             [
                 'label' => __('Calidad'),
                 'icon' => 'clipboard-document-check',
-                'permission' => 'quality.evaluations.view',
+                'permission' => ['quality.evaluations.view', 'quality.evaluations.create'],
                 'submenu' => [
                     ['label' => __('Evaluaciones'), 'route' => 'quality.evaluations.index', 'pattern' => 'quality/evaluaciones*', 'icon' => 'list-bullet'],
                     ['label' => __('Nueva Evaluación'), 'route' => 'quality.evaluations.create', 'pattern' => 'quality/evaluaciones/crear*', 'permission' => 'quality.evaluations.create', 'icon' => 'plus-circle'],

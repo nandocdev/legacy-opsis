@@ -27,7 +27,7 @@ it('adds feedback to an evaluation', function () {
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 100,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     $dto = new CreateFeedbackDTO(
@@ -39,7 +39,9 @@ it('adds feedback to an evaluation', function () {
     $action = app(StoreFeedbackAction::class);
     $feedback = $action->execute($dto);
 
-    expect($feedback->obsfeed)->toBe('Good job');
+    expect($feedback->obsfeed)->toBe('Good job')
+        ->and($evaluation->fresh()->status->value)->toBe('completed')
+        ->and($evaluation->fresh()->feedback_status->value)->toBe('delivered');
 
     $this->assertDatabaseHas('quality_feedback', [
         'id' => $feedback->id,

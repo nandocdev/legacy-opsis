@@ -57,7 +57,7 @@
                     </div>
                     <div>
                         <p class="kpi-label">Estado</p>
-                        <x-wfm.agent-status :status="$evaluation->status === 'activa' ? 'available' : 'offline'" :label="$evaluation->status" size="xs" />
+                        <x-wfm.agent-status :status="$evaluation->status === \App\Modules\QualityModule\Enums\EvaluationStatus::Completed ? 'available' : 'offline'" :label="$evaluation->status->label()" size="xs" />
                     </div>
                     @if($evaluation->call_record_id)
                         <div>
@@ -82,7 +82,7 @@
                 </x-wfm.section>
             @endif
 
-            @if($evaluation->status === 'activa')
+            @if($evaluation->status === \App\Modules\QualityModule\Enums\EvaluationStatus::Completed)
                 <div data-tour="quality-detail-actions" class="space-y-2">
                     <flux:button href="{{ route('quality.feedback.create', $evaluation->id) }}" variant="primary" icon="chat-bubble-left-right" class="w-full" wire:navigate>Agregar Feedback</flux:button>
                     <flux:button href="{{ route('quality.calibrations.create', $evaluation->id) }}" variant="warning" icon="scale" class="w-full" wire:navigate>Calibrar</flux:button>

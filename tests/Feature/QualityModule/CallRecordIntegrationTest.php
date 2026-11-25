@@ -30,7 +30,7 @@ it('vincula una evaluacion con una interaccion real de call_records', function (
         'dteval' => now()->toDateString(),
         'tmeval' => now()->toTimeString(),
         'score' => 100,
-        'status' => 'activa',
+        'status' => 'completed',
     ]);
 
     $this->assertDatabaseHas('quality_evaluations', [
