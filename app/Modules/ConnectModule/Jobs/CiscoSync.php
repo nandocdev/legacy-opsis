@@ -5,16 +5,26 @@ declare(strict_types=1);
 namespace App\Modules\ConnectModule\Jobs;
 
 use App\Modules\ConnectModule\Actions\SyncFinesseAgentStatesAction;
+use App\Modules\ConnectModule\Services\OperatingWindowService;
 use App\Modules\PersonnelModule\Actions\SyncEmployeeDataWithCiscoAction;
 use App\Shared\Infrastructure\Cisco\CiscoFinesseClient;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class CiscoSync implements ShouldQueue
 {
     use Queueable;
+
+    /**
+     * Marca de vida de la cadena. El guardian programado solo siembra un job
+     * nuevo cuando esta clave no existe (p. ej. tras reiniciar Horizon).
+     */
+    public const HEARTBEAT_KEY = 'connect:sync:chain:cisco';
+
+    public const HEARTBEAT_TTL = 240;
 
     /**
      * El número de veces que se puede intentar el job.
@@ -47,7 +57,7 @@ class CiscoSync implements ShouldQueue
      */
     public function middleware(): array
     {
-        return [new WithoutOverlapping('cisco_sync')];
+        return [(new WithoutOverlapping('cisco_sync'))->releaseAfter(10)->expireAfter(180)];
     }
 
     /**
@@ -57,14 +67,17 @@ class CiscoSync implements ShouldQueue
         CiscoFinesseClient $client,
         SyncFinesseAgentStatesAction $syncStatesAction,
         SyncEmployeeDataWithCiscoAction $syncDataAction,
+        ?OperatingWindowService $operatingWindow = null,
     ): void {
-        $hour = now()->hour;
+        $operatingWindow ??= app(OperatingWindowService::class);
 
-        if ($hour < 5 || $hour > 19) {
+        if (! $operatingWindow->isOpen(now(), OperatingWindowService::REALTIME)) {
             Log::info('CiscoSync: Fuera de horario de trabajo. El Job se detendrá. (Debe ser reactivado por el Scheduler a las 5 AM)');
 
             return;
         }
+
+        Cache::put(self::HEARTBEAT_KEY, now()->toIso8601String(), self::HEARTBEAT_TTL);
 
         if ($this->syncMasterData) {
             try {
@@ -80,7 +93,11 @@ class CiscoSync implements ShouldQueue
         } catch (\Throwable $e) {
             Log::error('CiscoSync Failure: '.$e->getMessage());
         } finally {
-            self::dispatch(false)->delay(now()->addSeconds(5));
+            // El job diario de datos maestros es one-shot: no debe crear una
+            // segunda cadena. El guardian del scheduler siembra la cadena.
+            if (! $this->syncMasterData) {
+                self::dispatch(false)->delay(now()->addSeconds(5));
+            }
         }
     }
 }

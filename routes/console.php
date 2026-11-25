@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 use App\Modules\AnalyticsModule\Actions\CalculateDailyKpisAction;
 use App\Modules\AnalyticsModule\Jobs\RefreshDataMartJob;
+use App\Modules\ConnectModule\Actions\EnsureRealtimeSyncChainsAction;
 use App\Modules\ConnectModule\Jobs\CiscoSync;
-use App\Modules\ConnectModule\Jobs\CuicRealtimeSyncJob;
 use App\Modules\OperationsModule\Jobs\AggregateIntervalMetricsJob;
 use App\Modules\QualityModule\Jobs\RecalculateQueueStats;
 use Carbon\CarbonImmutable;
@@ -86,18 +86,20 @@ Schedule::command('alerts:evaluate')
     ->withoutOverlapping()
     ->runInBackground();
 
-// Disparar/mantener la cadena de sincronización de estados Cisco (con guard WithoutOverlapping)
+// Mantener vivas las cadenas de sincronización en tiempo real (Horizon).
+// Los jobs se auto-encadenan; el guardian solo siembra si el heartbeat expiró.
+Schedule::call(fn () => app(EnsureRealtimeSyncChainsAction::class)->execute())
+    ->name('ensure-realtime-sync-chains')
+    ->everyMinute()
+    ->withoutOverlapping();
+
+// Datos maestros (nombres/equipos) una vez al día al abrir la ventana operativa.
 Schedule::job(new CiscoSync(true))
-    ->everyFiveMinutes()
+    ->dailyAt('05:05')
     ->withoutOverlapping();
 
-// Ejecutar el ETL cada 5 minutos
+// Ejecutar el ETL incremental de CUIC cada 5 minutos
 Schedule::command('cuic:sync')->everyFiveMinutes()->withoutOverlapping();
-
-// Disparar/mantener la sincronización en tiempo real de métricas CSQ
-Schedule::job(new CuicRealtimeSyncJob)
-    ->everyFiveMinutes()
-    ->withoutOverlapping();
 
 // WFM: Calcular reportes diarios de operadores (después de la sync de telemetría)
 Schedule::command('wfm:calculate-daily-reports')

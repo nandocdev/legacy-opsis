@@ -8,10 +8,13 @@ use App\Modules\ConnectModule\Actions\SyncCuicDataAction;
 use App\Modules\ConnectModule\Services\WebexService;
 use App\Shared\Events\SyncFailed;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 final class CuicBackfillCommand extends Command
 {
+    private const BACKFILL_FLAG_TTL = 600;
+
     /**
      * The name and signature of the console command.
      *
@@ -55,6 +58,14 @@ final class CuicBackfillCommand extends Command
             $startDate = now()->subMonths($months)->startOfDay();
         }
 
+        if (Cache::has(SyncCuicDataAction::BACKFILL_FLAG_KEY)) {
+            $this->error('Ya hay un backfill de CUIC en curso; espera a que termine.');
+
+            return self::FAILURE;
+        }
+
+        Cache::put(SyncCuicDataAction::BACKFILL_FLAG_KEY, true, self::BACKFILL_FLAG_TTL);
+
         $this->info('=== Iniciando Backfill Histórico CUIC ===');
         $this->line("Periodo: <comment>{$startDate->toDateTimeString()}</comment> al <comment>{$endDate->toDateTimeString()}</comment>");
         $this->line("Intervalos: <comment>{$chunkSize} minutos</comment> | Descanso: <comment>{$delay}s</comment>");
@@ -79,6 +90,9 @@ final class CuicBackfillCommand extends Command
         $failureCount = 0;
 
         while ($currentIntervalStart->lessThan($endDate)) {
+            // Mantener la marca viva mientras el backfill esté procesando.
+            Cache::put(SyncCuicDataAction::BACKFILL_FLAG_KEY, true, self::BACKFILL_FLAG_TTL);
+
             // Calculamos donde termina este bloque
             $currentIntervalEnd = $currentIntervalStart->copy()->addMinutes($chunkSize);
 
@@ -143,6 +157,7 @@ final class CuicBackfillCommand extends Command
                 if (! $unattended && ! $this->option('no-interaction')) {
                     if (! $this->confirm('¿Deseas continuar con el siguiente bloque?', true)) {
                         $bar->finish();
+                        Cache::forget(SyncCuicDataAction::BACKFILL_FLAG_KEY);
 
                         return self::FAILURE;
                     }
@@ -163,6 +178,7 @@ final class CuicBackfillCommand extends Command
 
         $bar->finish();
         $this->newLine();
+        Cache::forget(SyncCuicDataAction::BACKFILL_FLAG_KEY);
         $this->info('Backfill Histórico completado exitosamente.');
 
         return self::SUCCESS;
