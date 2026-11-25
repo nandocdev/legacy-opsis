@@ -1,1388 +1,899 @@
-Rediseño del módulo QA — OPSIS
-Propongo rediseñar el módulo de Quality Assurance (QA) de OPSIS para que deje de ser simplemente un módulo de evaluaciones y criterios, y se convierta en un sistema de gestión integral de calidad del Contact Center.
-
-Objetivo: pasar de evaluar llamadas a gestionar el ciclo completo de calidad.
-
-El módulo debería conectar evaluaciones, formularios, interacciones, calibración, feedback, planes de mejora y analítica, sin convertirse en una herramienta excesivamente compleja.
-
-La propuesta toma como punto de partida el módulo QualityModule existente, sus vistas y los 14 casos de uso identificados en la documentación de OPSIS, evitando asumir que funcionalidades no documentadas ya están implementadas. 
-modulos-casos-de-uso.md
- VIEWS_INVENTORY.md
-
-
-1. El cambio conceptual
-QA tradicional
-- Lista de evaluaciones
-- Criterios
-- Formularios
-- Calibraciones
-- Feedback
-
-
-QA estratégico
-- Control de calidad continuo
-- Detección de riesgos
-- Identificación de patrones
-- Coaching y mejora
-- Trazabilidad
-- Impacto operativo
-
-
-La evaluación individual pasa a ser una pieza de un flujo mucho más amplio de mejora operacional.
-
-El QA debe responder cinco preguntas fundamentales:
-Pregunta	Capacidad del módulo
-¿Cómo estamos?	Dashboard de calidad y tendencias
-¿Qué debemos evaluar?	Plan de muestreo y selección de interacciones
-¿Cómo evaluamos?	Formularios, criterios y scoring
-¿Qué hacemos con los resultados?	Feedback, coaching y planes de mejora
-¿Cómo garantizamos consistencia?	Calibración, auditoría y seguimiento
-
-2. Arquitectura funcional propuesta
-Árbol de navegación
-Mi propuesta es organizar QA en seis áreas, con un menú que refleje el flujo de trabajo y no la estructura técnica de las tablas.
-1. Centro de Calidad
-
-Visión global, alertas, indicadores y prioridades.
-2. Evaluaciones
-
-Evaluaciones pendientes, en curso, completadas, asignaciones y resultados.
-3. Formularios & Criterios
-
-Formularios de QA, versiones, criterios, ponderaciones y reglas críticas.
-4. Coaching & Feedback
-
-Retroalimentación, compromisos, sesiones y seguimiento de mejora.
-5. Calibración
-
-Sesiones grupales, discrepancias, acuerdos y consistencia entre evaluadores.
-6. Analítica & Reportes
-
-Tendencias, distribución, ranking, criterios problemáticos y calidad por equipo.
-
-Menú sugerido
-Quality Assurance
-│
-├── Centro de Calidad
-│
-├── Evaluaciones
-│   ├── Bandeja de evaluaciones
-│   ├── Mis evaluaciones
-│   ├── Resultados
-│   └── Plan de muestreo
-│
-├── Formularios & Criterios
-│   ├── Formularios de evaluación
-│   ├── Criterios
-│   ├── Criterios críticos (Red Flags)
-│   └── Configuración por cola
-│
-├── Coaching & Feedback
-│   ├── Feedback pendiente
-│   ├── Sesiones de coaching
-│   └── Planes de mejora
-│
-├── Calibración
-│   ├── Sesiones
-│   ├── Comparación de evaluaciones
-│   └── Acuerdos de calibración
-│
-└── Analítica & Reportes
-    ├── Calidad general
-    ├── Por agente
-    ├── Por equipo
-    ├── Por cola
-    ├── Tendencias
-    └── Exportaciones
-
-
-No recomiendo añadir todas estas rutas de inmediato. Este es el mapa funcional objetivo, no una lista de tareas de implementación inmediata.
-
-3. Diseño de cada vista
-3.1 Centro de Calidad
-La vista de entrada del módulo.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-12
-
-
-
-
-
-
-
-
-
-
-
-Esta vista debe ofrecer al coordinador o responsable de QA una lectura rápida del estado de calidad.
-Nombre
-quality.dashboard
-Propósito
-Identificar el estado general de calidad, los principales riesgos y dónde debe concentrarse la atención del equipo.
-Contenido
-Calidad promedio92.4%
-Promedio del período
-
-Evaluaciones186
-Completadas
-
-Red Flags8
-Casos detectados
-
-Feedback pendiente24
-Requieren seguimiento
-
-
-Los números son ilustrativos, no datos reales de OPSIS.
-Componentes
-- KPI de calidad promedio.
-- Total de evaluaciones realizadas.
-- Cumplimiento de la meta de muestreo.
-- Evaluaciones con Red Flags.
-- Feedback pendiente.
-- Distribución de calidad por equipo.
-- Tendencia de calidad mensual/semanal.
-- Top criterios con mayor incumplimiento.
-- Ranking de agentes (con contexto, no solo posición).
-- Alertas y tareas prioritarias.
-Filtros globales
-- Período.
-- Equipo.
-- Cola.
-- Agente.
-- Evaluador.
-- Canal.
-Acciones
-- Abrir evaluaciones pendientes.
-- Abrir agentes con bajo desempeño.
-- Consultar casos críticos.
-- Crear una evaluación.
-- Navegar a reportes.
-
-3.2 Bandeja de evaluaciones
-Nombre
-quality.evaluations.index
-Propósito
-Centralizar el ciclo de evaluación y permitir que los evaluadores gestionen sus tareas.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-10
-
-
-
-
-
-
-
-
-
-
-
-Contenido
-Una tabla operativa:
-Interacción	Agente	Cola	Evaluador	Fecha	Estado	Score
-ID 10241	Agente A	Información	QA 1	25 Nov	Completada	95%
-ID 10242	Agente B	Reclamos	QA 2	25 Nov	En curso	—
-ID 10243	Agente C	Información	QA 1	25 Nov	Pendiente	—
-
-Datos de ejemplo para ilustrar la interfaz.
-Filtros
-- Estado.
-- Fecha.
-- Agente.
-- Equipo.
-- Cola.
-- Evaluador.
-- Canal.
-- Resultado.
-- Red Flag.
-Acciones
-- Evaluar interacción.
-- Continuar evaluación.
-- Ver evaluación.
-- Reasignar evaluador.
-- Cancelar asignación (según permisos).
-- Abrir feedback asociado.
-Estados propuestos
-Pendiente
-En curso
-Completada
-
-Feedback pendiente
-En calibración
-Anulada
-
-
-No todos los estados deben ser mutuamente excluyentes. Por ejemplo, una evaluación completada puede tener feedback pendiente. Por eso, en el diseño definitivo, separar el estado de la evaluación del estado del feedback sería preferible.
-
-3.3 Evaluación de interacción
-Nombre
-quality.evaluations.show
-
-Esta sería la vista más importante del módulo.
-
-No la diseñaría como un formulario tradicional con 30 campos en una página interminable. La diseñaría como una estación de trabajo para el evaluador.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-11
-
-
-
-
-
-
-
-
-
-
-
-Distribución propuesta
-Cabecera de evaluación
-Agente · Cola · Fecha · Canal · ID de interacción · Estado
-
-Panel izquierdo
-Contexto de la interacción
-- Datos de llamada
-- Agente
-- Cola
-- Fecha
-- Duración
-- Grabación / recurso
-- Notas del evaluador
-
-
-Panel derecho
-Formulario QA
-- Secciones
-- Criterios
-- Puntajes
-- Evidencias
-- Red Flags
-- Comentarios
-
-
-
-Barra inferior persistente
-Score: 94%
-
-Progreso: 12/15 criterios
-
-Guardar borrador · Completar evaluación · Enviar feedback
-
-Estructura del formulario
-Los criterios agrupados por categorías:
-Categoría	Ejemplo de criterios
-Apertura	Saludo, identificación, tono
-Comunicación	Escucha activa, claridad, empatía
-Gestión	Dominio del procedimiento, resolución
-Cumplimiento	Validación, protocolo, seguridad
-Cierre	Resumen, despedida, próximos pasos
-
-Cada criterio
-- Nombre.
-- Descripción / instrucción para evaluar.
-- Peso.
-- Resultado.
-- Comentario opcional u obligatorio según regla.
-- Evidencia.
-- Indicador crítico.
-Modelo de respuesta por criterio
-No recomiendo que todos los criterios sean simplemente Sí / No.
-Ejemplo: Empatía y escucha activa
-El agente demuestra interés genuino en el problema del usuario.
-
- Cumple
- — 100% del puntaje
-
- Parcial
- — 50% del puntaje
-
- No cumple
- — 0% del puntaje
-
- No aplica
- — Excluido del denominador
-
-
-Este es un ejemplo ilustrativo. El formulario definitivo debe permitir configurar las escalas por formulario y versión, sin hardcodearlas.
-Cálculo de puntaje
-Para una evaluación ponderada:
-\[
-\text{Score} =
-\frac{\sum \text{Puntos obtenidos}}
-{\sum \text{Puntos aplicables}}
-\times 100
-\]
-
-Los criterios N/A deben excluirse de forma coherente de los puntos obtenidos y posibles.
-Red Flags
-Los criterios críticos deben funcionar de manera independiente del score.
-
-Ejemplo:
-- Violación de seguridad.
-- Información incorrecta que compromete al usuario.
-- Incumplimiento de protocolo obligatorio.
-- Tratamiento inadecuado.
-- Omisión de una validación crítica.
-Red Flag activado
-
-La evaluación registra un incumplimiento crítico, aunque el score ponderado sea alto.
-
-La regla de impacto debe ser configurable. No necesariamente todos los Red Flags deben llevar el score a 0%; algunos pueden generar una clasificación crítica, una alerta o una revisión obligatoria.
-Acciones
-- Guardar borrador.
-- Finalizar evaluación.
-- Reabrir (solo con permiso y trazabilidad).
-- Solicitar revisión.
-- Iniciar feedback.
-- Crear seguimiento.
-
-3.4 Resultados de evaluación
-Nombre
-quality.evaluations.result
-Propósito
-Mostrar el resultado de una evaluación de forma comprensible para evaluadores, supervisores y agentes, según los permisos.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-9
-
-
-
-
-
-
-
-
-
-
-
-Componentes
-- Score global.
-- Clasificación.
-- Estado de Red Flags.
-- Score por categoría.
-- Criterios incumplidos.
-- Fortalezas.
-- Oportunidades de mejora.
-- Comentarios del evaluador.
-- Historial.
-- Feedback asociado.
-- Evidencia de interacción (cuando disponible).
-Acciones
-- Iniciar feedback.
-- Generar plan de mejora.
-- Solicitar revisión.
-- Descargar informe.
-- Consultar historial del agente.
-
-3.5 Formularios de evaluación
-Nombre
-quality.forms.index
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-9
-
-
-
-
-
-
-
-
-
-
-
-Propósito
-Administrar los instrumentos con los que se evalúa la calidad.
-
-En lugar de manejar únicamente criterios sueltos, recomiendo introducir el concepto de Formulario de evaluación.
-
-Un formulario define:
-- Nombre.
-- Descripción.
-- Canal.
-- Colas a las que aplica.
-- Categorías.
-- Criterios.
-- Ponderaciones.
-- Escalas de evaluación.
-- Reglas de N/A.
-- Red Flags.
-- Puntaje mínimo de calidad.
-- Versionado.
-- Estado.
-Vistas
-Vista	Nombre	Propósito
-Listado	quality.forms.index	Administrar formularios
-Crear	quality.forms.create	Crear instrumento
-Editar borrador	quality.forms.edit	Modificar una versión no publicada
-Detalle	quality.forms.show	Consultar configuración
-Editor	quality.forms.builder	Construir estructura y criterios
-
-Ciclo de vida
-Borrador
-En revisión
-Publicado
-
-Obsoleto
-Archivado
-
-
-Un formulario publicado no debería alterarse retroactivamente. Las evaluaciones deben conservar la versión de formulario y criterio que utilizaron.
-
-3.6 Criterios
-Nombre
-quality.criteria.index
-Propósito
-Administrar el catálogo de criterios reutilizables de calidad.
-Contenido
-- Código.
-- Nombre.
-- Categoría.
-- Descripción.
-- Tipo de criterio.
-- Escala.
-- Peso predeterminado.
-- Indicador crítico.
-- Estado.
-- Versión.
-Vistas
-Vista	Nombre
-Listado	quality.criteria.index
-Crear	quality.criteria.create
-Editar	quality.criteria.edit
-Detalle	quality.criteria.show
-
-Tipos sugeridos
-- Cumplimiento.
-- Comportamiento.
-- Procedimiento.
-- Resolución.
-- Seguridad.
-- Experiencia del usuario.
-Las categorías deben ser configurables, no una taxonomía rígida del código.
-
-3.7 Configuración por cola
-Nombre
-quality.queue-configuration.index
-Propósito
-Determinar qué instrumentos, criterios y reglas aplican a cada cola o servicio.
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-10
-
-
-
-
-
-
-
-
-
-
-
-Contenido
-Cola	Formulario	Muestreo	Red Flags	Estado
-Información	Formulario general	5 por agente	3	Activa
-Reclamos	Reclamos V2	8 por agente	5	Activa
-WEB	Atención digital	4 por agente	2	Activa
-
-Valores de ejemplo. No representan la configuración actual de OPSIS.
-Acciones
-- Asignar formulario.
-- Configurar meta de evaluaciones.
-- Definir criterios críticos.
-- Activar / desactivar configuración.
-- Definir vigencia.
-Nota arquitectónica importante
-En la auditoría de OPSIS se detectó un catálogo duplicado entre ConnectModule (call_queues) y QualityModule (quality_queues). No recomiendo perpetuar esta duplicación en el rediseño.
-
-La cola debe tener un único propietario funcional. QA consume el identificador y los datos necesarios, pero no debe recrear el catálogo de colas.
-modulos-casos-de-uso.md
-
-3.8 Coaching & Feedback
-Nombre
-quality.coaching.index
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-9
-
-
-
-
-
-
-
-
-
-
-
-Propósito
-Convertir el resultado de la evaluación en una acción de mejora observable.
-
-El feedback no debería ser un comentario aislado en una evaluación. Debe ser un proceso rastreable.
-Flujo
-#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).blue :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#deefff;stroke:#9cc4fc}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).blue [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).blue [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).blue :where(text,.label,.nodeLabel) {fill:#2c67c5;color:#2c67c5}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).orange :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#fee7db;stroke:#f6b48d}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).orange [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).orange [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).orange :where(text,.label,.nodeLabel) {fill:#87401d;color:#87401d}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).purple :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#efe5fe;stroke:#c1a3f7}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).purple [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).purple [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).purple :where(text,.label,.nodeLabel) {fill:#4e2f88;color:#4e2f88}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).green :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#daf4e4;stroke:#9dd8a5}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).green [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).green [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1ld_ :is(.node,.pele-node).green :where(text,.label,.nodeLabel) {fill:#2c6732;color:#2c6732}#chatgpt-mermaid-_r_1ld_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_1ld_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1ld_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1ld_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_1ld_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_1ld_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_1ld_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_1ld_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_1ld_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_1ld_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1ld_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1ld_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;}#chatgpt-mermaid-_r_1ld_ p{margin:0;}#chatgpt-mermaid-_r_1ld_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .cluster-label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .cluster-label span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_1ld_ .label text,#chatgpt-mermaid-_r_1ld_ span{fill:rgb(13, 13, 13);color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .node rect,#chatgpt-mermaid-_r_1ld_ .node circle,#chatgpt-mermaid-_r_1ld_ .node ellipse,#chatgpt-mermaid-_r_1ld_ .node polygon,#chatgpt-mermaid-_r_1ld_ .node path{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .rough-node .label text,#chatgpt-mermaid-_r_1ld_ .node .label text,#chatgpt-mermaid-_r_1ld_ .image-shape .label,#chatgpt-mermaid-_r_1ld_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_1ld_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .rough-node .label,#chatgpt-mermaid-_r_1ld_ .node .label,#chatgpt-mermaid-_r_1ld_ .image-shape .label,#chatgpt-mermaid-_r_1ld_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_1ld_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_1ld_ .root .anchor path{fill:rgb(143, 143, 143)!important;stroke-width:0;stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1ld_ .arrowheadPath{fill:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1ld_ .edgePath .path{stroke:rgb(143, 143, 143);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .flowchart-link{stroke:rgb(143, 143, 143);fill:none;}#chatgpt-mermaid-_r_1ld_ .edgeLabel{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1ld_ .edgeLabel p{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1ld_ .edgeLabel rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1ld_ .labelBkg{background-color:rgba(252, 252, 252, 0.5);}#chatgpt-mermaid-_r_1ld_ .cluster rect{fill:rgb(243, 243, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .cluster text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ .cluster span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:12px;background:rgb(243, 243, 243);border:1px solid rgba(0, 0, 0, 0.1);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_1ld_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1ld_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_1ld_ .icon-shape,#chatgpt-mermaid-_r_1ld_ .image-shape{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1ld_ .icon-shape p,#chatgpt-mermaid-_r_1ld_ .image-shape p{background-color:rgb(252, 252, 252);padding:2px;}#chatgpt-mermaid-_r_1ld_ .icon-shape .label rect,#chatgpt-mermaid-_r_1ld_ .image-shape .label rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1ld_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_1ld_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_1ld_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_1ld_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_1ld_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_1ld_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_1ld_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_1ld_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1ld_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_1ld_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1ld_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1ld_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1ld_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_1ld_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_1ld_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .node rect,#chatgpt-mermaid-_r_1ld_ .node circle,#chatgpt-mermaid-_r_1ld_ .node ellipse,#chatgpt-mermaid-_r_1ld_ .node polygon,#chatgpt-mermaid-_r_1ld_ .node path{fill:rgb(229, 243, 255);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1ld_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_1ld_ .mermaid-decision .label-container{fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-dasharray:2px,2px;}#chatgpt-mermaid-_r_1ld_ .edgePaths .flowchart-link{stroke:rgb(143, 143, 143);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_1ld_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1ld_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;}Evaluación completada¿Requiere feedback?Feedback asignadoSesión con agenteCompromisos y planSeguimientoMejora verificadaSíNo
-
-
-
-
-
-Contenido
-- Agente.
-- Evaluación relacionada.
-- Evaluador / supervisor responsable.
-- Fecha de feedback.
-- Hallazgo.
-- Fortalezas.
-- Oportunidades de mejora.
-- Compromisos.
-- Fecha de seguimiento.
-- Estado.
-Vistas
-Vista	Nombre
-Listado	quality.coaching.index
-Detalle	quality.coaching.show
-Crear sesión	quality.coaching.create
-Seguimiento	quality.coaching.follow-up
-
-Estados
-- Pendiente.
-- Programado.
-- Realizado.
-- Seguimiento pendiente.
-- Cerrado.
-- Cancelado.
-Acciones
-- Programar feedback.
-- Registrar sesión.
-- Crear compromiso.
-- Establecer seguimiento.
-- Marcar compromiso cumplido.
-- Cerrar seguimiento.
-Plan de mejora
-Cuando un agente presenta patrones recurrentes de incumplimiento, debería poder abrirse un plan de mejora.
-
-Este plan no debe ser simplemente una colección de feedbacks. Debe definir:
-- Problema identificado.
-- Objetivo de mejora.
-- Indicador medible.
-- Acciones.
-- Responsable.
-- Fecha límite.
-- Evaluaciones de seguimiento.
-- Resultado.
-
-3.9 Calibración
-Nombre
-quality.calibration.index
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-11
-
-
-
-
-
-
-
-
-
-
-
-Propósito
-Garantizar que diferentes evaluadores interpreten los criterios de manera consistente.
-Flujo
-1. Se selecciona una interacción.
-2. Se asigna a varios evaluadores.
-3. Cada evaluador realiza su evaluación independiente.
-4. Se comparan los resultados.
-5. Se identifican discrepancias.
-6. Se discuten los criterios.
-7. Se registran acuerdos.
-8. Se documenta la calibración.
-Vistas
-Vista	Nombre
-Listado	quality.calibration.index
-Crear sesión	quality.calibration.create
-Detalle	quality.calibration.show
-Comparación	quality.calibration.compare
-Resultado	quality.calibration.result
-
-Comparación
-Comparación de evaluadores
-Criterio	QA 1	QA 2	QA 3
-Empatía	100	50	100
-Validación	100	100	100
-Resolución	50	100	50
-
-Representación ilustrativa de una discrepancia.
-Indicadores de calibración
-- Diferencia de score entre evaluadores.
-- Porcentaje de criterios con consenso.
-- Criterios con mayor discrepancia.
-- Consistencia individual de evaluadores.
-- Discrepancias recurrentes.
-Acciones
-- Registrar acuerdo.
-- Definir criterio de interpretación.
-- Crear minuta.
-- Actualizar guía de evaluación.
-- Generar seguimiento.
-Una calibración no debería sobrescribir silenciosamente evaluaciones originales.
-
-Los resultados individuales deben preservar su trazabilidad. Si existe un resultado consensuado, debe quedar documentado como resultado de calibración, con sus participantes, acuerdos y decisiones.
-
-3.10 Analítica & Reportes
-Nombre
-quality.analytics.dashboard
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-13
-
-
-
-
-
-
-
-
-
-
-
-Esta área no debería duplicar ReportingModule. QA debe ser dueño de la interpretación y consulta de calidad, mientras Reporting puede actuar como infraestructura o servicio transversal de reportes.
-Vistas propuestas
-Vista	Nombre	Propósito
-General	quality.analytics.dashboard	Tendencia y distribución de calidad
-Agentes	quality.analytics.agents	Calidad individual
-Equipos	quality.analytics.teams	Comparación por equipo
-Colas	quality.analytics.queues	Comparación por servicio
-Criterios	quality.analytics.criteria	Incumplimientos por criterio
-Tendencias	quality.analytics.trends	Evolución histórica
-Reportes	quality.reports.index	Reportes y exportaciones
-
-Indicadores
-Indicador	Descripción
-Score promedio	Calidad ponderada del período
-Evaluaciones realizadas	Volumen evaluado
-Cumplimiento de muestreo	Evaluaciones realizadas vs meta
-Red Flags	Incumplimientos críticos
-Calidad por equipo	Comparativa de equipos
-Calidad por agente	Desempeño individual
-Calidad por cola	Desempeño por servicio
-Tendencia	Evolución del score
-Incumplimientos	Criterios con mayor frecuencia de fallos
-Reincidencia	Hallazgos recurrentes
-Coaching realizado	Feedback ejecutado
-Mejora	Evolución posterior al coaching
-
-Ejemplo de análisis de criterios
-En lugar de mostrar únicamente un ranking de agentes, QA debe poder identificar problemas sistémicos.
-Principales oportunidades de mejora
-Ejemplo ilustrativo
-
-0%5%10%15%20%ValidaciónEmpatíaResoluciónCierreIdentificación
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-Esto permite que la gestión de QA identifique problemas de formación, procedimientos, herramientas, información o procesos, y no atribuya todos los problemas al agente.
-
-4. Arquitectura del módulo
-El rediseño funcional no debería exigir una reconstrucción completa del módulo desde cero.
-
-El módulo actual tiene estructuras relacionadas con evaluaciones, criterios, versiones, criterios por cola, Red Flags, scores, feedback y calibración. La propuesta busca evolucionar estas capacidades, no descartarlas. 
-modulos-casos-de-uso.md
-
-Estructura conceptual
-#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).blue :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#deefff;stroke:#9cc4fc}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).blue [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).blue [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).blue :where(text,.label,.nodeLabel) {fill:#2c67c5;color:#2c67c5}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).purple :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#efe5fe;stroke:#c1a3f7}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).purple [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).purple [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).purple :where(text,.label,.nodeLabel) {fill:#4e2f88;color:#4e2f88}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).orange :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#fee7db;stroke:#f6b48d}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).orange [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).orange [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).orange :where(text,.label,.nodeLabel) {fill:#87401d;color:#87401d}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).green :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#daf4e4;stroke:#9dd8a5}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).green [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).green [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o2_ :is(.node,.pele-node).green :where(text,.label,.nodeLabel) {fill:#2c6732;color:#2c6732}#chatgpt-mermaid-_r_1o2_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_1o2_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1o2_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1o2_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_1o2_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_1o2_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_1o2_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_1o2_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_1o2_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_1o2_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o2_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o2_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;}#chatgpt-mermaid-_r_1o2_ p{margin:0;}#chatgpt-mermaid-_r_1o2_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .cluster-label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .cluster-label span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_1o2_ .label text,#chatgpt-mermaid-_r_1o2_ span{fill:rgb(13, 13, 13);color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .node rect,#chatgpt-mermaid-_r_1o2_ .node circle,#chatgpt-mermaid-_r_1o2_ .node ellipse,#chatgpt-mermaid-_r_1o2_ .node polygon,#chatgpt-mermaid-_r_1o2_ .node path{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .rough-node .label text,#chatgpt-mermaid-_r_1o2_ .node .label text,#chatgpt-mermaid-_r_1o2_ .image-shape .label,#chatgpt-mermaid-_r_1o2_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_1o2_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .rough-node .label,#chatgpt-mermaid-_r_1o2_ .node .label,#chatgpt-mermaid-_r_1o2_ .image-shape .label,#chatgpt-mermaid-_r_1o2_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_1o2_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_1o2_ .root .anchor path{fill:rgb(143, 143, 143)!important;stroke-width:0;stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o2_ .arrowheadPath{fill:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o2_ .edgePath .path{stroke:rgb(143, 143, 143);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .flowchart-link{stroke:rgb(143, 143, 143);fill:none;}#chatgpt-mermaid-_r_1o2_ .edgeLabel{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1o2_ .edgeLabel p{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o2_ .edgeLabel rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o2_ .labelBkg{background-color:rgba(252, 252, 252, 0.5);}#chatgpt-mermaid-_r_1o2_ .cluster rect{fill:rgb(243, 243, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .cluster text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ .cluster span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:12px;background:rgb(243, 243, 243);border:1px solid rgba(0, 0, 0, 0.1);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_1o2_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o2_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_1o2_ .icon-shape,#chatgpt-mermaid-_r_1o2_ .image-shape{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1o2_ .icon-shape p,#chatgpt-mermaid-_r_1o2_ .image-shape p{background-color:rgb(252, 252, 252);padding:2px;}#chatgpt-mermaid-_r_1o2_ .icon-shape .label rect,#chatgpt-mermaid-_r_1o2_ .image-shape .label rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o2_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_1o2_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_1o2_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_1o2_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_1o2_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_1o2_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_1o2_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_1o2_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o2_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_1o2_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o2_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1o2_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1o2_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_1o2_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_1o2_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .node rect,#chatgpt-mermaid-_r_1o2_ .node circle,#chatgpt-mermaid-_r_1o2_ .node ellipse,#chatgpt-mermaid-_r_1o2_ .node polygon,#chatgpt-mermaid-_r_1o2_ .node path{fill:rgb(229, 243, 255);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1o2_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_1o2_ .mermaid-decision .label-container{fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-dasharray:2px,2px;}#chatgpt-mermaid-_r_1o2_ .edgePaths .flowchart-link{stroke:rgb(143, 143, 143);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_1o2_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o2_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;}QualityModuleQuality ManagementEvaluation EngineCoachingCalibrationAnalyticsFormsCriteriaQueue ConfigurationEvaluationScoreCritical FindingsFeedbackImprovement PlansFollow-upsCalibration SessionsComparisonConsensusQuality KPIsTrendsReports
-
-
-
-
-
-Es una división conceptual del dominio, no una recomendación de crear submódulos Laravel independientes.
-Entidades conceptuales
-Entidad	Responsabilidad
-EvaluationForm	Instrumento de evaluación
-FormVersion	Versión inmutable del formulario
-QualityCriterion	Definición del criterio
-CriterionVersion	Definición versionada
-FormSection	Categoría del formulario
-FormCriterion	Criterio vinculado al formulario
-QueueQualityConfiguration	Configuración de QA por cola
-Evaluation	Evaluación de una interacción
-EvaluationScore	Resultado por criterio
-EvaluationCriticalFinding	Hallazgo crítico
-Feedback	Retroalimentación
-CoachingSession	Sesión de coaching
-ImprovementPlan	Plan de mejora
-ImprovementAction	Acción de mejora
-CalibrationSession	Sesión de calibración
-CalibrationParticipant	Participante
-CalibrationResult	Acuerdo o resultado consensuado
-
-Esta lista es un modelo conceptual inicial. No implica que todas las entidades deban convertirse inmediatamente en tablas.
-
-5. Flujo de trabajo integral
-#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).blue :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#deefff;stroke:#9cc4fc}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).blue [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).blue [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).blue :where(text,.label,.nodeLabel) {fill:#2c67c5;color:#2c67c5}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).purple :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#efe5fe;stroke:#c1a3f7}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).purple [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).purple [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).purple :where(text,.label,.nodeLabel) {fill:#4e2f88;color:#4e2f88}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).orange :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#fee7db;stroke:#f6b48d}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).orange [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).orange [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).orange :where(text,.label,.nodeLabel) {fill:#87401d;color:#87401d}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).green :is(rect,circle,ellipse,polygon,path):where(:not(.label *)) {fill:#daf4e4;stroke:#9dd8a5}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).green [fill="none"]:where(:not(.label *)) {fill:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).green [stroke="none"]:where(:not(.label *)) {stroke:none}#chatgpt-mermaid-_r_1o9_ :is(.node,.pele-node).green :where(text,.label,.nodeLabel) {fill:#2c6732;color:#2c6732}#chatgpt-mermaid-_r_1o9_{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;fill:rgb(13, 13, 13);}@keyframes edge-animation-frame{from{stroke-dashoffset:0;}}@keyframes dash{to{stroke-dashoffset:0;}}#chatgpt-mermaid-_r_1o9_ .edge-animation-slow{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 50s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1o9_ .edge-animation-fast{stroke-dasharray:9,5!important;stroke-dashoffset:900;animation:dash 20s linear infinite;stroke-linecap:round;}#chatgpt-mermaid-_r_1o9_ .error-icon{fill:rgb(243, 243, 243);}#chatgpt-mermaid-_r_1o9_ .error-text{fill:rgb(13, 13, 13);stroke:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .edge-thickness-normal{stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .edge-thickness-thick{stroke-width:3.5px;}#chatgpt-mermaid-_r_1o9_ .edge-pattern-solid{stroke-dasharray:0;}#chatgpt-mermaid-_r_1o9_ .edge-thickness-invisible{stroke-width:0;fill:none;}#chatgpt-mermaid-_r_1o9_ .edge-pattern-dashed{stroke-dasharray:3;}#chatgpt-mermaid-_r_1o9_ .edge-pattern-dotted{stroke-dasharray:2;}#chatgpt-mermaid-_r_1o9_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o9_ .marker.cross{stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o9_ svg{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:16px;}#chatgpt-mermaid-_r_1o9_ p{margin:0;}#chatgpt-mermaid-_r_1o9_ .label{font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .cluster-label text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .cluster-label span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .cluster-label span p{background-color:transparent;}#chatgpt-mermaid-_r_1o9_ .label text,#chatgpt-mermaid-_r_1o9_ span{fill:rgb(13, 13, 13);color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .node rect,#chatgpt-mermaid-_r_1o9_ .node circle,#chatgpt-mermaid-_r_1o9_ .node ellipse,#chatgpt-mermaid-_r_1o9_ .node polygon,#chatgpt-mermaid-_r_1o9_ .node path{fill:rgb(222, 234, 251);stroke:rgb(83, 154, 248);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .rough-node .label text,#chatgpt-mermaid-_r_1o9_ .node .label text,#chatgpt-mermaid-_r_1o9_ .image-shape .label,#chatgpt-mermaid-_r_1o9_ .icon-shape .label{text-anchor:middle;}#chatgpt-mermaid-_r_1o9_ .node .katex path{fill:#000;stroke:#000;stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .rough-node .label,#chatgpt-mermaid-_r_1o9_ .node .label,#chatgpt-mermaid-_r_1o9_ .image-shape .label,#chatgpt-mermaid-_r_1o9_ .icon-shape .label{text-align:center;}#chatgpt-mermaid-_r_1o9_ .node.clickable{cursor:pointer;}#chatgpt-mermaid-_r_1o9_ .root .anchor path{fill:rgb(143, 143, 143)!important;stroke-width:0;stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o9_ .arrowheadPath{fill:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o9_ .edgePath .path{stroke:rgb(143, 143, 143);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .flowchart-link{stroke:rgb(143, 143, 143);fill:none;}#chatgpt-mermaid-_r_1o9_ .edgeLabel{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1o9_ .edgeLabel p{background-color:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o9_ .edgeLabel rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o9_ .labelBkg{background-color:rgba(252, 252, 252, 0.5);}#chatgpt-mermaid-_r_1o9_ .cluster rect{fill:rgb(243, 243, 243);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .cluster text{fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ .cluster span{color:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ div.mermaidTooltip{position:absolute;text-align:center;max-width:200px;padding:2px;font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;font-size:12px;background:rgb(243, 243, 243);border:1px solid rgba(0, 0, 0, 0.1);border-radius:2px;pointer-events:none;z-index:100;}#chatgpt-mermaid-_r_1o9_ .flowchartTitleText{text-anchor:middle;font-size:18px;fill:rgb(13, 13, 13);}#chatgpt-mermaid-_r_1o9_ rect.text{fill:none;stroke-width:0;}#chatgpt-mermaid-_r_1o9_ .icon-shape,#chatgpt-mermaid-_r_1o9_ .image-shape{background-color:rgb(252, 252, 252);text-align:center;}#chatgpt-mermaid-_r_1o9_ .icon-shape p,#chatgpt-mermaid-_r_1o9_ .image-shape p{background-color:rgb(252, 252, 252);padding:2px;}#chatgpt-mermaid-_r_1o9_ .icon-shape .label rect,#chatgpt-mermaid-_r_1o9_ .image-shape .label rect{opacity:0.5;background-color:rgb(252, 252, 252);fill:rgb(252, 252, 252);}#chatgpt-mermaid-_r_1o9_ .label-icon{display:inline-block;height:1em;overflow:visible;vertical-align:-0.125em;}#chatgpt-mermaid-_r_1o9_ .node .label-icon path{fill:currentColor;stroke:revert;stroke-width:revert;}#chatgpt-mermaid-_r_1o9_ .node .neo-node{stroke:rgb(83, 154, 248);}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node rect,#chatgpt-mermaid-_r_1o9_ [data-look="neo"].cluster rect,#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node polygon{stroke:url(#chatgpt-mermaid-_r_1o9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].swimlane.cluster rect{filter:none;}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node path{stroke:url(#chatgpt-mermaid-_r_1o9_-gradient);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node .outer-path{filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node .neo-line path{stroke:rgb(83, 154, 248);filter:none;}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node circle{stroke:url(#chatgpt-mermaid-_r_1o9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].node circle .state-start{fill:#000000;}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].icon-shape .icon{fill:url(#chatgpt-mermaid-_r_1o9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o9_ [data-look="neo"].icon-shape .icon-neo path{stroke:url(#chatgpt-mermaid-_r_1o9_-gradient);filter:drop-shadow( 1px 2px 2px rgba(185,185,185,1));}#chatgpt-mermaid-_r_1o9_ .node text{font-size:14px;font-weight:600;letter-spacing:normal;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1o9_ .edgeLabels text{font-size:13px;font-weight:600;letter-spacing:-0.08px;fill:rgb(0, 79, 153);}#chatgpt-mermaid-_r_1o9_ .node tspan[font-weight="normal"],#chatgpt-mermaid-_r_1o9_ .edgeLabels tspan[font-weight="normal"]{font-weight:600;}#chatgpt-mermaid-_r_1o9_ .edgeLabel .label rect{opacity:1;rx:13px;ry:13px;fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .node rect,#chatgpt-mermaid-_r_1o9_ .node circle,#chatgpt-mermaid-_r_1o9_ .node ellipse,#chatgpt-mermaid-_r_1o9_ .node polygon,#chatgpt-mermaid-_r_1o9_ .node path{fill:rgb(229, 243, 255);stroke:rgba(0, 0, 0, 0.1);stroke-width:1px;}#chatgpt-mermaid-_r_1o9_ .node rect{rx:16px;ry:16px;}#chatgpt-mermaid-_r_1o9_ .mermaid-decision .label-container{fill:rgb(245, 250, 255);stroke:rgb(206, 219, 229);stroke-dasharray:2px,2px;}#chatgpt-mermaid-_r_1o9_ .edgePaths .flowchart-link{stroke:rgb(143, 143, 143);stroke-width:1px;stroke-linecap:round;stroke-linejoin:round;}#chatgpt-mermaid-_r_1o9_ .marker{fill:rgb(143, 143, 143);stroke:rgb(143, 143, 143);}#chatgpt-mermaid-_r_1o9_ :root{--mermaid-font-family:-apple-system-body,ui-sans-serif,-apple-system,system-ui,Segoe UI,Helvetica,Apple Color Emoji,Arial,sans-serif,Segoe UI Emoji,Segoe UI Symbol;}InteracciónSelección para evaluaciónAsignación a evaluadorEvaluaciónResultado¿Hallazgo?FeedbackPlan de mejoraSeguimientoAnalíticaCalibraciónSíNo
-
-
-
-
-
-Este flujo es el que debería conectar QA con la operación real.
-
-6. Roles y permisos
-Rol	Capacidades
-Administrador QA	Configuración general, formularios, criterios, asignaciones, permisos
-Evaluador QA	Evaluar, consultar evaluaciones asignadas, participar en calibración
-Coordinador QA	Supervisar evaluaciones, métricas, calibración, feedback y planes
-Supervisor	Consultar evaluaciones de su equipo, feedback y seguimiento
-Agente	Consultar sus evaluaciones y feedback autorizado
-Auditor	Consultar evidencias, resultados e historial sin modificar
-
-Los permisos deben aplicarse por acción y por alcance de datos. No basta con permitir el acceso al módulo.
-
-Por ejemplo:
-- quality.evaluations.view
-- quality.evaluations.create
-- quality.evaluations.evaluate
-- quality.evaluations.reopen
-- quality.evaluations.review
-- quality.forms.manage
-- quality.criteria.manage
-- quality.coaching.manage
-- quality.calibration.manage
-- quality.analytics.view
-- quality.reports.export
-También deben existir restricciones de alcance: propio, equipo, cola o global.
-
-7. Propuesta de rediseño de las vistas actuales
-La inventario actual contiene 10 vistas del módulo QA. Mi propuesta no es multiplicar las vistas indiscriminadamente, sino reorganizar las existentes y añadir las que verdaderamente hacen falta.
-
-Propuesta de inventario final objetivo.
-Vista	Nombre	Tipo
-1	quality.dashboard	Dashboard
-2	quality.evaluations.index	Listado
-3	quality.evaluations.show	Detalle / estación de evaluación
-4	quality.evaluations.result	Resultado
-5	quality.forms.index	Listado
-6	quality.forms.builder	Editor
-7	quality.forms.show	Detalle
-8	quality.criteria.index	Listado
-9	quality.criteria.show	Detalle
-10	quality.queue-configuration.index	Configuración
-11	quality.coaching.index	Listado
-12	quality.coaching.show	Detalle
-13	quality.coaching.create	Formulario
-14	quality.coaching.follow-up	Seguimiento
-15	quality.calibration.index	Listado
-16	quality.calibration.show	Detalle
-17	quality.calibration.compare	Comparación
-18	quality.calibration.create	Formulario
-19	quality.analytics.dashboard	Analítica
-20	quality.analytics.agents	Reporte
-21	quality.analytics.teams	Reporte
-22	quality.analytics.queues	Reporte
-23	quality.analytics.criteria	Reporte
-24	quality.analytics.trends	Reporte
-25	quality.reports.index	Reportes
-
-25 rutas lógicas objetivo, no necesariamente 25 archivos Blade. Listados, formularios, detalles y widgets pueden reutilizar componentes y patrones.
-Vistas que consolidaría
-Actual	Propuesta
-evaluation-index.blade.php	evaluations.index
-evaluation-form.blade.php	Estación de evaluación, integrada con detalle
-evaluation-detail.blade.php	Resultado / detalle
-criteria-list.blade.php	criteria.index
-criteria-form.blade.php	Editor del criterio
-manage-queue-criteria.blade.php	Configuración por cola
-feedback-form.blade.php	Feedback y coaching
-calibration-form.blade.php	Crear sesión / registrar calibración
-team-evaluation-selector.blade.php	Selector reutilizable, no necesariamente una vista independiente
-queue-list.blade.php	Revisar su propósito; probablemente configuración o selección reutilizable
-
-
-8. Diseño visual
-Dirección estética
-
-Teal / Quality
-#0F766E · Identidad visual QA
-
-
-Slate 900
-#0F172A · Texto principal
-
-
-Slate 50
-#F8FAFC · Fondo
-
-
-Red
-#DC2626 · Incumplimientos críticos
-
-
-Amber
-#D97706 · Advertencias
-
-
-Blue
-#2563EB · Acciones y navegación
-
-
-QA podría utilizar el color teal como identidad de área dentro de OPSIS, manteniendo la coherencia con la interfaz global del sistema.
-Principios visuales
-- Dashboards orientados a decisiones.
-- Tablas operativas con filtros persistentes.
-- Evaluaciones en layouts de dos paneles.
-- Indicadores con significado y contexto.
-- No utilizar rankings sin información contextual.
-- Feedback con timeline.
-- Red Flags visualmente prominentes.
-- Componentes reutilizables.
-- Responsive, pero priorizando escritorio.
-
-9. Plan de implementación
-No implementaría las 25 vistas en una sola entrega.
-
-Lo dividiría en cuatro incrementos, cada uno con un resultado usable.
-Fase 1 · Core QA
-Evaluar y medir
-- Dashboard QA.
-- Evaluaciones.
-- Formulario de evaluación.
-- Criterios.
-- Red Flags.
-- Configuración por cola.
-- Resultado.
-  
-  Resultado: QA operativo y trazable.
-
-
-Fase 2 · Mejora
-Feedback y coaching
-- Feedback.
-- Sesiones.
-- Compromisos.
-- Planes de mejora.
-- Seguimiento.
-  
-  Resultado: QA deja de ser únicamente evaluativo.
-
-
-Fase 3 · Consistencia
-Calibración
-- Sesiones.
-- Comparación.
-- Discrepancias.
-- Acuerdos.
-- Historial.
-  
-  Resultado: consistencia del proceso de evaluación.
-
-
-Fase 4 · Inteligencia
-Analítica avanzada
-- Tendencias.
-- Reincidencias.
-- Análisis por criterio.
-- Comparación de equipos.
-- Impacto del coaching.
-- Identificación de patrones.
-  
-  Resultado: gestión de calidad basada en evidencia.
-
-
-
-10. Mi recomendación final
-QA debe convertirse en un ciclo de mejora continua.
-Interacción → Evaluación → Hallazgo → Feedback → Mejora → Seguimiento → Analítica
-
-No construiría un módulo de QA lleno de CRUDs. Construiría una estación de trabajo para evaluadores, una herramienta de seguimiento para supervisores y una fuente de información para la toma de decisiones del Contact Center.
-
-La prioridad que establecería para OPSIS sería:
-1. Rediseñar la estación de evaluación — es el corazón del módulo.
-2. Consolidar formularios, criterios y configuración por cola.
-3. Construir un dashboard útil, no solamente decorativo.
-4. Incorporar un ciclo de feedback y coaching rastreable.
-5. Implementar calibración.
-6. Evolucionar hacia analítica de calidad y detección de patrones.
-La primera entrega debe permitir evaluar una interacción de principio a fin, obtener un resultado confiable, identificar hallazgos y dar seguimiento a la mejora.
-
-Ese sería el punto de partida más sólido para rediseñar QA en OPSIS sin volver a caer en una reconstrucción extensa que no llegue a un producto operativo.
-
-Si seguimos este diseño, el siguiente paso lógico es definir el PRD funcional del módulo QA y el inventario definitivo de vistas, casos de uso, entidades y permisos, antes de modificar código.
+# Rediseño del módulo de Calidad (QA) — OPSIS
+
+> **Estado:** propuesta ajustada · **Módulo:** `QualityModule`
+> **Fecha:** 2026-11-25
+> **Base del análisis:** código, migraciones, base de datos y documentación existente.
+> **Regla de este documento:** no se asume implementada ninguna funcionalidad que no exista en el repositorio.
 
 ---
 
-Si QA (`QualityModule`) es una entrada desplegable del sidebar, no deberíamos convertir cada una de las 25 vistas propuestas en una opción del menú. Eso generaría un menú demasiado extenso y dificultaría la navegación.
+## 0. Resumen ejecutivo
 
-**El sidebar debe representar áreas de trabajo, no el inventario completo de vistas del módulo.**
-
-Diseñaría QA con una jerarquía de navegación que responda a las tareas del usuario: monitorear calidad, evaluar interacciones, gestionar mejoras y administrar el sistema.
-
-# **1. Propuesta de sidebar para QA**
-
-# **Calidad (QA)**
-
-Gestión y aseguramiento de calidad
-
-**Centro de Calidad**
-
-**Evaluaciones**
-
-&#x20;Bandeja de evaluaciones
-
-&#x20;Mis evaluaciones
-
-**Coaching & Feedback**
-
-**Calibración**
-
-**Analítica**
-
-&#x20;Calidad por agente
-
-&#x20;Calidad por equipo
-
-&#x20;Calidad por cola
-
-&#x20;Tendencias y criterios
-
-**Configuración**
-
-&#x20;Formularios
-
-&#x20;Criterios
-
-&#x20;Configuración por cola
-
-Representación conceptual del menú desplegable, no una captura real de OPSIS.
-
-# **2. Estructura definitiva del menú**
-
-Mi propuesta sería mantener **6 entradas de navegación principales** dentro de QA, con submenús únicamente donde aportan valor.
-
-| Entrada                   | Ruta sugerida                 | Propósito                                            |
-| ------------------------- | ----------------------------- | ---------------------------------------------------- |
-| &#x20;Centro de Calidad   | `quality.dashboard`           | Visión general, alertas, KPIs y prioridades.         |
-| &#x20;Evaluaciones        | `quality.evaluations.index`   | Administrar, ejecutar y consultar evaluaciones.      |
-| &#x20;Coaching & Feedback | `quality.coaching.index`      | Gestionar retroalimentación, sesiones y mejoras.     |
-| &#x20;Calibración         | `quality.calibration.index`   | Alinear criterios y consistencia entre evaluadores.  |
-| &#x20;Analítica           | `quality.analytics.dashboard` | Analizar resultados, tendencias y desempeño.         |
-| &#x20;Configuración       | `quality.forms.index`         | Configurar formularios, criterios y reglas por cola. |
-
-## **3. ¿Qué vistas se esconden detrás de cada entrada?**
-
-No todas las vistas necesitan estar visibles en el sidebar. Algunas son vistas de contexto que se acceden desde una tabla, detalle, botón o acción.
-
-### **01. Centro de Calidad**
-
-**Entrada directa, sin submenú.**
-
-Ruta: `quality.dashboard`
-
-Contenido:
-
-- KPI de calidad general.
-- Evaluaciones realizadas y pendientes.
-- Red Flags.
-- Distribución de calidad por equipo.
-- Tendencia histórica.
-- Criterios con mayores fallos.
-- Alertas de trabajo prioritario.
-- Seguimiento del cumplimiento de muestreo.
-
-Accesos contextuales:
-
-Desde el dashboard, el usuario puede ir directamente a las evaluaciones pendientes, agentes con oportunidades de mejora, sesiones de coaching pendientes o tendencias.
-
-### **02. Evaluaciones**
-
-**Entrada con submenú opcional.**
-
-Ruta principal: `quality.evaluations.index`
-
-| Subentrada              | Ruta                        | Descripción                                                   |
-| ----------------------- | --------------------------- | ------------------------------------------------------------- |
-| Bandeja de evaluaciones | `quality.evaluations.index` | Evaluaciones asignadas, pendientes, en proceso y completadas. |
-| Mis evaluaciones        | `quality.evaluations.mine`  | Trabajo asignado al evaluador actual.                         |
-
-Vistas de contexto (no menú):
-
-- `quality.evaluations.show` — estación de evaluación.
-- `quality.evaluations.result` — resultado detallado.
-- `quality.evaluations.review` — revisión, si se implementa como proceso independiente.
-- Historial de evaluación — sección dentro del resultado.
-
-**Mi recomendación**
-
-No crearía un submenú separado para Resultados. Los resultados deben consultarse desde la bandeja, el agente, el equipo, la interacción o el dashboard. La bandeja puede tener filtros por estado, periodo y evaluador.
-
-### **03. Coaching & Feedback**
-
-**Entrada directa a la gestión de mejora.**
-
-Ruta: `quality.coaching.index`
-
-Esta sección es la bandeja de trabajo para supervisores, coordinadores y responsables de seguimiento.
-
-Vistas de contexto:
-
-| Vista               | Ruta                         | Propósito                                                |
-| ------------------- | ---------------------------- | -------------------------------------------------------- |
-| Bandeja de coaching | `quality.coaching.index`     | Feedback pendiente, programado, realizado y seguimiento. |
-| Detalle de coaching | `quality.coaching.show`      | Consulta de sesión, acuerdos, historial y resultados.    |
-| Crear sesión        | `quality.coaching.create`    | Registrar una nueva sesión.                              |
-| Seguimiento         | `quality.coaching.follow-up` | Revisar compromisos y avances.                           |
-
-No incluiría Crear sesión como subentrada del sidebar. Es una acción de la bandeja, de una evaluación o de un perfil de agente.
-
-### **04. Calibración**
-
-**Entrada directa a las sesiones de calibración.**
-
-Ruta: `quality.calibration.index`
-
-| Vista                   | Ruta                          | Propósito                                             |
-| ----------------------- | ----------------------------- | ----------------------------------------------------- |
-| Sesiones de calibración | `quality.calibration.index`   | Historial, próximas sesiones y sesiones en curso.     |
-| Detalle de sesión       | `quality.calibration.show`    | Participantes, interacción, acuerdos y observaciones. |
-| Crear sesión            | `quality.calibration.create`  | Programar y preparar una sesión.                      |
-| Comparación             | `quality.calibration.compare` | Comparar evaluaciones de una misma interacción.       |
-| Resultado               | `quality.calibration.result`  | Registrar consenso, discrepancias y conclusiones.     |
-
-Las vistas de comparación y resultado se acceden desde una sesión, no desde el sidebar.
-
-### **05. Analítica**
-
-**Entrada con submenú.**
-
-Ruta principal: `quality.analytics.dashboard`
-
-| Subentrada | Ruta                          |
-| ---------- | ----------------------------- |
-| Resumen    | `quality.analytics.dashboard` |
-| Por agente | `quality.analytics.agents`    |
-| Por equipo | `quality.analytics.teams`     |
-| Por cola   | `quality.analytics.queues`    |
-| Criterios  | `quality.analytics.criteria`  |
-| Tendencias | `quality.analytics.trends`    |
-
-Reportes y exportaciones:
-
-No los separaría necesariamente como una entrada independiente. Los reportes exportables deberían estar disponibles dentro de los dashboards y vistas analíticas.
-
-Si en el futuro existe un catálogo de reportes parametrizados, entonces sí tendría sentido añadir `quality.reports.index` como vista independiente, sin necesidad de que sea otra entrada del menú.
-
-### **06. Configuración**
-
-**Entrada con submenú, restringida a permisos administrativos.**
-
-Ruta principal: `quality.forms.index`
-
-| Subentrada             | Ruta                                | Propósito                                        |
-| ---------------------- | ----------------------------------- | ------------------------------------------------ |
-| Formularios            | `quality.forms.index`               | Gestionar scorecards y versiones.                |
-| Criterios              | `quality.criteria.index`            | Catálogo reutilizable de criterios.              |
-| Configuración por cola | `quality.queue-configuration.index` | Definir formularios, muestreo y reglas por cola. |
-
-Vistas de contexto:
-
-| Vista                 | Ruta                      |
-| --------------------- | ------------------------- |
-| Crear formulario      | `quality.forms.create`    |
-| Editar formulario     | `quality.forms.edit`      |
-| Detalle de formulario | `quality.forms.show`      |
-| Editor de formulario  | `quality.forms.builder`   |
-| Detalle de criterio   | `quality.criteria.show`   |
-| Crear criterio        | `quality.criteria.create` |
-| Editar criterio       | `quality.criteria.edit`   |
-
-Estas acciones se ejecutan desde las respectivas listas y detalles.
-
-# **4. Cómo se vería el árbol de navegación técnico**
-
-Este sería el árbol que propondría para el `MenuHelper`, manteniendo una estructura compacta y coherente con OPSIS.
+El objetivo sigue siendo convertir QA en un ciclo de mejora continua:
 
 ```
-Quality
-├── Centro de Calidad
-│   └── quality.dashboard
-│
-├── Evaluaciones
-│   ├── Bandeja de evaluaciones
-│   │   └── quality.evaluations.index
-│   └── Mis evaluaciones
-│       └── quality.evaluations.mine
-│
-├── Coaching & Feedback
-│   └── quality.coaching.index
-│
-├── Calibración
-│   └── quality.calibration.index
-│
-├── Analítica
-│   ├── Resumen
-│   │   └── quality.analytics.dashboard
-│   ├── Por agente
-│   │   └── quality.analytics.agents
-│   ├── Por equipo
-│   │   └── quality.analytics.teams
-│   ├── Por cola
-│   │   └── quality.analytics.queues
-│   ├── Criterios
-│   │   └── quality.analytics.criteria
-│   └── Tendencias
-│       └── quality.analytics.trends
-│
-└── Configuración
-    ├── Formularios
-    │   └── quality.forms.index
-    ├── Criterios
-    │   └── quality.criteria.index
-    └── Configuración por cola
-        └── quality.queue-configuration.index
+Interacción → Evaluación → Hallazgo → Feedback → Mejora → Seguimiento → Analítica
 ```
 
-Las vistas show, create, edit, builder, compare y result no son entradas de navegación, sino páginas de contexto.
+Pero el punto de partida real no es "un módulo con formularios, feedback y calibración", sino **un módulo de evaluación con criterios versionados y cuatro capacidades todavía primitivas**. La propuesta se ajusta a ese estado.
 
-# **5. Organización visual y comportamiento**
+### Qué cambia respecto a la versión anterior de este documento
 
-Aplicaría estas reglas al sidebar:
+| Tema | Versión anterior | Versión ajustada |
+|---|---|---|
+| Fuente de casos de uso | Citaba `modulos-casos-de-uso.md` y `VIEWS_INVENTORY.md` | Esos archivos **no existen en el repositorio**. El catálogo de casos de uso debe crearse en la Fase 0 |
+| Estado del módulo | Asumía formularios, feedback y calibración evolucionables | Se documenta qué existe realmente y qué es nuevo |
+| Red Flags | "Impacto configurable" | Hoy la penalización **se muestra pero no se aplica**; es un bug activo |
+| Calibración | "No debe sobrescribir" | Hoy **sobrescribe** el score original |
+| Colas | "No perpetuar la duplicación" | Se confirma la duplicación y se define el mapeo y el dueño único |
+| Interacción | "Seleccionar interacción" | No existe vínculo con `call_records`; `clip_id` apunta a una tabla inexistente |
+| Navegación | 25 rutas lógicas como objetivo, sin árbol de sidebar consistente | 6 áreas de trabajo; las vistas de contexto no son ítems del sidebar |
+| Analítica | Vista `quality.reports.index` | Se reutiliza ReportingModule para exportar; no se crea un segundo motor de reportes |
+| Diseño visual | Paleta teal propia | Se reutilizan los tokens `wfm-*` existentes (`--color-wfm-tertiary` ya es teal) |
+| Test | "Cobertura validada" | La suite de tests **no corre hoy**; hay que arreglarla antes de tocar QA |
 
-| Regla                      | Comportamiento                                      |
-| -------------------------- | --------------------------------------------------- |
-| &#x20;Centro de Calidad    | Acceso directo.                                     |
-| &#x20;Entradas con submenú | Expandir/contraer.                                  |
-| &#x20;Vista activa         | Resaltar subentrada y mantener grupo expandido.     |
-| &#x20;Configuración        | Mostrar según permisos.                             |
-| &#x20;Permisos             | Ocultar opciones no autorizadas.                    |
-| &#x20;Vistas de detalle    | Navegar desde acciones contextuales.                |
-| &#x20;Pendientes           | Mostrar badges solo cuando aporten valor operativo. |
+### Tres decisiones bloqueantes
 
-# **6. Decisión arquitectónica que tomaría**
+Antes de implementar cualquier vista hay que cerrar:
 
-**QA debe tener una navegación de 6 áreas, no de 25 vistas.**
+1. **Identidad:** ¿se mantiene ULID (BaseModel actual) o se migra QA a `bigint` como propone `docs/tmp/Model.md`?
+2. **Interacción:** ¿se evalúa `call_records` (existe, con `employee_id` y `queue_id`) o clips de videoparser (la tabla no existe en esta BD)?
+3. **Colas:** ¿se migran las 11 `quality_queues` a `call_queues` con `is_quality_evaluable`, o se mantiene un mapeo temporal?
 
-**Monitorear**
+---
 
-Centro de Calidad
+## 1. Estado verificado del módulo
 
-**Evaluar**
+### 1.1 Inventario real
 
-Evaluaciones
+| Elemento | Cantidad | Detalle |
+|---|---|---|
+| Rutas | 11 | `php artisan route:list --path=quality` |
+| Componentes Livewire | 10 | Evaluation, Criteria, Queue, Feedback, Calibration, TeamSelector |
+| Vistas Blade | 10 | `Resources/Views/livewire/*.blade.php` |
+| Tablas propias | 10 | `quality_*` |
+| Permisos | 10 | `quality.*` en `RolesAndPermissionsSeeder` |
+| Entradas en el sidebar | 2 | `Calidad > Evaluaciones` y `Nueva Evaluación` |
+| Criterios cargados | 117 | 117 versiones, 117 asignaciones cola-criterio |
+| Red Flags cargados | 11 | Catálogo global, sin asociación por cola |
+| Evaluaciones | 0 | Base local; confirmar volumen en producción |
+| Colas QA | 11 | `quality_queues` (ULID) |
+| Colas Connect | 8 | `call_queues` (bigint), sin `is_quality_evaluable` |
 
-**Mejorar**
+### 1.2 Capacidades reales vs. supuestas
 
-Coaching & Feedback
+| Afirmación habitual | Realidad verificada | Evidencia |
+|---|---|---|
+| Existe el concepto de formulario | No. Solo criterios sueltos asignados a una cola | `quality_criteria`, `quality_queue_criteria` |
+| Las escalas son configurables | No. El form usa un switch Sí/No | `evaluation-form.blade.php:45-46` |
+| Se soporta parcial / N/A | No | `EvaluationFormData` solo guarda `cumple: bool` |
+| Los Red Flags restan puntos | **No.** `perdida` se muestra pero no se aplica | `StoreEvaluationAction.php:23` vs `evaluation-form.blade.php:73` |
+| La calibración preserva el original | **No.** Sobrescribe `score` y cambia estado | `StoreCalibrationAction.php:21-34` |
+| Feedback es un proceso rastreable | No. Es un `text` por evaluación | `quality_feedback` |
+| La evaluación se vincula a una interacción | No. `clip_id` apunta a `processed_clips`, tabla inexistente | `2026_07_01_000011_add_clip_id...` |
+| El dashboard existe | No. Hay permiso, no ruta ni vista | `quality.dashboard.view` |
+| El scoring alimenta analítica | Roto por tipo de ID | `fact_quality.source_evaluation_id` bigint vs ULID |
+| Las policies limitan por alcance | No. Solo validan permiso global | `EvaluationPolicy.php` |
+| La suite de tests pasa | No. Falla por migración Postgres en SQLite | `tests/TestCase.php` + `AnalyticsModule` |
 
-**Alinear**
+### 1.3 Bloqueadores P0 (antes de construir vistas)
 
-Calibración
+1. **Suite de tests rota.** `php artisan test tests/Feature/QualityModule` termina en 13 fallos y 0 assertions. Causa: `phpunit.xml` fuerza SQLite y la migración de `AnalyticsModule` ejecuta `CREATE OR REPLACE VIEW` (solo Postgres).
+2. **`fact_quality` incompatible.** `source_evaluation_id` es `bigint`; `quality_evaluations.id` es ULID (`char(26)`). `RefreshDataMartJob.php:333` insertará un string en un bigint. Además usa `$ev->max_score`, atributo inexistente (`:335`).
+3. **Red Flags sin impacto.** El score es solo `sum(puntaje)`; la penalización configurada nunca se resta.
+4. **Colas duplicadas sin mapeo.** 11 códigos QA (`AU`, `CM-Tr`, `Fact`…) contra 8 nombres CSQ (`CSQ_FARMACIA`…). No hay tabla de correspondencia ni `is_quality_evaluable`.
+5. **Sin entidad interacción.** No se puede muestrear ni evaluar una llamada real.
+6. **Máquina de estados incoherente.** Toda evaluación creada por un evaluador nace `pendiente_calibracion`; `FeedbackPolicy` exige `activa`, por lo que el evaluador no puede dar feedback de lo que evalúa.
 
-**Analizar**
+---
 
-Analítica
+## 2. El cambio conceptual
 
-**Configurar**
+### QA tradicional vs. QA estratégico
 
-Formularios, criterios y colas
+| QA tradicional | QA estratégico |
+|---|---|
+| Lista de evaluaciones | Control de calidad continuo |
+| Criterios | Detección de riesgos |
+| Formularios | Identificación de patrones |
+| Calibraciones | Coaching y mejora |
+| Feedback | Trazabilidad e impacto operativo |
 
-Esta estructura es la que usaría como **propuesta definitiva de navegación para QualityModule**. Es suficientemente compacta para el sidebar, pero permite que el módulo evolucione sin convertir la navegación en un catálogo de páginas.
+La evaluación individual es una pieza de un flujo mayor. QA debe responder cinco preguntas:
 
-El siguiente paso sería mapear este árbol contra las vistas, rutas, componentes y casos de uso que ya existen en OPSIS, para determinar exactamente qué reutilizamos, qué rediseñamos y qué debemos implementar.
+| Pregunta | Capacidad |
+|---|---|
+| ¿Cómo estamos? | Panel de Calidad e indicadores |
+| ¿Qué debemos evaluar? | Muestreo y selección de interacciones |
+| ¿Cómo evaluamos? | Formularios, criterios y scoring |
+| ¿Qué hacemos con los resultados? | Feedback, coaching y planes de mejora |
+| ¿Cómo garantizamos consistencia? | Calibración, auditoría y seguimiento |
+
+---
+
+## 3. Alcance, límites y reutilización (anti-duplicación)
+
+**Regla:** QA es dueño de la interpretación de calidad; no de las colas, las llamadas, las personas, los reportes, la auditoría ni el sistema de diseño.
+
+| Recurso que QA necesita | Ya existe en | Decisión |
+|---|---|---|
+| Colas y canales | `ConnectModule` → `call_queues`, `channels`, `CallRecord` | QA **consume**. Se agrega `call_queues.is_quality_evaluable`; se elimina `quality_queues` |
+| Interacción / llamada | `ConnectModule` → `call_records` | Se reutiliza `call_record_id`. Se retira `clip_id` o se crea la tabla real de clips |
+| Agente / equipo | `PersonnelModule` → `employees`, `teams` | Se reutiliza. No se replica |
+| Usuarios y roles | `CoreModule` + Spatie | Se reutiliza. **Una sola fuente** de roles/permisos |
+| Exportación PDF/CSV | `ReportingModule` → `GeneratePdfReportAction`, `GenerateXlsReportAction`, `reports.export` | Se reutiliza. QA no crea motor propio de exportación |
+| Auditoría | `AuditModule` → `AuditLog::log()` | Se reutiliza para reapertura, publicación de formularios y acuerdos de calibración |
+| Notificaciones | `Shared\Notifications\BaseNotification` + `EvaluationNotification` | Se reutiliza y se completa |
+| Data mart de calidad | `AnalyticsModule` → `fact_quality`, `DailyKpi.quality_score`, `CalculateDailyKpisAction` | Se reutiliza tras corregir ULID/bigint y `max_score` |
+| Explorador ad-hoc | `OperationsModule` → `DataExplorer` | No se duplica; se enlaza para análisis puntual |
+| Diseño visual | `resources/css/app.css` → tokens `wfm-*` y Flux | Se reutiliza. `--color-wfm-tertiary` (#0d9488) ya es teal |
+| Menú | `MenuHelper::buildItems()` | Se extiende. No se crea otro sistema de navegación |
+| Badges del menú | `MenuDataService` + `menu-item.blade.php` | Se extiende. No se duplica lógica de conteo |
+| Promedios de cola | `QualityModule/Services/ReportService` | Se reutiliza o se mueve a Analytics; no se crea un segundo servicio |
+
+### Duplicaciones que este rediseño evita explícitamente
+
+1. `quality_queues` frente a `call_queues`.
+2. `quality_red_flag_criteria` frente a un nuevo catálogo de "criterios críticos".
+3. `quality.reports.index` frente al generador de `ReportingModule`.
+4. Un menú "Analítica" dentro de Calidad frente al menú global "Analítica".
+5. `quality.evaluations.mine` frente a un filtro de la bandeja.
+6. `quality.calibration.result` frente a una pestaña de `calibration.show`.
+7. `QualityRole::permissions()` frente a `RolesAndPermissionsSeeder`.
+8. Una paleta teal nueva frente a `--color-wfm-tertiary`.
+9. Un servicio nuevo de métricas frente a `fact_quality` / `ReportService`.
+10. Una tabla de auditoría propia frente a `AuditModule`.
+
+### Checklist de no duplicación
+
+Antes de cerrar cada fase:
+
+- [ ] No existe una segunda tabla de colas: QA usa `call_queues` con `is_quality_evaluable`.
+- [ ] No existe una segunda administración de colas en rutas `quality.*`.
+- [ ] QA no registra `call_record_id` como texto libre: usa la FK a `call_records`.
+- [ ] No hay un catálogo paralelo de criterios críticos.
+- [ ] No hay un motor de exportación propio: se reutilizan las acciones de ReportingModule.
+- [ ] No hay una tabla de auditoría propia: se usa `AuditLog`.
+- [ ] Roles y permisos tienen una sola fuente (seeder/config), no enum + seeder.
+- [ ] El menú no tiene rutas duplicadas (`MenuHelperTest` lo verifica).
+- [ ] No se agregan tokens de color paralelos: se usan los `wfm-*`.
+- [ ] Panel de Calidad e Indicadores no comparten los mismos widgets.
+
+---
+
+## 4. Arquitectura funcional y navegación
+
+### 4.1 Seis áreas de trabajo
+
+1. **Panel de Calidad** — visión global, alertas y prioridades.
+2. **Evaluaciones** — bandeja, estación, resultados.
+3. **Coaching y Feedback** — sesiones, compromisos, seguimiento.
+4. **Calibración** — sesiones, comparación, acuerdos.
+5. **Indicadores de Calidad** — tendencias, distribución, criterios, equipos.
+6. **Administración de QA** — formularios, criterios, hallazgos críticos, configuración por cola.
+
+### 4.2 Sidebar definitivo
+
+```
+Calidad
+├── Panel de Calidad            quality.dashboard
+├── Evaluaciones                quality.evaluations.index
+├── Coaching y Feedback         quality.coaching.index
+├── Calibración                 quality.calibration.index
+├── Indicadores de Calidad      quality.analytics.dashboard
+└── Administración de QA
+      ├── Formularios           quality.forms.index
+      ├── Criterios             quality.criteria.index
+      ├── Hallazgos críticos    quality.red-flags.index
+      └── Configuración por cola quality.queues.criteria
+```
+
+> "Administración de QA" es un grupo, no una ruta. No debe repetir `quality.forms.index` en el padre y en el hijo: `MenuHelperTest` falla si hay rutas duplicadas.
+
+**Decisiones de navegación:**
+
+- "Mis evaluaciones" **no es un ítem de menú**: es un filtro/tab dentro de la bandeja (`?scope=mine`). Evita una ruta nueva y una colisión de estado activo.
+- "Indicadores de Calidad" se llama así para no confundirse con el menú global **Analítica** (`MenuHelper.php:104`).
+- "Administración de QA" evita el choque con el footer **Configuración** (`MenuHelper.php:372`).
+- "Hallazgos críticos" recupera el espacio que la versión anterior perdió.
+- "Configuración por cola" incluye el muestreo y las reglas de Red Flags por cola.
+- `quality.queues.index` y `QueueList` **se eliminan**: la cola se administra en ConnectModule.
+
+### 4.3 Reglas de implementación del menú
+
+| Regla | Detalle |
+|---|---|
+| Permiso del padre | Debe ser un **array OR** con todos los permisos de sus hijos. Hoy el padre exige `quality.evaluations.view` (`MenuHelper.php:131`) y ocultaría Administración a un perfil solo-configuración |
+| Rutas inexistentes | `menu-item.blade.php` cae a `#` si `Route::has()` falla. **No agregar ítems hasta que la ruta exista** |
+| Duplicados | Quitar los ítems de QA de `Administración > Catálogos y Sistema` (`MenuHelper.php:258-260`) en el mismo commit |
+| Estado activo | Cada hoja necesita `pattern` propio. Dos hojas con `quality/evaluaciones*` se iluminan juntas |
+| Badges | El marcado existe solo en hojas; `getSidebarItems($user, $counts)` ignora `$counts`. Cablearlo es trabajo aparte |
+| Submenús anidados | El partial soporta 3 niveles; no usar más |
+| Móvil | El mismo sidebar se usa en móvil (`collapsible="mobile"`). Evitar anidar Evaluaciones |
+
+### 4.4 Vistas que no son entradas de menú
+
+`show`, `create`, `edit`, `builder`, `result`, `compare`, `follow-up` se acceden desde una tabla, un detalle, un botón o un dashboard.
+
+### 4.5 Impacto en archivos existentes
+
+| Archivo | Cambio |
+|---|---|
+| `app/Shared/Helpers/MenuHelper.php` | Reemplazar bloque Calidad (`:127-136`) y eliminar ítems de QA en Administración (`:258-260`) |
+| `tests/Feature/Helpers/MenuHelperTest.php` | Actualizar labels; el test ya valida rutas existentes y ausencia de duplicados (`:42-53`) |
+| `docs/MENU_Y_ACCESOS.md` | Actualizar sección Calidad y matriz de roles |
+| `app/Shared/Services/MenuDataService.php` | Añadir conteos de QA si se usan badges |
+
+---
+
+## 5. Diseño de cada área
+
+> Los números de las capturas originales eran ilustrativos. Aquí se describe el contenido funcional.
+
+### 5.1 Panel de Calidad — `quality.dashboard`
+
+**Propósito:** lectura operativa del estado de calidad y de las tareas que requieren atención hoy.
+
+**Contenido:**
+- KPI de calidad promedio del período.
+- Evaluaciones planificadas / completadas / pendientes.
+- Cumplimiento de la meta de muestreo.
+- Evaluaciones con hallazgos críticos.
+- Feedback pendiente.
+- Distribución por equipo y por cola.
+- Tendencia semanal/mensual.
+- Top criterios con mayor incumplimiento.
+- Alertas y tareas prioritarias.
+
+**Frontera con Indicadores:** el Panel es operativo (hoy, pendientes, alertas); Indicadores es histórico y comparativo. **No duplicar widgets entre ambos.**
+
+**Filtros:** período, equipo, cola, agente, evaluador, canal.
+
+**Acciones:** abrir evaluaciones pendientes, abrir agentes con bajo desempeño, consultar casos críticos, crear evaluación, ir a indicadores.
+
+**Permiso:** `quality.dashboard.view` (hoy lo tienen `admin`, `wfm`, `director` y `quality-admin`; **falta en `coordinator`, `quality-coordinator`, `supervisor` y `quality-evaluator`**).
+
+---
+
+### 5.2 Evaluaciones
+
+#### Bandeja — `quality.evaluations.index`
+
+**Propósito:** centralizar el ciclo de evaluación.
+
+**Filtros:** estado, fecha, agente, equipo, cola, evaluador, canal, resultado, hallazgo crítico, **alcance** (`all` / `mine` / `unassigned`).
+
+**Tabla:** interacción, agente, cola, evaluador, fecha, estado, score, hallazgo crítico.
+
+**Acciones:** evaluar, continuar, ver, reasignar, cancelar asignación, abrir coaching.
+
+**Estados de evaluación (ciclo de vida):**
+
+```
+pending → in_progress → completed → voided
+```
+
+**Estados separados (no mezclar con el anterior):**
+
+| Dimensión | Estados |
+|---|---|
+| Revisión | `none`, `requested`, `in_review`, `approved`, `rejected` |
+| Feedback | `none`, `pending`, `scheduled`, `delivered`, `closed` |
+| Calibración | `none`, `pending`, `in_calibration`, `agreed` |
+
+La versión anterior mezclaba estos estados en un solo enum; eso es la causa de que hoy `pendiente_calibracion` bloquee el feedback.
+
+#### Estación de evaluación — `quality.evaluations.show`
+
+La vista más importante del módulo. No es un formulario largo: es una estación de trabajo.
+
+```
+Cabecera: agente · cola · fecha · canal · interacción · estado
+
+Panel izquierdo — Contexto
+- Datos de la llamada
+- Agente / cola / canal
+- Duración
+- Grabación / recurso (si existe)
+- Notas del evaluador
+
+Panel derecho — Formulario QA
+- Secciones
+- Criterios y escalas
+- Puntajes
+- Evidencia por criterio
+- Hallazgos críticos
+- Comentarios obligatorios
+
+Barra persistente: score · progreso · guardar borrador · finalizar
+```
+
+**Escalas por criterio (configurables, no hardcodeadas):**
+
+| Respuesta | Puntaje | Denominador |
+|---|---|---|
+| Cumple | 100% del peso | Sí |
+| Parcial | 50% del peso (configurable) | Sí |
+| No cumple | 0% | Sí |
+| No aplica | Excluido | No |
+
+**Fórmula:**
+
+```
+score_base = (puntos_obtenidos / puntos_aplicables) * 100
+score_final = aplicar_reglas_de_hallazgos(score_base)
+```
+
+`puntos_aplicables` excluye los criterios N/A. El resultado debe guardar `score_base`, `score_final`, `max_score_applicable` y la versión de formulario usada.
+
+**Hallazgos críticos:** se evalúan aparte del score. Regla de impacto configurable:
+
+| Impacto | Efecto |
+|---|---|
+| `penalty` | Resta puntos al score final |
+| `cap` | Limita el score a un máximo |
+| `flag_only` | No cambia el score; genera alerta |
+| `requires_review` | Fuerza revisión |
+
+La regla aplicada debe quedar **congelada** en la evaluación (`impact_type`, `impact_value`, `penalty_applied`), para que un cambio futuro del catálogo no altere el histórico.
+
+**Acciones:** guardar borrador, finalizar, reabrir (permiso + auditoría), solicitar revisión, iniciar coaching, crear seguimiento.
+
+**Permisos:** `quality.evaluations.evaluate`, `quality.evaluations.reopen`, `quality.evaluations.review`.
+
+#### Resultado — `quality.evaluations.result`
+
+Vista de lectura para evaluador, supervisor y agente (según alcance). Mismo componente que `show` en modo lectura, no un segundo Blade divergente.
+
+**Contenido:** score final, clasificación, estado de hallazgos, score por categoría, criterios incumplidos, fortalezas, oportunidades, comentarios, historial, feedback asociado, evidencia.
+
+**Acciones:** iniciar coaching, generar plan de mejora, solicitar revisión, descargar informe (reutiliza `GeneratePdfReportAction`), consultar historial del agente.
+
+---
+
+### 5.3 Formularios y criterios
+
+#### Formularios — `quality.forms.*`
+
+Un formulario define: nombre, descripción, canal, colas, secciones, criterios, pesos, escalas, reglas N/A, hallazgos críticos, puntaje mínimo, versionado y estado.
+
+| Vista | Ruta | Propósito |
+|---|---|---|
+| Listado | `quality.forms.index` | Administrar formularios |
+| Crear | `quality.forms.create` | Metadatos del instrumento |
+| Editar borrador | `quality.forms.edit` | Cambiar metadatos de una versión no publicada |
+| Detalle | `quality.forms.show` | Consultar configuración |
+| Editor | `quality.forms.builder` | Construir secciones, criterios y pesos |
+
+**Ciclo de vida:** `draft → in_review → published → obsolete → archived`.
+
+Un formulario publicado **no se altera**: se crea una nueva versión. Las evaluaciones guardan `form_version_id` y `criterion_version_id`.
+
+**Nota:** "Crear" (metadatos) y "Editor" (estructura) son pasos distintos; por eso ambas rutas existen. No son duplicación.
+
+#### Criterios — `quality.criteria.*`
+
+Catálogo reutilizable y versionado.
+
+| Vista | Ruta |
+|---|---|
+| Listado | `quality.criteria.index` |
+| Crear | `quality.criteria.create` |
+| Editar | `quality.criteria.edit` |
+| Detalle | `quality.criteria.show` |
+
+**Campos:** código, nombre, categoría, descripción, tipo, escala, peso por defecto, indicador crítico, estado, versión.
+
+**Tipos:** cumplimiento, comportamiento, procedimiento, resolución, seguridad, experiencia del usuario.
+
+#### Hallazgos críticos — `quality.red-flags.index`
+
+**Propósito:** administrar el catálogo único de hallazgos críticos y sus reglas de impacto.
+
+Hoy el catálogo existe (`quality_red_flag_criteria`, 11 registros) pero **no tiene UI**: solo se carga por CSV. Tampoco está asociado a colas ni a formularios.
+
+**Decisión de modelo (anti-duplicación):**
+- `quality_red_flag_criteria` sigue siendo el **catálogo único** de hallazgos críticos.
+- Un criterio evaluable puede marcarse como crítico y referenciar un hallazgo (`red_flag_id`), reutilizando su penalización.
+- **No se crea** un segundo catálogo de "criterios críticos".
+- El resultado de la evaluación (`quality_evaluation_red_flags`) guarda el impacto aplicado como snapshot.
+
+---
+
+### 5.4 Configuración por cola — `quality.queues.criteria`
+
+**Propósito:** determinar qué formulario, criterios, muestreo y hallazgos aplican a cada cola.
+
+| Cola | Formulario | Muestreo | Hallazgos | Estado |
+|---|---|---|---|---|
+| Información | Formulario general | 5 por agente | 3 | Activa |
+| Reclamos | Reclamos V2 | 8 por agente | 5 | Activa |
+
+*(Valores ilustrativos.)*
+
+**Acciones:** asignar formulario, configurar meta de muestreo, definir hallazgos aplicables, activar/desactivar, definir vigencia.
+
+**Regla de propiedad:** QA **no crea colas**. La configuración lista únicamente `call_queues` con `is_quality_evaluable = true`. La marca se administra desde ConnectModule (`call_queues.manage`).
+
+**Muestreo (nuevo, pero sin página propia):** meta por agente/cola/período, criterio de selección (aleatorio, estratificado, por riesgo), exclusiones y estado de cumplimiento. Se configura aquí y se consume en la bandeja.
+
+---
+
+### 5.5 Coaching y Feedback — `quality.coaching.*`
+
+**Propósito:** convertir el resultado en una acción de mejora observable.
+
+```
+Evaluación completada → ¿Requiere feedback?
+   ├─ No → cerrar
+   └─ Sí → feedback asignado → sesión con agente → compromisos → seguimiento → mejora verificada
+```
+
+| Vista | Ruta | Propósito |
+|---|---|---|
+| Listado | `quality.coaching.index` | Bandeja de feedback y seguimiento |
+| Crear | `quality.coaching.create` | Programar/registrar sesión |
+| Detalle | `quality.coaching.show` | Sesión, acuerdos, historial |
+| Seguimiento | `quality.coaching.follow-up` | Compromisos y avances |
+
+**Contenido:** agente, evaluación relacionada, responsable, fecha, hallazgo, fortalezas, oportunidades, compromisos, fecha de seguimiento, estado.
+
+**Estados:** pendiente, programado, realizado, seguimiento pendiente, cerrado, cancelado.
+
+**Plan de mejora** (cuando hay reincidencia): problema, objetivo, indicador medible, acciones, responsable, fecha límite, evaluaciones de seguimiento, resultado.
+
+**Reemplaza** la ruta actual `quality.feedback.create` y el modelo de feedback de una sola fila de texto.
+
+---
+
+### 5.6 Calibración — `quality.calibration.*`
+
+**Propósito:** garantizar consistencia entre evaluadores.
+
+**Flujo:**
+1. Seleccionar una interacción.
+2. Asignarla a varios evaluadores.
+3. Cada uno evalúa de forma independiente.
+4. Comparar resultados.
+5. Identificar discrepancias.
+6. Discutir criterios.
+7. Registrar acuerdos.
+8. Documentar la calibración.
+
+| Vista | Ruta |
+|---|---|
+| Listado | `quality.calibration.index` |
+| Crear | `quality.calibration.create` |
+| Detalle | `quality.calibration.show` |
+| Comparación | `quality.calibration.compare` |
+
+**Resultado/acuerdo:** se registra como pestaña o sección de `show`, no como ruta separada. Evita duplicar la vista de detalle.
+
+**Regla:** la calibración **no sobrescribe** la evaluación original. Se registra un resultado consensuado con participantes, acuerdos y decisión. El `quality_calibration_log` actual (score anterior → nuevo) se conserva como historial, pero el flujo correcto es crear un resultado de calibración, no mutar el score.
+
+---
+
+### 5.7 Indicadores de Calidad — `quality.analytics.*`
+
+**Propósito:** interpretar calidad; no duplicar `ReportingModule`.
+
+| Vista | Ruta | Propósito |
+|---|---|---|
+| Resumen | `quality.analytics.dashboard` | Tendencia y distribución |
+| Agentes | `quality.analytics.agents` | Calidad individual |
+| Equipos | `quality.analytics.teams` | Comparación por equipo |
+| Colas | `quality.analytics.queues` | Comparación por servicio |
+| Criterios | `quality.analytics.criteria` | Incumplimientos por criterio |
+| Tendencias | `quality.analytics.trends` | Evolución histórica |
+
+**Indicadores:** score promedio, evaluaciones realizadas, cumplimiento de muestreo, hallazgos críticos, calidad por equipo/agente/cola, tendencia, criterios con más fallos, reincidencia, coaching realizado, mejora posterior.
+
+**Exportaciones:** se reutilizan `GeneratePdfReportAction` y `GenerateXlsReportAction` de `ReportingModule` con el permiso `reports.export`. No se crea `quality.reports.index` en la primera entrega; si más adelante existe un catálogo parametrizado, se evalúa como extensión de ReportingModule.
+
+**Fuente de datos:** `fact_quality` corregido. Mientras no se corrija el tipo de ID, las vistas deben consultar OLTP con `with()` y sin N+1, no el data mart roto.
+
+---
+
+## 6. Modelo conceptual y decisiones de datos
+
+### 6.1 Entidades
+
+| Entidad | Estado | Tabla / dueño |
+|---|---|---|
+| `Interaction` | **No crear** | `call_records` (ConnectModule) |
+| `EvaluationAssignment` | Nueva (o estado `pending` en Evaluation) | `quality_evaluations` |
+| `EvaluationForm` | Nueva | `quality_forms` |
+| `FormVersion` | Nueva | `quality_form_versions` |
+| `FormSection` | Nueva | `quality_form_sections` |
+| `FormCriterion` | Nueva | `quality_form_criteria` |
+| `QualityCriterion` | Existe | `quality_criteria` |
+| `CriterionVersion` | Existe | `quality_criteria_versions` |
+| `QueueQualityConfiguration` | Adaptar | `quality_queue_criteria` + configuración |
+| `SamplingTarget` | Nueva | `quality_sampling_targets` |
+| `Evaluation` | Existe; ampliar | `quality_evaluations` |
+| `EvaluationScore` | Existe; ampliar | `quality_evaluation_scores` |
+| `EvaluationFinding` | Adaptar | `quality_evaluation_red_flags` |
+| `Feedback` | Adaptar | `quality_feedback` |
+| `CoachingSession` | Nueva | `quality_coaching_sessions` |
+| `ImprovementPlan` | Nueva | `quality_improvement_plans` |
+| `ImprovementAction` | Nueva | `quality_improvement_actions` |
+| `CalibrationSession` | Nueva | `quality_calibration_sessions` |
+| `CalibrationParticipant` | Nueva | `quality_calibration_participants` |
+| `CalibrationResult` | Nueva | `quality_calibration_results` |
+
+### 6.2 Cambios mínimos en `quality_evaluations`
+
+| Campo | Motivo |
+|---|---|
+| `call_record_id` | Interacción real |
+| `form_version_id` | Instrumento usado |
+| `score_base`, `score_final` | Separar score ponderado de impacto de hallazgos |
+| `max_score_applicable` | Denominador real con N/A |
+| `assigned_to`, `due_at` | Bandeja y "mis evaluaciones" sin ruta nueva |
+| `review_status`, `feedback_status`, `calibration_status` | Estados separados |
+| `reopened_at`, `reopened_by` | Trazabilidad |
+
+**Retirar:** `clip_id` (tabla inexistente) o crear `processed_clips` si videoparser se integra de verdad.
+
+### 6.3 Scoring
+
+- Pesos por criterio y por sección.
+- Escalas configurables por versión.
+- N/A excluido del numerador y denominador.
+- Redondeo entero 0–100.
+- `score_base` siempre calculable; `score_final` depende de reglas de hallazgos.
+- Clasificación (bandas) configurable por formulario.
+
+### 6.4 Red Flags / hallazgos
+
+- Catálogo único: `quality_red_flag_criteria`.
+- Asociación a formulario/cola mediante pivote.
+- Impacto configurable: `penalty`, `cap`, `flag_only`, `requires_review`.
+- Snapshot en la evaluación.
+- Hoy: el impacto **no se aplica**; corregir en Fase 0.
+
+### 6.5 Muestreo y asignación
+
+- Meta por cola/agente/período.
+- Selección de interacciones elegibles.
+- Asignación a evaluador con vencimiento.
+- Estados: pendiente, en curso, completada, anulada.
+- "Mis evaluaciones" = filtro, no entidad nueva.
+
+### 6.6 Identidad e integración (decisión pendiente)
+
+Opciones:
+
+| Opción | Ventaja | Riesgo |
+|---|---|---|
+| Mantener ULID | Consistente con `BaseModel` y el resto de módulos | `fact_quality` y `docs/tmp/Model.md` usan bigint; hay que migrar el data mart |
+| Migrar QA a bigint | Alinea con el modelo objetivo | Rompe FKs ULID, formularios y enlaces actuales |
+
+Recomendación: **mantener ULID** y corregir `fact_quality.source_evaluation_id` a `char(26)`/`ulid`. Es menos costoso y no obliga a reescribir el módulo.
+
+---
+
+## 7. Flujo integral
+
+```mermaid
+flowchart LR
+    A[Interacción<br/>call_records] --> B[Selección / muestreo]
+    B --> C[Asignación a evaluador]
+    C --> D[Evaluación]
+    D --> E[Resultado]
+    E --> F{¿Hallazgo crítico?}
+    F -- Sí --> G[Alerta / revisión]
+    F -- No --> H{¿Requiere feedback?}
+    G --> H
+    H -- Sí --> I[Feedback / coaching]
+    H -- No --> J[Cierre]
+    I --> K[Compromisos]
+    K --> L[Seguimiento]
+    L --> M[Mejora verificada]
+    M --> N[Analítica]
+    D --> O[Calibración]
+    O --> N
+```
+
+---
+
+## 8. Roles, permisos y alcance
+
+### 8.1 Roles
+
+| Rol | Capacidades |
+|---|---|
+| Administrador QA | Configuración, formularios, criterios, hallazgos, colas, permisos |
+| Coordinador QA | Supervisión, métricas, calibración, coaching y planes |
+| Evaluador QA | Evaluar asignadas, participar en calibración |
+| Supervisor | Consultar su equipo, feedback y seguimiento |
+| Agente | Consultar sus evaluaciones y feedback autorizado |
+| Auditor | Consultar evidencias, resultados e historial sin modificar |
+
+### 8.2 Permisos
+
+**Existentes (no renombrar):**
+
+```
+quality.evaluations.view
+quality.evaluations.create
+quality.evaluations.delete
+quality.feedback.create
+quality.calibrations.create
+quality.criteria.view
+quality.criteria.create
+quality.criteria.update
+quality.queues.manage
+quality.dashboard.view
+```
+
+**Nuevos (nombres alineados al estilo actual):**
+
+```
+quality.evaluations.assign
+quality.evaluations.evaluate
+quality.evaluations.reopen
+quality.evaluations.review
+quality.forms.view
+quality.forms.manage
+quality.redflags.view
+quality.redflags.manage
+quality.coaching.view
+quality.coaching.manage
+quality.calibrations.view
+quality.calibrations.manage
+quality.analytics.view
+```
+
+**Permisos existentes que se reutilizan:**
+
+- `reports.export` para exportaciones (ReportingModule).
+- `call_queues.manage` para administrar colas y la marca `is_quality_evaluable` (ConnectModule).
+
+**Nota de compatibilidad:** `quality.feedback.create` se conserva hasta migrar los roles al nuevo flujo de coaching; después queda obsoleto.
+
+**Correcciones obligatorias:**
+
+- Añadir `quality.dashboard.view` a `coordinator` y `quality-coordinator`.
+- El padre "Calidad" del menú debe usar array OR con todos los permisos hijos.
+- No usar `quality.calibration.manage` (la versión anterior lo proponía): ya existe `quality.calibrations.create`.
+- Revisar el rol `wfm`: hoy recibe **todos** los permisos (`RolesAndPermissionsSeeder.php:282`, `syncPermissions($allPermissions)`), incluida la configuración de QA. Si no es intencional, acotarlo.
+
+### 8.3 Alcance de datos
+
+El menú oculta; **no autoriza**. Las policies deben implementar:
+
+| Alcance | Regla |
+|---|---|
+| Propio | Agente: solo sus evaluaciones/feedback publicados |
+| Equipo | Supervisor: empleados de su equipo |
+| Cola | Coordinador de cola: solo su cola |
+| Global | Administrador/Coordinador QA |
+
+Pendiente actual: `EvaluationPolicy::view` solo valida permiso global.
+
+### 8.4 Fuente única de roles
+
+Hoy `QualityRole::permissions()` y `RolesAndPermissionsSeeder` definen los mismos permisos por separado. Deben consolidarse en una sola fuente (seeder o configuración) y dejar el enum solo con nombres/etiquetas. Además, `StoreEvaluationAction` usa `QualityRole::Evaluator` para decidir el estado: un cambio de rol altera el flujo. Esa regla debe ser explícita y probada.
+
+---
+
+## 9. Inventario definitivo de vistas y rutas
+
+**30 rutas lógicas**, no 30 archivos Blade. Varias comparten componente y vista.
+
+| # | Ruta | Tipo | Estado | Permiso |
+|---|---|---|---|---|
+| 1 | `quality.dashboard` | Dashboard | Nuevo | `quality.dashboard.view` |
+| 2 | `quality.evaluations.index` | Listado | Adaptar | `quality.evaluations.view` |
+| 3 | `quality.evaluations.create` | Selector de interacción | Adaptar | `quality.evaluations.create` |
+| 4 | `quality.evaluations.show` | Estación | Adaptar | `quality.evaluations.view` (editar: `quality.evaluations.evaluate`) |
+| 5 | `quality.evaluations.result` | Detalle lectura | Nuevo | `quality.evaluations.view` + alcance |
+| 6 | `quality.forms.index` | Listado | Nuevo | `quality.forms.view` |
+| 7 | `quality.forms.create` | Formulario | Nuevo | `quality.forms.manage` |
+| 8 | `quality.forms.edit` | Formulario | Nuevo | `quality.forms.manage` |
+| 9 | `quality.forms.show` | Detalle | Nuevo | `quality.forms.view` |
+| 10 | `quality.forms.builder` | Editor | Nuevo | `quality.forms.manage` |
+| 11 | `quality.criteria.index` | Listado | Existe | `quality.criteria.view` |
+| 12 | `quality.criteria.create` | Formulario | Existe | `quality.criteria.create` |
+| 13 | `quality.criteria.edit` | Formulario | Existe | `quality.criteria.update` |
+| 14 | `quality.criteria.show` | Detalle | Nuevo | `quality.criteria.view` |
+| 15 | `quality.red-flags.index` | Catálogo | Nuevo | `quality.redflags.view` (editar: `quality.redflags.manage`) |
+| 16 | `quality.queues.criteria` | Configuración | Existe | ver: `quality.criteria.view`; editar: `quality.queues.manage` |
+| 17 | `quality.coaching.index` | Listado | Nuevo | `quality.coaching.view` |
+| 18 | `quality.coaching.create` | Formulario | Nuevo | `quality.coaching.manage` |
+| 19 | `quality.coaching.show` | Detalle | Nuevo | `quality.coaching.view` |
+| 20 | `quality.coaching.follow-up` | Seguimiento | Nuevo | `quality.coaching.manage` |
+| 21 | `quality.calibration.index` | Listado | Nuevo | `quality.calibrations.view` |
+| 22 | `quality.calibration.create` | Formulario | Nuevo | `quality.calibrations.create` |
+| 23 | `quality.calibration.show` | Detalle + acuerdo | Nuevo | `quality.calibrations.view` |
+| 24 | `quality.calibration.compare` | Comparación | Nuevo | `quality.calibrations.view` |
+| 25 | `quality.analytics.dashboard` | Analítica | Nuevo | `quality.analytics.view` |
+| 26 | `quality.analytics.agents` | Reporte | Nuevo | `quality.analytics.view` + alcance |
+| 27 | `quality.analytics.teams` | Reporte | Nuevo | `quality.analytics.view` + alcance |
+| 28 | `quality.analytics.queues` | Reporte | Nuevo | `quality.analytics.view` |
+| 29 | `quality.analytics.criteria` | Reporte | Nuevo | `quality.analytics.view` |
+| 30 | `quality.analytics.trends` | Reporte | Nuevo | `quality.analytics.view` |
+
+**Rutas actuales que desaparecen o se reemplazan:**
+
+| Actual | Destino |
+|---|---|
+| `quality.evaluations.form` | Se elimina; `create` selecciona la interacción y `show` es la estación |
+| `quality.feedback.create` | `quality.coaching.create` |
+| `quality.queues.index` | Se elimina; colas en ConnectModule |
+| `quality.queues.criteria` | Se conserva (configuración por cola) |
+| `quality.reports.index` (propuesta) | No se crea; exportaciones dentro de Indicadores |
+
+### 9.1 Consolidación de vistas actuales
+
+| Actual | Propuesta |
+|---|---|
+| `evaluation-index.blade.php` | `evaluations.index` |
+| `evaluation-form.blade.php` | `evaluations.show` (estación) |
+| `evaluation-detail.blade.php` | `evaluations.result` |
+| `criteria-list.blade.php` | `criteria.index` |
+| `criteria-form.blade.php` | `criteria.create` / `criteria.edit` |
+| `manage-queue-criteria.blade.php` | `queues.criteria` |
+| `feedback-form.blade.php` | `coaching.create` |
+| `calibration-form.blade.php` | `calibration.create` |
+| `team-evaluation-selector.blade.php` | Se integra en `evaluations.create` |
+| `queue-list.blade.php` | Se elimina (ConnectModule) |
+
+---
+
+## 10. Diseño visual
+
+No se introduce una paleta nueva. El sistema ya define tokens en `resources/css/app.css`:
+
+| Uso | Token existente |
+|---|---|
+| Identidad QA (teal) | `--color-wfm-tertiary` (#0d9488) |
+| Texto principal | `--color-wfm-navy-900` (#0f172a) |
+| Fondo | `--color-wfm-canvas` (#f8fafc) |
+| Crítico | `--color-wfm-danger` (#f43f5e) |
+| Advertencia | `--color-wfm-warning` (#f59e0b) |
+| Acción / navegación | `--color-wfm-operational` (#0284c7) |
+| Éxito | `--color-wfm-success` (#10b981) |
+
+**Principios:**
+
+- Componentes Flux (`flux:card`, `flux:table`, `flux:badge`, `flux:button`, `flux:modal`).
+- Dashboards orientados a decisiones, no decorativos.
+- Tablas con filtros persistentes en query string.
+- Evaluación en dos paneles con barra inferior persistente.
+- Hallazgos críticos visualmente prominentes, sin depender solo del color.
+- Rankings siempre con contexto (volumen, período, cola).
+- Responsive con prioridad escritorio.
+
+---
+
+## 11. Plan de implementación
+
+### Fase 0 — Fundaciones (obligatoria, sin vistas nuevas)
+
+1. Arreglar el harness de tests (SQLite vs vistas Postgres).
+2. Decidir identidad (ULID recomendado) y corregir `fact_quality` + `$ev->max_score`.
+3. Aplicar penalización de hallazgos y separar `score_base` / `score_final`.
+4. Consolidar colas: `call_queues.is_quality_evaluable` + mapeo de las 11 colas QA.
+5. Vincular evaluación a `call_records`; retirar `clip_id` o crear la tabla real.
+6. Rediseñar estados y policies con alcance.
+7. Crear el catálogo de casos de uso y el PRD (los archivos citados no existen).
+
+**Resultado:** QA medible de forma correcta, con tests que corren.
+
+### Fase 1 — Core QA
+
+- Bandeja + estación + resultado.
+- Escalas (cumple/parcial/no cumple/N/A), pesos, evidencia y comentarios.
+- Hallazgos críticos con impacto configurable.
+- Formularios v1 (metadatos + builder) o derivación desde `queue_criteria` si se prioriza velocidad.
+- Configuración por cola con muestreo.
+- Panel de Calidad v1.
+- Administración de hallazgos críticos.
+
+**Resultado:** evaluar una interacción de principio a fin con resultado confiable.
+
+### Fase 2 — Mejora
+
+- Coaching, sesiones, compromisos, planes de mejora y seguimiento.
+
+**Resultado:** QA deja de ser solo evaluativo.
+
+### Fase 3 — Consistencia
+
+- Calibración con participantes, comparación y acuerdos sin sobrescribir.
+
+**Resultado:** consistencia del proceso.
+
+### Fase 4 — Inteligencia
+
+- Indicadores, tendencias, reincidencia, análisis por criterio e impacto del coaching.
+
+**Resultado:** gestión basada en evidencia.
+
+> El dashboard no debe preceder a la corrección del scoring: un panel sobre un score incorrecto produce decisiones incorrectas.
+
+---
+
+## 12. Criterios de aceptación
+
+### Funcionales
+
+- [ ] Una evaluación se origina desde una interacción real (`call_records`).
+- [ ] El score aplica pesos, N/A y penalizaciones; `score_base` y `score_final` son reproducibles.
+- [ ] Un hallazgo crítico genera alerta/revisión según su regla, sin alterar el histórico si cambia el catálogo.
+- [ ] Una evaluación completada puede generar feedback, compromisos y seguimiento.
+- [ ] Una calibración preserva las evaluaciones originales y registra un resultado consensuado.
+- [ ] El agente solo ve sus resultados; el supervisor, su equipo.
+- [ ] Un formulario publicado no se altera; se versiona.
+- [ ] El panel y los indicadores no duplican widgets ni métricas.
+
+### Técnicos
+
+- [ ] `php artisan test --compact` pasa (incluye el arreglo del harness).
+- [ ] No hay N+1 en bandeja, estación, resultado e indicadores (`with()` verificado).
+- [ ] `vendor/bin/pint --dirty --format agent` sin cambios pendientes.
+- [ ] `tests/Feature/Helpers/MenuHelperTest.php` pasa con los nuevos ítems.
+- [ ] `fact_quality` recibe correctamente los IDs de evaluación.
+- [ ] Cada ruta nueva tiene middleware `can:` alineado con el menú.
+- [ ] Auditoría registrada en reapertura, publicación de formulario y acuerdo de calibración.
+
+### Pruebas a crear
+
+- Scoring con pesos, parcial, N/A y redondeo.
+- Penalización/cap/flag de hallazgos.
+- Versionado de formulario y snapshot en evaluación.
+- Policies por alcance (agente, supervisor, coordinador, auditor).
+- Flujo de estados separado (evaluación, revisión, feedback, calibración).
+- Calibración que no muta el original.
+- Muestreo: elegibilidad y meta.
+
+---
+
+## 13. Riesgos y decisiones pendientes
+
+| Riesgo | Impacto | Mitigación |
+|---|---|---|
+| Suite de tests rota | No se puede validar nada | Fase 0, primer entregable |
+| ULID vs bigint | Analítica y data mart rotos | Decidir y corregir antes de Fase 1 |
+| Colas sin mapeo | Pérdida de configuración al consolidar | Tabla de correspondencia + script de migración |
+| Sin interacción real | Muestreo y estación inviables | Usar `call_records` |
+| Permisos incompletos | Menús vacíos o accesos indebidos | Matriz rol→permiso + seeder |
+| Alcance no aplicado en policies | Fuga de datos entre equipos | Policies con scope + tests |
+| Dos dashboards | Duplicación de KPIs | Frontera operativa vs histórica |
+| Menú con rutas inexistentes | Enlaces muertos (`#`) | No publicar ítem sin ruta + test |
+| Roles duplicados (enum/seeder) | Deriva de permisos | Fuente única |
+
+### Decisiones pendientes
+
+1. Identidad: ULID vs bigint.
+2. Interacción: `call_records` vs clips.
+3. Colas: consolidación total o mapeo temporal.
+4. ¿"Mis evaluaciones" como filtro (recomendado) o ruta propia?
+5. ¿"Hallazgos críticos" como catálogo separado (recomendado) o `is_critical` en criterios?
+6. ¿El agente accede a "Calidad" en el sidebar o desde su perfil/"Mi Trabajo"?
+
+---
+
+## 14. Recomendación final
+
+QA debe ser un ciclo de mejora continua, no una colección de CRUDs:
+
+- Una **estación de trabajo** para evaluadores.
+- Una **herramienta de seguimiento** para supervisores.
+- Una **fuente de decisión** para el Contact Center.
+
+Prioridad:
+
+1. Corregir fundaciones (tests, IDs, scoring, colas, interacción, estados).
+2. Rediseñar la estación de evaluación.
+3. Consolidar formularios, criterios, hallazgos y configuración por cola.
+4. Construir un panel útil, no decorativo.
+5. Incorporar coaching rastreable.
+6. Implementar calibración.
+7. Evolucionar a indicadores y detección de patrones.
+
+La primera entrega debe permitir **evaluar una interacción real de principio a fin, obtener un resultado confiable, identificar hallazgos y dar seguimiento a la mejora**.
+
+El siguiente paso es el **PRD funcional del módulo QA** con: catálogo de casos de uso, inventario definitivo de rutas, modelo de datos, matriz de permisos y criterios de aceptación. Sin ese cierre, cualquier implementación vuelve a construir sobre supuestos.
