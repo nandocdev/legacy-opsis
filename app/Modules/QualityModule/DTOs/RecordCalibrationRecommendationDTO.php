@@ -22,6 +22,8 @@ final readonly class RecordCalibrationRecommendationDTO
         public ?string $reason = null,
         public ?string $criteriaVersionId = null,
         public ?int $followUpUserId = null,
+        public ?string $followUpAt = null,
+        public ?string $observations = null,
         public array $discrepancyIds = [],
     ) {}
 }

@@ -36,17 +36,23 @@ final class RecordCalibrationAgreementAction
                 throw new InvalidArgumentException('El criterio no pertenece a la versión de formulario de la sesión.');
             }
 
+            if ($dto->formSectionId !== null && ! $this->sectionBelongsToSession($lockedSession, $dto->formSectionId)) {
+                throw new InvalidArgumentException('La sección no pertenece a la versión de formulario de la sesión.');
+            }
+
             $discrepancies = $this->discrepanciesForSession($lockedSession, $dto->discrepancyIds);
 
             $agreement = CalibrationAgreement::create([
                 'calibration_session_id' => $lockedSession->id,
                 'criteria_version_id' => $dto->criteriaVersionId,
+                'form_section_id' => $dto->formSectionId,
                 'outcome' => $dto->outcome,
                 'status' => CalibrationAgreementStatus::Recorded,
                 'interpretation' => $dto->interpretation,
                 'agreed_answer' => $dto->agreedAnswer?->value,
                 'justification' => $dto->justification,
                 'evidence' => $dto->evidence,
+                'observations' => $dto->observations,
                 'recorded_by' => auth()->id(),
                 'decided_at' => now(),
             ]);
@@ -59,7 +65,7 @@ final class RecordCalibrationAgreementAction
                 AuditLog::log($discrepancy, 'agreement_linked');
             }
 
-            return $agreement->load(['criteriaVersion.criteria', 'discrepancies', 'stances.participant.user']);
+            return $agreement->load(['criteriaVersion.criteria', 'formSection', 'discrepancies', 'stances.participant.user']);
         });
     }
 
@@ -67,6 +73,13 @@ final class RecordCalibrationAgreementAction
     {
         return $session->formVersion()
             ->whereHas('sections.criteria', fn ($query) => $query->where('criteria_version_id', $criteriaVersionId))
+            ->exists();
+    }
+
+    private function sectionBelongsToSession(CalibrationSession $session, string $formSectionId): bool
+    {
+        return $session->formVersion()
+            ->whereHas('sections', fn ($query) => $query->whereKey($formSectionId))
             ->exists();
     }
 

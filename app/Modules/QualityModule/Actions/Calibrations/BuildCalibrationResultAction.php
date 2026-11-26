@@ -25,6 +25,7 @@ final class BuildCalibrationResultAction
             'employee.team',
             'queue',
             'formVersion.form',
+            'formVersion.sections.criteria',
             'facilitator',
             'participants.user',
             'discrepancies.criteriaVersion.criteria',
@@ -35,6 +36,7 @@ final class BuildCalibrationResultAction
             'discrepancies.agreements',
             'discrepancies.resolver',
             'agreements.criteriaVersion.criteria',
+            'agreements.formSection',
             'agreements.recorder',
             'agreements.discrepancies',
             'agreements.stances.participant.user',
@@ -46,6 +48,11 @@ final class BuildCalibrationResultAction
         ])->findOrFail($session->id);
 
         $comparison = $this->comparison->execute($session);
+        $sectionByCriterion = $session->formVersion?->sections
+            ?->flatMap(fn ($section) => $section->criteria->mapWithKeys(
+                fn ($criterion) => [$criterion->criteria_version_id => $section->name],
+            ))
+            ->all() ?? [];
 
         $discrepancies = $session->discrepancies->map(fn (CalibrationDiscrepancy $discrepancy) => [
             'id' => $discrepancy->id,
@@ -57,6 +64,7 @@ final class BuildCalibrationResultAction
             'criteria_version_id' => $discrepancy->criteria_version_id,
             'criteria_code' => $discrepancy->criteriaVersion?->criteria?->code,
             'criteria_text' => $discrepancy->criteriaVersion?->criterio_text,
+            'criteria_section' => $sectionByCriterion[$discrepancy->criteria_version_id] ?? null,
             'red_flag_criteria_id' => $discrepancy->red_flag_criteria_id,
             'red_flag_text' => $discrepancy->redFlagCriteria?->criterio_text,
             'resolution_type' => $discrepancy->resolution_type?->value,
@@ -89,6 +97,8 @@ final class BuildCalibrationResultAction
             'criteria_version_id' => $agreement->criteria_version_id,
             'criteria_code' => $agreement->criteriaVersion?->criteria?->code,
             'criteria_text' => $agreement->criteriaVersion?->criterio_text,
+            'form_section_id' => $agreement->form_section_id,
+            'form_section_name' => $agreement->formSection?->name,
             'outcome' => $agreement->outcome->value,
             'outcome_label' => $agreement->outcome->label(),
             'status' => $agreement->status->value,
@@ -97,6 +107,7 @@ final class BuildCalibrationResultAction
             'agreed_answer' => $agreement->agreed_answer,
             'justification' => $agreement->justification,
             'evidence' => $agreement->evidence,
+            'observations' => $agreement->observations,
             'recorded_by' => $agreement->recorded_by,
             'recorded_by_name' => $agreement->recorder?->name,
             'decided_at' => $agreement->decided_at?->toIso8601String(),
@@ -129,13 +140,26 @@ final class BuildCalibrationResultAction
             'criteria_text' => $recommendation->criteriaVersion?->criterio_text,
             'follow_up_user_id' => $recommendation->follow_up_user_id,
             'follow_up_user_name' => $recommendation->followUpUser?->name,
+            'follow_up_at' => $recommendation->follow_up_at?->toIso8601String(),
+            'observations' => $recommendation->observations,
             'recorded_by' => $recommendation->recorded_by,
             'recorded_by_name' => $recommendation->recorder?->name,
             'discrepancy_ids' => $recommendation->discrepancies->pluck('id')->values()->all(),
             'created_at' => $recommendation->created_at?->toIso8601String(),
+            'updated_at' => $recommendation->updated_at?->toIso8601String(),
         ])->values()->all();
 
+        $evaluatorCount = count($comparison['evaluators'] ?? []);
+        $comparisonMetrics = $comparison['metrics'] ?? [];
+
         $counts = [
+            'evaluations_finalized' => $evaluatorCount,
+            'evaluations_valid' => $evaluatorCount,
+            'criteria_total' => $comparisonMetrics['criteria_total'] ?? null,
+            'criteria_comparable' => $comparisonMetrics['comparable_criteria'] ?? null,
+            'criteria_incomplete' => $comparisonMetrics['incomplete_criteria'] ?? null,
+            'red_flag_divergences' => $comparisonMetrics['red_flag_divergences'] ?? null,
+            'score_range' => $comparison['score_metrics']['range'] ?? null,
             'discrepancies_total' => count($discrepancies),
             'discrepancies_resolved' => collect($discrepancies)->where('status', 'resolved')->count(),
             'discrepancies_unresolved' => collect($discrepancies)->where('status', 'unresolved')->count(),

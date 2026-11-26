@@ -27,6 +27,7 @@ final class CalibrationReviewRepository
             'discrepancies.agreements',
             'discrepancies.resolver',
             'agreements.criteriaVersion.criteria',
+            'agreements.formSection',
             'agreements.recorder',
             'agreements.discrepancies',
             'agreements.stances.participant.user',
@@ -54,6 +55,28 @@ final class CalibrationReviewRepository
             ])
             ->unique('value')
             ->values() ?? collect();
+    }
+
+    /**
+     * @return Collection<int, array{value: string, label: string}>
+     */
+    public function sectionOptions(CalibrationSession $session): Collection
+    {
+        return $session->formVersion?->sections
+            ?->map(fn ($section) => ['value' => $section->id, 'label' => $section->name])
+            ->values() ?? collect();
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function criterionSectionMap(CalibrationSession $session): array
+    {
+        return $session->formVersion?->sections
+            ?->flatMap(fn ($section) => $section->criteria->mapWithKeys(
+                fn ($criterion) => [$criterion->criteria_version_id => $section->name],
+            ))
+            ->all() ?? [];
     }
 
     /**

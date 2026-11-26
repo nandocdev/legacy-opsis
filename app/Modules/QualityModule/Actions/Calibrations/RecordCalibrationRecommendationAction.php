@@ -11,6 +11,7 @@ use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Models\CalibrationDiscrepancy;
 use App\Modules\QualityModule\Models\CalibrationRecommendation;
 use App\Modules\QualityModule\Models\CalibrationSession;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
@@ -41,6 +42,7 @@ final class RecordCalibrationRecommendationAction
             }
 
             $discrepancies = $this->discrepanciesForSession($lockedSession, $dto->discrepancyIds);
+            $followUpAt = $dto->followUpAt !== null ? Carbon::parse($dto->followUpAt) : null;
 
             $recommendation = CalibrationRecommendation::create([
                 'calibration_session_id' => $lockedSession->id,
@@ -52,6 +54,8 @@ final class RecordCalibrationRecommendationAction
                 'priority' => $dto->priority,
                 'status' => $dto->status,
                 'follow_up_user_id' => $dto->followUpUserId,
+                'follow_up_at' => $followUpAt,
+                'observations' => $dto->observations,
                 'recorded_by' => auth()->id(),
             ]);
 

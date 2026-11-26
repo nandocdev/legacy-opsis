@@ -17,8 +17,10 @@ final readonly class RecordCalibrationAgreementDTO
         public string $interpretation,
         public string $justification,
         public ?string $criteriaVersionId = null,
+        public ?string $formSectionId = null,
         public ?EvaluationAnswer $agreedAnswer = null,
         public ?string $evidence = null,
+        public ?string $observations = null,
         public array $discrepancyIds = [],
     ) {}
 }
