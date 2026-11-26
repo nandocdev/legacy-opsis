@@ -22,6 +22,8 @@ use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationDiscrepancyDi
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationParticipantEvaluationAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationSessionAction;
 use App\Modules\QualityModule\Actions\Calibrations\TransitionCalibrationSessionToReviewingAction;
+use App\Modules\QualityModule\Actions\Calibrations\UpdateCalibrationAgreementAction;
+use App\Modules\QualityModule\Actions\Calibrations\UpdateCalibrationRecommendationAction;
 use App\Modules\QualityModule\Actions\Forms\PublishFormVersionAction;
 use App\Modules\QualityModule\DTOs\CloseCalibrationSessionDTO;
 use App\Modules\QualityModule\DTOs\CreateCalibrationSessionDTO;
@@ -30,10 +32,13 @@ use App\Modules\QualityModule\DTOs\RecordCalibrationAgreementStanceDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationDiscussionEntryDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationRecommendationDTO;
 use App\Modules\QualityModule\DTOs\ResolveCalibrationDiscrepancyDTO;
+use App\Modules\QualityModule\DTOs\UpdateCalibrationAgreementDTO;
+use App\Modules\QualityModule\DTOs\UpdateCalibrationRecommendationDTO;
 use App\Modules\QualityModule\Enums\CalibrationDiscussionEntryType;
 use App\Modules\QualityModule\Enums\CalibrationOutcome;
 use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
 use App\Modules\QualityModule\Enums\CalibrationRecommendationPriority;
+use App\Modules\QualityModule\Enums\CalibrationRecommendationStatus;
 use App\Modules\QualityModule\Enums\CalibrationRecommendationType;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Enums\CalibrationStance;
@@ -191,7 +196,7 @@ function calibrationClosureFixture(): array
     $session->load('participants.user', 'participants.evaluation');
 
     return compact(
-        'queue', 'form', 'version', 'published', 'criteriaVersionOne', 'criteriaVersionTwo', 'redFlag',
+        'queue', 'form', 'version', 'section', 'published', 'criteriaVersionOne', 'criteriaVersionTwo', 'redFlag',
         'team', 'agentUser', 'employee', 'call', 'sourceEvaluation', 'facilitator',
         'participantA', 'participantB', 'observer', 'session',
     );
@@ -736,12 +741,15 @@ it('registra un acuerdo desde el componente de revisión', function () {
     Livewire::test(CalibrationReview::class, ['session' => $fixture['session']])
         ->set('agreementOutcome', CalibrationOutcome::FacilitatorDecision->value)
         ->set('agreementCriteriaVersionId', $fixture['criteriaVersionOne']->id)
+        ->set('agreementFormSectionId', $fixture['section']->id)
         ->set('agreementInterpretation', 'La apertura se interpreta como cumple.')
         ->set('agreementJustification', 'El facilitador documenta la interpretación del estándar.')
+        ->set('agreementObservations', 'Observación desde la interfaz.')
         ->call('recordAgreement')
         ->assertHasNoErrors();
 
-    expect(CalibrationAgreement::where('calibration_session_id', $fixture['session']->id)->count())->toBe(1);
+    expect(CalibrationAgreement::where('calibration_session_id', $fixture['session']->id)->count())->toBe(1)
+        ->and(CalibrationAgreement::first()->form_section_id)->toBe($fixture['section']->id);
 });
 
 it('permite al participante registrar su propia postura', function () {
@@ -785,3 +793,268 @@ it('impide que un evaluador registre acuerdos', function () {
         ),
     );
 })->throws(AuthorizationException::class);
+
+it('registra y actualiza el seguimiento de una recomendación', function () {
+    $fixture = calibrationClosureUnderReview();
+    $this->actingAs($fixture['facilitator']);
+
+    $recommendation = app(RecordCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationRecommendationDTO(
+            type: CalibrationRecommendationType::CriterionClarification,
+            title: 'Aclarar criterio de cierre',
+            description: 'Actualizar la instrucción del criterio.',
+            priority: CalibrationRecommendationPriority::Medium,
+            status: CalibrationRecommendationStatus::InReview,
+            followUpUserId: $fixture['participantA']->id,
+            followUpAt: '2026-12-15 10:00:00',
+            observations: 'Seguimiento inicial.',
+        ),
+    );
+
+    $updated = app(UpdateCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        $recommendation,
+        new UpdateCalibrationRecommendationDTO(
+            status: CalibrationRecommendationStatus::Addressed,
+            priority: CalibrationRecommendationPriority::High,
+            followUpUserId: $fixture['participantB']->id,
+            followUpAt: '2026-12-20 09:00:00',
+            observations: 'Instrucción actualizada y validada.',
+        ),
+    );
+
+    expect($updated->status)->toBe(CalibrationRecommendationStatus::Addressed)
+        ->and($updated->priority)->toBe(CalibrationRecommendationPriority::High)
+        ->and($updated->follow_up_user_id)->toBe($fixture['participantB']->id)
+        ->and($updated->follow_up_at?->format('Y-m-d H:i'))->toBe('2026-12-20 09:00')
+        ->and($updated->observations)->toBe('Instrucción actualizada y validada.')
+        ->and(AuditLog::where('entity_id', $recommendation->id)->where('action', 'updated')->exists())->toBeTrue();
+});
+
+it('rechaza transiciones inválidas de recomendaciones', function () {
+    $fixture = calibrationClosureUnderReview();
+    $this->actingAs($fixture['facilitator']);
+
+    $recommendation = app(RecordCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationRecommendationDTO(
+            type: CalibrationRecommendationType::EvaluatorTraining,
+            title: 'Formación de cierre',
+            description: 'Reforzar la interpretación del cierre.',
+            priority: CalibrationRecommendationPriority::High,
+            status: CalibrationRecommendationStatus::Addressed,
+        ),
+    );
+
+    app(UpdateCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        $recommendation,
+        new UpdateCalibrationRecommendationDTO(
+            status: CalibrationRecommendationStatus::Open,
+            priority: CalibrationRecommendationPriority::High,
+        ),
+    );
+})->throws(InvalidArgumentException::class);
+
+it('registra sección y observaciones en acuerdos y permite actualizarlos', function () {
+    $fixture = calibrationClosureUnderReview();
+    $this->actingAs($fixture['facilitator']);
+
+    $agreement = app(RecordCalibrationAgreementAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationAgreementDTO(
+            outcome: CalibrationOutcome::FacilitatorDecision,
+            interpretation: 'El cierre se interpreta como cumple.',
+            justification: 'La evidencia confirma la gestión.',
+            criteriaVersionId: $fixture['criteriaVersionTwo']->id,
+            formSectionId: $fixture['section']->id,
+            observations: 'Observación inicial.',
+        ),
+    );
+
+    expect($agreement->form_section_id)->toBe($fixture['section']->id)
+        ->and($agreement->observations)->toBe('Observación inicial.');
+
+    $updated = app(UpdateCalibrationAgreementAction::class)->execute(
+        $fixture['session'],
+        $agreement,
+        new UpdateCalibrationAgreementDTO(
+            outcome: CalibrationOutcome::FacilitatorDecision,
+            interpretation: 'El cierre cumple con confirmación previa.',
+            justification: 'La evidencia y el estándar lo confirman.',
+            criteriaVersionId: $fixture['criteriaVersionTwo']->id,
+            formSectionId: $fixture['section']->id,
+            observations: 'Observación actualizada.',
+        ),
+    );
+
+    expect($updated->interpretation)->toContain('confirmación previa')
+        ->and($updated->observations)->toBe('Observación actualizada.')
+        ->and(AuditLog::where('entity_id', $agreement->id)->where('action', 'updated')->exists())->toBeTrue();
+});
+
+it('incluye seguimiento y sección en el resultado congelado', function () {
+    $fixture = calibrationClosureUnderReview();
+    $discrepancy = calibrationClosureDiscrepancy($fixture);
+    $this->actingAs($fixture['facilitator']);
+
+    app(ResolveCalibrationDiscrepancyAction::class)->execute(
+        $fixture['session'],
+        $discrepancy,
+        new ResolveCalibrationDiscrepancyDTO(
+            outcome: CalibrationOutcome::NoConsensus,
+            resolution: 'Sin consenso.',
+            justification: 'Desacuerdo documentado.',
+        ),
+    );
+
+    $agreement = app(RecordCalibrationAgreementAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationAgreementDTO(
+            outcome: CalibrationOutcome::NoConsensus,
+            interpretation: 'Se documenta la diferencia.',
+            justification: 'No hubo interpretación compartida.',
+            criteriaVersionId: $fixture['criteriaVersionTwo']->id,
+            formSectionId: $fixture['section']->id,
+            observations: 'Observación del acuerdo.',
+        ),
+    );
+
+    $participantA = $fixture['session']->participants()->where('user_id', $fixture['participantA']->id)->firstOrFail();
+    $participantB = $fixture['session']->participants()->where('user_id', $fixture['participantB']->id)->firstOrFail();
+    app(RecordCalibrationAgreementStanceAction::class)->execute(
+        $fixture['session'],
+        $agreement,
+        new RecordCalibrationAgreementStanceDTO($participantA->id, CalibrationStance::Accepts),
+    );
+    app(RecordCalibrationAgreementStanceAction::class)->execute(
+        $fixture['session'],
+        $agreement,
+        new RecordCalibrationAgreementStanceDTO($participantB->id, CalibrationStance::Disagrees, 'La evidencia no es concluyente.'),
+    );
+
+    $recommendation = app(RecordCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationRecommendationDTO(
+            type: CalibrationRecommendationType::InstructionsUpdate,
+            title: 'Actualizar instrucciones',
+            description: 'Documentar la interpretación del cierre.',
+            priority: CalibrationRecommendationPriority::Medium,
+            followUpAt: '2026-12-31 12:00:00',
+            observations: 'Seguimiento programado.',
+        ),
+    );
+
+    $result = closeCalibrationAs($fixture['facilitator'], $fixture['session']->fresh());
+
+    expect($result->snapshot['counts']['evaluations_valid'])->toBe(2)
+        ->and($result->snapshot['counts']['criteria_comparable'])->toBe(2)
+        ->and($result->snapshot['agreements'][0]['form_section_name'])->toBe('General')
+        ->and($result->snapshot['agreements'][0]['observations'])->toBe('Observación del acuerdo.')
+        ->and($result->snapshot['recommendations'][0]['follow_up_at'])->not->toBeNull()
+        ->and($result->snapshot['recommendations'][0]['observations'])->toBe('Seguimiento programado.')
+        ->and($recommendation->follow_up_at)->not->toBeNull();
+});
+
+it('bloquea la actualización de acuerdos y recomendaciones después del cierre', function () {
+    $fixture = calibrationClosureUnderReview();
+    $discrepancy = calibrationClosureDiscrepancy($fixture);
+    $this->actingAs($fixture['facilitator']);
+
+    app(ResolveCalibrationDiscrepancyAction::class)->execute(
+        $fixture['session'],
+        $discrepancy,
+        new ResolveCalibrationDiscrepancyDTO(
+            outcome: CalibrationOutcome::NoConsensus,
+            resolution: 'Sin consenso.',
+            justification: 'Desacuerdo documentado.',
+        ),
+    );
+
+    $agreement = app(RecordCalibrationAgreementAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationAgreementDTO(
+            outcome: CalibrationOutcome::NoConsensus,
+            interpretation: 'Se documenta la diferencia.',
+            justification: 'No hubo interpretación compartida.',
+            criteriaVersionId: $fixture['criteriaVersionTwo']->id,
+            formSectionId: $fixture['section']->id,
+        ),
+    );
+
+    $participantA = $fixture['session']->participants()->where('user_id', $fixture['participantA']->id)->firstOrFail();
+    $participantB = $fixture['session']->participants()->where('user_id', $fixture['participantB']->id)->firstOrFail();
+    app(RecordCalibrationAgreementStanceAction::class)->execute(
+        $fixture['session'],
+        $agreement,
+        new RecordCalibrationAgreementStanceDTO($participantA->id, CalibrationStance::Accepts),
+    );
+    app(RecordCalibrationAgreementStanceAction::class)->execute(
+        $fixture['session'],
+        $agreement,
+        new RecordCalibrationAgreementStanceDTO($participantB->id, CalibrationStance::Disagrees, 'La evidencia no es concluyente.'),
+    );
+
+    $recommendation = app(RecordCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationRecommendationDTO(
+            type: CalibrationRecommendationType::InstructionsUpdate,
+            title: 'Actualizar instrucciones',
+            description: 'Documentar la interpretación.',
+            priority: CalibrationRecommendationPriority::Medium,
+        ),
+    );
+
+    closeCalibrationAs($fixture['facilitator'], $fixture['session']->fresh());
+
+    expect(fn () => app(UpdateCalibrationRecommendationAction::class)->execute(
+        $fixture['session']->fresh(),
+        $recommendation,
+        new UpdateCalibrationRecommendationDTO(
+            status: CalibrationRecommendationStatus::Addressed,
+            priority: CalibrationRecommendationPriority::High,
+        ),
+    ))->toThrow(AuthorizationException::class)
+        ->and(fn () => app(UpdateCalibrationAgreementAction::class)->execute(
+            $fixture['session']->fresh(),
+            $agreement,
+            new UpdateCalibrationAgreementDTO(
+                outcome: CalibrationOutcome::NoConsensus,
+                interpretation: 'Cambio posterior.',
+                justification: 'No permitido.',
+            ),
+        ))->toThrow(AuthorizationException::class);
+});
+
+it('actualiza el seguimiento desde el componente de revisión', function () {
+    $fixture = calibrationClosureUnderReview();
+    $this->actingAs($fixture['facilitator']);
+
+    $recommendation = app(RecordCalibrationRecommendationAction::class)->execute(
+        $fixture['session'],
+        new RecordCalibrationRecommendationDTO(
+            type: CalibrationRecommendationType::CriterionClarification,
+            title: 'Aclarar criterio',
+            description: 'Documentar la interpretación.',
+            priority: CalibrationRecommendationPriority::Medium,
+            status: CalibrationRecommendationStatus::InReview,
+        ),
+    );
+
+    Livewire::test(CalibrationReview::class, ['session' => $fixture['session']])
+        ->call('editRecommendation', $recommendation->id)
+        ->assertSet('updateRecommendationId', $recommendation->id)
+        ->set('updateRecommendationStatus', CalibrationRecommendationStatus::Addressed->value)
+        ->set('updateRecommendationPriority', CalibrationRecommendationPriority::High->value)
+        ->set('updateRecommendationFollowUpAt', '2026-12-31 10:00')
+        ->set('updateRecommendationObservations', 'Atendida desde la interfaz.')
+        ->call('updateRecommendation')
+        ->assertHasNoErrors();
+
+    $recommendation->refresh();
+
+    expect($recommendation->status)->toBe(CalibrationRecommendationStatus::Addressed)
+        ->and($recommendation->follow_up_at?->format('Y-m-d H:i'))->toBe('2026-12-31 10:00')
+        ->and($recommendation->observations)->toBe('Atendida desde la interfaz.');
+});
