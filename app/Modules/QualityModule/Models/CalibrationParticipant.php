@@ -9,6 +9,8 @@ use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
 use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class CalibrationParticipant extends BaseModel
 {
@@ -50,6 +52,26 @@ class CalibrationParticipant extends BaseModel
     public function evaluation(): BelongsTo
     {
         return $this->belongsTo(Evaluation::class, 'evaluation_id');
+    }
+
+    public function discrepancies(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            CalibrationDiscrepancy::class,
+            'quality_calibration_discrepancy_participants',
+            'calibration_participant_id',
+            'calibration_discrepancy_id',
+        )->withTimestamps();
+    }
+
+    public function discussionEntries(): HasMany
+    {
+        return $this->hasMany(CalibrationDiscussionEntry::class, 'calibration_participant_id');
+    }
+
+    public function agreementStances(): HasMany
+    {
+        return $this->hasMany(CalibrationAgreementStance::class, 'calibration_participant_id');
     }
 
     public function canEvaluate(): bool

@@ -14,6 +14,7 @@ use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class CalibrationSession extends BaseModel
 {
@@ -115,6 +116,31 @@ class CalibrationSession extends BaseModel
     public function submittedParticipants(): HasMany
     {
         return $this->participants()->where('status', 'submitted');
+    }
+
+    public function discrepancies(): HasMany
+    {
+        return $this->hasMany(CalibrationDiscrepancy::class, 'calibration_session_id');
+    }
+
+    public function discussionEntries(): HasMany
+    {
+        return $this->hasMany(CalibrationDiscussionEntry::class, 'calibration_session_id');
+    }
+
+    public function agreements(): HasMany
+    {
+        return $this->hasMany(CalibrationAgreement::class, 'calibration_session_id');
+    }
+
+    public function recommendations(): HasMany
+    {
+        return $this->hasMany(CalibrationRecommendation::class, 'calibration_session_id');
+    }
+
+    public function result(): HasOne
+    {
+        return $this->hasOne(CalibrationResult::class, 'calibration_session_id');
     }
 
     public function hasParticipant(int $userId): bool
