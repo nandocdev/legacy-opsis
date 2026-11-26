@@ -30,7 +30,7 @@
 
         <x-wfm.section title="Discrepancias">
             @forelse($session->discrepancies as $discrepancy)
-                <div class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
+                <div wire:key="review-discrepancy-{{ $discrepancy->id }}" class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <p class="text-sm font-medium">{{ $discrepancy->title }}</p>
@@ -38,6 +38,9 @@
                                 {{ $discrepancy->type->label() }}
                                 @if($discrepancy->criteriaVersion?->criteria?->code)
                                     · {{ $discrepancy->criteriaVersion->criteria->code }}
+                                @endif
+                                @if($criterionSectionMap[$discrepancy->criteria_version_id] ?? null)
+                                    · {{ $criterionSectionMap[$discrepancy->criteria_version_id] }}
                                 @endif
                                 @if($discrepancy->redFlagCriteria)
                                     · {{ $discrepancy->redFlagCriteria->criterio_text }}
@@ -130,11 +133,11 @@
 
         <x-wfm.section title="Acuerdos de calibración">
             @forelse($session->agreements as $agreement)
-                <div class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
+                <div wire:key="review-agreement-{{ $agreement->id }}" class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <p class="text-sm font-medium">{{ $agreement->criteriaVersion?->criteria?->code ?? 'Acuerdo general' }}</p>
-                            <p class="text-[10px] text-slate-400">{{ $agreement->outcome->label() }} · {{ $agreement->recorder?->name ?? '—' }} · {{ $agreement->decided_at?->format('d/m/Y H:i') }}</p>
+                            <p class="text-[10px] text-slate-400">{{ $agreement->outcome->label() }} · {{ $agreement->formSection?->name ?? 'Sin sección' }} · {{ $agreement->recorder?->name ?? '—' }} · {{ $agreement->decided_at?->format('d/m/Y H:i') }}</p>
                         </div>
                         <flux:badge size="sm" color="violet">{{ $agreement->status->label() }}</flux:badge>
                     </div>
@@ -145,6 +148,9 @@
                     @endif
                     @if($agreement->evidence)
                         <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Evidencia: {{ $agreement->evidence }}</p>
+                    @endif
+                    @if($agreement->observations)
+                        <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Observaciones: {{ $agreement->observations }}</p>
                     @endif
                     @if($agreement->stances->isNotEmpty())
                         <div class="mt-2 flex flex-wrap gap-2 text-[10px]">
@@ -201,6 +207,12 @@
                                 <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
                             @endforeach
                         </flux:select>
+                        <flux:select wire:model="agreementFormSectionId" label="Sección">
+                            <option value="">Sin sección</option>
+                            @foreach($sectionOptions as $option)
+                                <option value="{{ $option['value'] }}">{{ $option['label'] }}</option>
+                            @endforeach
+                        </flux:select>
                         <flux:select wire:model="agreementOutcome" label="Resultado">
                             @foreach($outcomes as $outcome)
                                 <option value="{{ $outcome->value }}">{{ $outcome->label() }}</option>
@@ -219,6 +231,7 @@
                             <flux:textarea wire:model="agreementJustification" label="Justificación" rows="2" />
                         </div>
                         <flux:textarea wire:model="agreementEvidence" label="Evidencia de respaldo" rows="2" />
+                        <flux:textarea wire:model="agreementObservations" label="Observaciones" rows="2" />
                         <div class="md:col-span-3">
                             <flux:select wire:model="agreementDiscrepancyIds" label="Discrepancias relacionadas" multiple>
                                 @foreach($session->discrepancies as $discrepancy)
@@ -236,7 +249,7 @@
 
         <x-wfm.section title="Recomendaciones">
             @forelse($session->recommendations as $recommendation)
-                <div class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
+                <div wire:key="review-recommendation-{{ $recommendation->id }}" class="p-3 rounded-md border border-wfm-surface-border bg-white dark:bg-slate-900 mb-3 last:mb-0">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <p class="text-sm font-medium">{{ $recommendation->title }}</p>
@@ -248,8 +261,19 @@
                     @if($recommendation->reason)
                         <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Motivo: {{ $recommendation->reason }}</p>
                     @endif
-                    @if($recommendation->followUpUser)
-                        <p class="mt-1 text-[10px] text-slate-400">Seguimiento: {{ $recommendation->followUpUser->name }}</p>
+                    @if($recommendation->followUpUser || $recommendation->follow_up_at)
+                        <p class="mt-1 text-[10px] text-slate-400">
+                            Seguimiento: {{ $recommendation->followUpUser?->name ?? 'Sin responsable' }}
+                            @if($recommendation->follow_up_at)
+                                · {{ $recommendation->follow_up_at->format('d/m/Y H:i') }}
+                            @endif
+                        </p>
+                    @endif
+                    @if($recommendation->observations)
+                        <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Observaciones: {{ $recommendation->observations }}</p>
+                    @endif
+                    @if($canManageRecommendations && $recommendation->status->value !== 'addressed' && $recommendation->status->value !== 'dismissed')
+                        <flux:button size="sm" variant="subtle" icon="pencil-square" wire:click="editRecommendation('{{ $recommendation->id }}')">Actualizar seguimiento</flux:button>
                     @endif
                 </div>
             @empty
@@ -294,6 +318,10 @@
                                 <option value="{{ $participant->user_id }}">{{ $participant->user?->name ?? 'Participante' }}</option>
                             @endforeach
                         </flux:select>
+                        <flux:input wire:model="recommendationFollowUpAt" type="datetime-local" label="Fecha de seguimiento" />
+                        <div class="md:col-span-2">
+                            <flux:textarea wire:model="recommendationObservations" label="Observaciones" rows="2" />
+                        </div>
                         <div class="md:col-span-2">
                             <flux:select wire:model="recommendationDiscrepancyIds" label="Discrepancias relacionadas" multiple>
                                 @foreach($session->discrepancies as $discrepancy)
@@ -303,6 +331,37 @@
                         </div>
                         <div class="md:col-span-3 flex justify-end">
                             <flux:button wire:click="recordRecommendation" size="sm" variant="primary" icon="plus">Registrar recomendación</flux:button>
+                        </div>
+                    </div>
+                </div>
+            @endif
+
+            @if($canManageRecommendations && $updateRecommendationId !== '')
+                <div wire:key="review-recommendation-update" class="mt-4 p-3 rounded-md bg-slate-50 dark:bg-slate-900 border-t border-wfm-surface-border">
+                    <p class="text-sm font-medium mb-2">Actualizar seguimiento de recomendación</p>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                        <flux:select wire:model="updateRecommendationStatus" label="Estado">
+                            @foreach($recommendationStatuses as $statusOption)
+                                <option value="{{ $statusOption->value }}">{{ $statusOption->label() }}</option>
+                            @endforeach
+                        </flux:select>
+                        <flux:select wire:model="updateRecommendationPriority" label="Prioridad">
+                            @foreach($recommendationPriorities as $priority)
+                                <option value="{{ $priority->value }}">{{ $priority->label() }}</option>
+                            @endforeach
+                        </flux:select>
+                        <flux:select wire:model="updateRecommendationFollowUpUserId" label="Responsable de seguimiento">
+                            <option value="">Sin asignar</option>
+                            @foreach($participants as $participant)
+                                <option value="{{ $participant->user_id }}">{{ $participant->user?->name ?? 'Participante' }}</option>
+                            @endforeach
+                        </flux:select>
+                        <flux:input wire:model="updateRecommendationFollowUpAt" type="datetime-local" label="Fecha de seguimiento" />
+                        <div class="md:col-span-2">
+                            <flux:textarea wire:model="updateRecommendationObservations" label="Observaciones" rows="2" />
+                        </div>
+                        <div class="md:col-span-3 flex justify-end">
+                            <flux:button wire:click="updateRecommendation" size="sm" variant="primary" icon="check">Guardar seguimiento</flux:button>
                         </div>
                     </div>
                 </div>

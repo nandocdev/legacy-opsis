@@ -12,12 +12,14 @@ use App\Modules\QualityModule\Actions\Calibrations\RecordCalibrationDiscussionEn
 use App\Modules\QualityModule\Actions\Calibrations\RecordCalibrationRecommendationAction;
 use App\Modules\QualityModule\Actions\Calibrations\ResolveCalibrationDiscrepancyAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationDiscrepancyDiscussionAction;
+use App\Modules\QualityModule\Actions\Calibrations\UpdateCalibrationRecommendationAction;
 use App\Modules\QualityModule\DTOs\CloseCalibrationSessionDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationAgreementDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationAgreementStanceDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationDiscussionEntryDTO;
 use App\Modules\QualityModule\DTOs\RecordCalibrationRecommendationDTO;
 use App\Modules\QualityModule\DTOs\ResolveCalibrationDiscrepancyDTO;
+use App\Modules\QualityModule\DTOs\UpdateCalibrationRecommendationDTO;
 use App\Modules\QualityModule\Enums\CalibrationDiscussionEntryType;
 use App\Modules\QualityModule\Enums\CalibrationOutcome;
 use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
@@ -30,6 +32,7 @@ use App\Modules\QualityModule\Enums\EvaluationAnswer;
 use App\Modules\QualityModule\Models\CalibrationAgreement;
 use App\Modules\QualityModule\Models\CalibrationDiscrepancy;
 use App\Modules\QualityModule\Models\CalibrationParticipant;
+use App\Modules\QualityModule\Models\CalibrationRecommendation;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Repositories\CalibrationReviewRepository;
 use Illuminate\Support\Facades\Gate;
@@ -60,6 +63,8 @@ class CalibrationReview extends Component
 
     public string $agreementCriteriaVersionId = '';
 
+    public string $agreementFormSectionId = '';
+
     public string $agreementOutcome = 'consensus';
 
     public string $agreementInterpretation = '';
@@ -69,6 +74,8 @@ class CalibrationReview extends Component
     public string $agreementJustification = '';
 
     public string $agreementEvidence = '';
+
+    public string $agreementObservations = '';
 
     /** @var array<int, string> */
     public array $agreementDiscrepancyIds = [];
@@ -97,8 +104,24 @@ class CalibrationReview extends Component
 
     public ?int $recommendationFollowUpUserId = null;
 
+    public string $recommendationFollowUpAt = '';
+
+    public string $recommendationObservations = '';
+
     /** @var array<int, string> */
     public array $recommendationDiscrepancyIds = [];
+
+    public string $updateRecommendationId = '';
+
+    public string $updateRecommendationStatus = 'open';
+
+    public string $updateRecommendationPriority = 'medium';
+
+    public ?int $updateRecommendationFollowUpUserId = null;
+
+    public string $updateRecommendationFollowUpAt = '';
+
+    public string $updateRecommendationObservations = '';
 
     public string $closingNotes = '';
 
@@ -214,10 +237,12 @@ class CalibrationReview extends Component
         $this->validate([
             'agreementOutcome' => ['required', Rule::enum(CalibrationOutcome::class)],
             'agreementCriteriaVersionId' => ['nullable', 'string', Rule::exists('quality_criteria_versions', 'id')],
+            'agreementFormSectionId' => ['nullable', 'string', Rule::exists('quality_form_sections', 'id')],
             'agreementInterpretation' => ['required', 'string', 'max:5000'],
             'agreementAgreedAnswer' => ['nullable', Rule::enum(EvaluationAnswer::class)],
             'agreementJustification' => ['required', 'string', 'max:5000'],
             'agreementEvidence' => ['nullable', 'string', 'max:5000'],
+            'agreementObservations' => ['nullable', 'string', 'max:5000'],
             'agreementDiscrepancyIds' => ['array'],
             'agreementDiscrepancyIds.*' => ['string', 'exists:quality_calibration_discrepancies,id'],
         ]);
@@ -228,8 +253,10 @@ class CalibrationReview extends Component
                 interpretation: $this->agreementInterpretation,
                 justification: $this->agreementJustification,
                 criteriaVersionId: $this->agreementCriteriaVersionId ?: null,
+                formSectionId: $this->agreementFormSectionId ?: null,
                 agreedAnswer: $this->agreementAgreedAnswer !== '' ? EvaluationAnswer::from($this->agreementAgreedAnswer) : null,
                 evidence: $this->agreementEvidence ?: null,
+                observations: $this->agreementObservations ?: null,
                 discrepancyIds: $this->agreementDiscrepancyIds,
             ));
         } catch (\Throwable $exception) {
@@ -240,10 +267,12 @@ class CalibrationReview extends Component
 
         $this->reset([
             'agreementCriteriaVersionId',
+            'agreementFormSectionId',
             'agreementInterpretation',
             'agreementAgreedAnswer',
             'agreementJustification',
             'agreementEvidence',
+            'agreementObservations',
             'agreementDiscrepancyIds',
         ]);
         $this->refreshSession();
@@ -299,6 +328,8 @@ class CalibrationReview extends Component
             'recommendationPriority' => ['required', Rule::enum(CalibrationRecommendationPriority::class)],
             'recommendationStatus' => ['required', Rule::enum(CalibrationRecommendationStatus::class)],
             'recommendationFollowUpUserId' => ['nullable', 'integer', 'exists:users,id'],
+            'recommendationFollowUpAt' => ['nullable', 'date'],
+            'recommendationObservations' => ['nullable', 'string', 'max:5000'],
             'recommendationDiscrepancyIds' => ['array'],
             'recommendationDiscrepancyIds.*' => ['string', 'exists:quality_calibration_discrepancies,id'],
         ]);
@@ -313,6 +344,8 @@ class CalibrationReview extends Component
                 reason: $this->recommendationReason ?: null,
                 criteriaVersionId: $this->recommendationCriteriaVersionId ?: null,
                 followUpUserId: $this->recommendationFollowUpUserId,
+                followUpAt: $this->recommendationFollowUpAt ?: null,
+                observations: $this->recommendationObservations ?: null,
                 discrepancyIds: $this->recommendationDiscrepancyIds,
             ));
         } catch (\Throwable $exception) {
@@ -327,11 +360,64 @@ class CalibrationReview extends Component
             'recommendationReason',
             'recommendationCriteriaVersionId',
             'recommendationFollowUpUserId',
+            'recommendationFollowUpAt',
+            'recommendationObservations',
             'recommendationStatus',
             'recommendationDiscrepancyIds',
         ]);
         $this->refreshSession();
         session()->flash('message', 'Recomendación registrada.');
+    }
+
+    public function editRecommendation(string $recommendationId): void
+    {
+        $recommendation = $this->session->recommendations->firstWhere('id', $recommendationId)
+            ?? CalibrationRecommendation::where('calibration_session_id', $this->session->id)->findOrFail($recommendationId);
+
+        $this->updateRecommendationId = $recommendation->id;
+        $this->updateRecommendationStatus = $recommendation->status->value;
+        $this->updateRecommendationPriority = $recommendation->priority->value;
+        $this->updateRecommendationFollowUpUserId = $recommendation->follow_up_user_id;
+        $this->updateRecommendationFollowUpAt = $recommendation->follow_up_at?->format('Y-m-d\TH:i') ?? '';
+        $this->updateRecommendationObservations = $recommendation->observations ?? '';
+    }
+
+    public function updateRecommendation(UpdateCalibrationRecommendationAction $action): void
+    {
+        $this->validate([
+            'updateRecommendationId' => ['required', 'string', 'exists:quality_calibration_recommendations,id'],
+            'updateRecommendationStatus' => ['required', Rule::enum(CalibrationRecommendationStatus::class)],
+            'updateRecommendationPriority' => ['required', Rule::enum(CalibrationRecommendationPriority::class)],
+            'updateRecommendationFollowUpUserId' => ['nullable', 'integer', 'exists:users,id'],
+            'updateRecommendationFollowUpAt' => ['nullable', 'date'],
+            'updateRecommendationObservations' => ['nullable', 'string', 'max:5000'],
+        ]);
+
+        $recommendation = CalibrationRecommendation::where('calibration_session_id', $this->session->id)
+            ->findOrFail($this->updateRecommendationId);
+
+        try {
+            $action->execute($this->session, $recommendation, new UpdateCalibrationRecommendationDTO(
+                status: CalibrationRecommendationStatus::from($this->updateRecommendationStatus),
+                priority: CalibrationRecommendationPriority::from($this->updateRecommendationPriority),
+                followUpUserId: $this->updateRecommendationFollowUpUserId,
+                followUpAt: $this->updateRecommendationFollowUpAt ?: null,
+                observations: $this->updateRecommendationObservations ?: null,
+            ));
+        } catch (\Throwable $exception) {
+            $this->addError('review', $exception->getMessage());
+
+            return;
+        }
+
+        $this->reset([
+            'updateRecommendationId',
+            'updateRecommendationFollowUpUserId',
+            'updateRecommendationFollowUpAt',
+            'updateRecommendationObservations',
+        ]);
+        $this->refreshSession();
+        session()->flash('message', 'Seguimiento de recomendación actualizado.');
     }
 
     public function closeSession(CloseCalibrationSessionAction $action): void
@@ -369,6 +455,8 @@ class CalibrationReview extends Component
         $session = $this->session;
         $counts = $this->repository->counts($session);
         $criteriaOptions = $this->repository->criteriaOptions($session);
+        $sectionOptions = $this->repository->sectionOptions($session);
+        $criterionSectionMap = $this->repository->criterionSectionMap($session);
         $participants = $session->participants
             ->filter(fn (CalibrationParticipant $participant) => $participant->role->canEvaluate()
                 && $participant->status->value !== 'withdrawn')
@@ -402,6 +490,8 @@ class CalibrationReview extends Component
         return view('quality::livewire.calibrations.review', [
             'counts' => $counts,
             'criteriaOptions' => $criteriaOptions,
+            'sectionOptions' => $sectionOptions,
+            'criterionSectionMap' => $criterionSectionMap,
             'participants' => $participants,
             'canDiscuss' => Gate::allows('discuss', $session),
             'canResolve' => Gate::allows('resolve', $session),

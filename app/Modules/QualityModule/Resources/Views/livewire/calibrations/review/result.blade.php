@@ -19,6 +19,7 @@
     </x-wfm.section>
 
     <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+        <x-wfm.kpi label="Evaluadores válidos" :value="$counts['evaluations_valid'] ?? 0" color="info" />
         <x-wfm.kpi label="Rango de scores" :value="($scoreMetrics['range'] ?? '—') . ' pts'" color="info" />
         <x-wfm.kpi label="Concordancia" :value="($metrics['agreement_percentage'] ?? '—') . '%'" color="success" />
         <x-wfm.kpi label="Discrepancias" :value="$counts['discrepancies_total'] ?? 0" color="warning" />
@@ -65,7 +66,7 @@
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <p class="text-sm font-medium">{{ $discrepancy['title'] }}</p>
-                        <p class="text-[10px] text-slate-400">{{ $discrepancy['type_label'] }} · {{ $discrepancy['criteria_code'] ?? $discrepancy['red_flag_text'] ?? '' }}</p>
+                        <p class="text-[10px] text-slate-400">{{ $discrepancy['type_label'] }} · {{ $discrepancy['criteria_code'] ?? $discrepancy['red_flag_text'] ?? '' }}@if($discrepancy['criteria_section'] ?? null) · {{ $discrepancy['criteria_section'] }}@endif</p>
                     </div>
                     <flux:badge size="sm" color="{{ $discrepancy['status'] === 'resolved' ? 'green' : 'red' }}">{{ $discrepancy['status_label'] }}</flux:badge>
                 </div>
@@ -88,12 +89,18 @@
                 <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                         <p class="text-sm font-medium">{{ $agreement['criteria_code'] ?? 'Acuerdo general' }} · {{ $agreement['criteria_text'] ?? '' }}</p>
-                        <p class="text-[10px] text-slate-400">{{ $agreement['outcome_label'] }} · {{ $agreement['recorded_by_name'] ?? '—' }}</p>
+                        <p class="text-[10px] text-slate-400">{{ $agreement['outcome_label'] }} · {{ $agreement['form_section_name'] ?? 'Sin sección' }} · {{ $agreement['recorded_by_name'] ?? '—' }}</p>
                     </div>
                     <flux:badge size="sm" color="violet">{{ $agreement['status_label'] }}</flux:badge>
                 </div>
                 <p class="mt-2 text-xs whitespace-pre-line">{{ $agreement['interpretation'] }}</p>
                 <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Justificación: {{ $agreement['justification'] }}</p>
+                @if($agreement['evidence'] ?? null)
+                    <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Evidencia: {{ $agreement['evidence'] }}</p>
+                @endif
+                @if($agreement['observations'] ?? null)
+                    <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Observaciones: {{ $agreement['observations'] }}</p>
+                @endif
                 @if($agreement['stances'] !== [])
                     <div class="mt-2 flex flex-wrap gap-2 text-[10px]">
                         @foreach($agreement['stances'] as $stance)
@@ -118,8 +125,16 @@
                     <flux:badge size="sm" color="{{ $recommendation['status'] === 'open' ? 'amber' : 'slate' }}">{{ $recommendation['status_label'] }}</flux:badge>
                 </div>
                 <p class="mt-2 text-xs whitespace-pre-line">{{ $recommendation['description'] }}</p>
-                @if($recommendation['follow_up_user_name'])
-                    <p class="mt-1 text-[10px] text-slate-400">Seguimiento: {{ $recommendation['follow_up_user_name'] }}</p>
+                @if($recommendation['follow_up_user_name'] || ($recommendation['follow_up_at'] ?? null))
+                    <p class="mt-1 text-[10px] text-slate-400">
+                        Seguimiento: {{ $recommendation['follow_up_user_name'] ?? 'Sin responsable' }}
+                        @if($recommendation['follow_up_at'] ?? null)
+                            · {{ \Illuminate\Support\Carbon::parse($recommendation['follow_up_at'])->format('d/m/Y H:i') }}
+                        @endif
+                    </p>
+                @endif
+                @if($recommendation['observations'] ?? null)
+                    <p class="mt-1 text-xs text-slate-500 whitespace-pre-line">Observaciones: {{ $recommendation['observations'] }}</p>
                 @endif
             </div>
         @empty
