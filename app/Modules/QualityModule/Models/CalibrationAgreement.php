@@ -20,12 +20,14 @@ class CalibrationAgreement extends BaseModel
     protected $fillable = [
         'calibration_session_id',
         'criteria_version_id',
+        'form_section_id',
         'outcome',
         'status',
         'interpretation',
         'agreed_answer',
         'justification',
         'evidence',
+        'observations',
         'recorded_by',
         'decided_at',
     ];
@@ -47,6 +49,11 @@ class CalibrationAgreement extends BaseModel
     public function criteriaVersion(): BelongsTo
     {
         return $this->belongsTo(CriteriaVersion::class, 'criteria_version_id');
+    }
+
+    public function formSection(): BelongsTo
+    {
+        return $this->belongsTo(FormSection::class, 'form_section_id');
     }
 
     public function recorder(): BelongsTo

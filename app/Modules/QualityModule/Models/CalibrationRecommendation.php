@@ -26,6 +26,8 @@ class CalibrationRecommendation extends BaseModel
         'priority',
         'status',
         'follow_up_user_id',
+        'follow_up_at',
+        'observations',
         'recorded_by',
     ];
 
@@ -35,6 +37,7 @@ class CalibrationRecommendation extends BaseModel
             'type' => CalibrationRecommendationType::class,
             'priority' => CalibrationRecommendationPriority::class,
             'status' => CalibrationRecommendationStatus::class,
+            'follow_up_at' => 'datetime',
         ];
     }
 
