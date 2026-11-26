@@ -1478,9 +1478,11 @@ reviewing
 2026_11_29_000003_create_quality_calibration_agreements_tables
 2026_11_29_000004_create_quality_calibration_recommendations_tables
 2026_11_29_000005_create_quality_calibration_results_table
+2026_11_30_000001_add_follow_up_fields_to_quality_calibration_recommendations
+2026_11_30_000002_add_section_and_observations_to_quality_calibration_agreements
 ```
 
-Estado en desarrollo: aplicadas en batch `7`.
+Estado en desarrollo: F3.4 aplicada en batch `7`; ampliaciones de seguimiento y sección aplicadas en batch `8`.
 
 Tablas nuevas:
 
@@ -1537,12 +1539,16 @@ Cada acuerdo puede vincular:
 
 - Sesión.
 - Criterio.
+- Sección del formulario.
 - Una o varias discrepancias.
 - Interpretación.
 - Respuesta acordada.
 - Justificación.
 - Evidencia.
+- Observaciones.
 - Responsable y fecha.
+
+Los acuerdos pueden actualizarse durante `reviewing` mediante `UpdateCalibrationAgreementAction`. Los cambios quedan auditados con estado anterior y posterior. Después del cierre no admiten modificaciones ordinarias.
 
 Las posturas se registran de forma individual:
 
@@ -1580,10 +1586,20 @@ other
 Estados:
 
 ```text
-open
-in_review
-addressed
-dismissed
+open        → Pendiente
+in_review   → En revisión
+addressed   → Implementada
+dismissed   → Rechazada
+deferred    → Diferida
+```
+
+Transiciones permitidas:
+
+```text
+open → in_review | addressed | dismissed | deferred
+in_review → open | addressed | dismissed | deferred
+deferred → open | in_review | addressed | dismissed
+addressed / dismissed → final
 ```
 
 Prioridades:
@@ -1594,7 +1610,7 @@ medium
 high
 ```
 
-Una recomendación puede vincularse con criterio y discrepancias. No modifica formularios publicados ni crea versiones automáticamente.
+Una recomendación puede vincularse con criterio y discrepancias. Incluye responsable, fecha de seguimiento y observaciones. Se actualiza durante `reviewing` mediante `UpdateCalibrationRecommendationAction`. No modifica formularios publicados ni crea versiones automáticamente.
 
 ### Resultado formal
 
@@ -1615,6 +1631,9 @@ Un resultado único por sesión. Contiene:
 - Recomendaciones.
 - Resumen, conclusiones y observaciones.
 - Snapshot JSON reproducible.
+- Conteo de evaluaciones finalizadas y válidas.
+- Criterios comparables e incompletos.
+- Red flags divergentes y rango de scores.
 - Responsable y fechas de generación/congelamiento.
 
 Reglas:
@@ -1704,11 +1723,11 @@ No se crea una ruta nueva. Incluye:
 ### Pruebas
 
 ```text
-CalibrationClosureTest ....... 23 passed (60 assertions)
+CalibrationClosureTest ....... 29 passed (87 assertions)
 CalibrationEvaluationTest .... 37 passed
 QualityPermissionsTest ....... 6 passed
-QA + Analytics + Menú ........ 181 passed
-Suite completa ............... 926 passed, 24 fallos preexistentes, 2 skipped
+QA + Analytics + Menú ........ 187 passed
+Suite completa ............... 932 passed, 24 fallos preexistentes, 2 skipped
 Nuevos fallos F3.4 ........... 0
 ```
 
