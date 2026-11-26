@@ -27,6 +27,16 @@
                     <flux:button wire:click="start" variant="primary" icon="play" wire:confirm="¿Iniciar la calibración? Los participantes podrán evaluar." wire:loading.attr="disabled" wire:target="start">Iniciar</flux:button>
                 @endcan
             @endif
+            @if($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress && $readiness['ready'])
+                @can('transitionToReviewing', $session)
+                    <flux:button wire:click="enableComparison" variant="primary" icon="chart-bar" wire:confirm="Se habilitará la comparación y la sesión pasará a revisión. ¿Continuar?" wire:loading.attr="disabled" wire:target="enableComparison">Habilitar comparación</flux:button>
+                @endcan
+            @endif
+            @if(in_array($session->status, [\App\Modules\QualityModule\Enums\CalibrationSessionStatus::Reviewing, \App\Modules\QualityModule\Enums\CalibrationSessionStatus::Completed], true))
+                @can('compare', $session)
+                    <flux:button href="{{ route('quality.calibrations.compare', $session->id) }}" variant="primary" icon="chart-bar" wire:navigate>Ver comparación</flux:button>
+                @endcan
+            @endif
             @can('cancel', $session)
                 <flux:button wire:click="cancel" variant="danger" icon="x-mark" wire:confirm="¿Cancelar esta calibración?" wire:loading.attr="disabled" wire:target="cancel">Cancelar</flux:button>
             @endcan
@@ -148,7 +158,7 @@
                                             <flux:button size="sm" variant="primary" icon="play" href="{{ route('quality.evaluations.show', $participant->evaluation_id) }}" wire:navigate>Continuar</flux:button>
                                         @endif
                                     @endif
-                                    @if($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress
+                                    @if(in_array($session->status, [\App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress, \App\Modules\QualityModule\Enums\CalibrationSessionStatus::Reviewing, \App\Modules\QualityModule\Enums\CalibrationSessionStatus::Completed], true)
                                         && $participant->user_id === auth()->id()
                                         && $participant->status === \App\Modules\QualityModule\Enums\CalibrationParticipantStatus::Submitted
                                         && $participant->evaluation_id !== null)
@@ -225,10 +235,15 @@
                 @endif
             </x-wfm.section>
 
-            <x-wfm.section title="Siguientes etapas">
+            <x-wfm.section title="Comparación">
                 <div class="space-y-2 text-xs text-slate-500">
-                    <p>La evaluación independiente y la comparación se habilitan al iniciar la sesión.</p>
-                    <p>El cierre y el resultado consensuado se registran en la etapa de revisión.</p>
+                    @if($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::InProgress)
+                        <p>La comparación se habilita cuando todos los evaluadores requeridos hayan entregado.</p>
+                    @elseif($session->status === \App\Modules\QualityModule\Enums\CalibrationSessionStatus::Reviewing)
+                        <p>La comparación está habilitada. Revise puntuaciones, criterios y discrepancias.</p>
+                    @else
+                        <p>La sesión está cerrada. El resultado congelado está disponible en la revisión.</p>
+                    @endif
                 </div>
             </x-wfm.section>
 
@@ -242,4 +257,8 @@
             </x-wfm.section>
         </div>
     </div>
+
+    @if(in_array($session->status, [\App\Modules\QualityModule\Enums\CalibrationSessionStatus::Reviewing, \App\Modules\QualityModule\Enums\CalibrationSessionStatus::Completed], true))
+        <livewire:quality.calibration-review :session="$session" :key="'calibration-review-'.$session->id.'-'.$session->status->value" />
+    @endif
 </div>

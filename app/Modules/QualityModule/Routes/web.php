@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\QualityModule\Livewire\CalibrationCompare;
 use App\Modules\QualityModule\Livewire\CalibrationCreate;
 use App\Modules\QualityModule\Livewire\CalibrationEvaluationEntry;
 use App\Modules\QualityModule\Livewire\CalibrationForm;
@@ -138,6 +139,10 @@ Route::get('/calibraciones/crear', CalibrationCreate::class)
 Route::get('/calibraciones/{session}/evaluacion', CalibrationEvaluationEntry::class)
     ->middleware('can:quality.calibrations.view')
     ->name('calibrations.evaluate');
+
+Route::get('/calibraciones/{session}/comparar', CalibrationCompare::class)
+    ->middleware('can:quality.calibrations.compare')
+    ->name('calibrations.compare');
 
 Route::get('/calibraciones/{session}', CalibrationShow::class)
     ->name('calibrations.show');

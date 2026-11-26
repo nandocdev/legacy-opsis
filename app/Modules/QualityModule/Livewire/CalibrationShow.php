@@ -10,6 +10,7 @@ use App\Modules\QualityModule\Actions\Calibrations\CheckCalibrationSessionSubmis
 use App\Modules\QualityModule\Actions\Calibrations\RemoveCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Calibrations\ScheduleCalibrationSessionAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationSessionAction;
+use App\Modules\QualityModule\Actions\Calibrations\TransitionCalibrationSessionToReviewingAction;
 use App\Modules\QualityModule\Actions\Calibrations\UpdateCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Calibrations\UpdateCalibrationSessionAction;
 use App\Modules\QualityModule\Actions\Calibrations\WithdrawCalibrationParticipantAction;
@@ -19,6 +20,7 @@ use App\Modules\QualityModule\Models\CalibrationParticipant;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Services\CalibrationOptionsService;
 use Illuminate\Support\Facades\Gate;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 class CalibrationShow extends Component
@@ -65,6 +67,12 @@ class CalibrationShow extends Component
     public function hydrate(): void
     {
         $this->session = $this->loadSession($this->session);
+    }
+
+    #[On('calibration-session-updated')]
+    public function refreshFromReview(): void
+    {
+        $this->refreshSession();
     }
 
     public function saveDetails(UpdateCalibrationSessionAction $action): void
@@ -131,6 +139,25 @@ class CalibrationShow extends Component
 
         $this->refreshSession();
         session()->flash('message', 'Calibración iniciada.');
+    }
+
+    public function enableComparison(TransitionCalibrationSessionToReviewingAction $action): void
+    {
+        Gate::authorize('transitionToReviewing', $this->session);
+
+        try {
+            $action->execute($this->session);
+        } catch (\Throwable $exception) {
+            $this->addError('comparison', $exception->getMessage());
+
+            return;
+        }
+
+        $this->refreshSession();
+        session()->flash('message', 'Comparación habilitada.');
+        $this->redirectRoute('quality.calibrations.compare', [
+            'session' => $this->session->id,
+        ], navigate: true);
     }
 
     public function cancel(CancelCalibrationSessionAction $action): void

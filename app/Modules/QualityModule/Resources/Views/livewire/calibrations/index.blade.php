@@ -99,7 +99,14 @@
                     <flux:badge size="sm" :color="$statusColors[$session->status->value] ?? 'zinc'">{{ $session->status->label() }}</flux:badge>
                 </flux:table.cell>
                 <flux:table.cell class="text-right">
-                    <flux:button size="sm" variant="ghost" icon="eye" href="{{ route('quality.calibrations.show', $session->id) }}" wire:navigate />
+                    <div class="flex justify-end gap-1">
+                        @if(in_array($session->status, [App\Modules\QualityModule\Enums\CalibrationSessionStatus::Reviewing, App\Modules\QualityModule\Enums\CalibrationSessionStatus::Completed], true))
+                            @can('compare', $session)
+                                <flux:button size="sm" variant="subtle" icon="chart-bar" href="{{ route('quality.calibrations.compare', $session->id) }}" wire:navigate />
+                            @endcan
+                        @endif
+                        <flux:button size="sm" variant="ghost" icon="eye" href="{{ route('quality.calibrations.show', $session->id) }}" wire:navigate />
+                    </div>
                 </flux:table.cell>
             </flux:table.row>
         @empty
