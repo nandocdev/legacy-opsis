@@ -28,7 +28,11 @@ final class CheckCalibrationSessionSubmissionReadinessAction
 
         $submitted = 0;
         $invalid = [];
-        $sessionAvailable = $session->status === CalibrationSessionStatus::InProgress;
+        $sessionAvailable = in_array($session->status, [
+            CalibrationSessionStatus::InProgress,
+            CalibrationSessionStatus::Reviewing,
+            CalibrationSessionStatus::Completed,
+        ], true);
         $owners = CalibrationParticipant::whereIn(
             'evaluation_id',
             $required->pluck('evaluation_id')->filter()->all(),
