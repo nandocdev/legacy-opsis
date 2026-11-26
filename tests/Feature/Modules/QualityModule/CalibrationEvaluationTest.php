@@ -9,25 +9,33 @@ use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\Calibrations\BuildCalibrationComparisonAction;
 use App\Modules\QualityModule\Actions\Calibrations\CheckCalibrationSessionSubmissionReadinessAction;
 use App\Modules\QualityModule\Actions\Calibrations\CreateCalibrationSessionAction;
+use App\Modules\QualityModule\Actions\Calibrations\DetectCalibrationDiscrepanciesAction;
 use App\Modules\QualityModule\Actions\Calibrations\FinalizeCalibrationParticipantEvaluationAction;
 use App\Modules\QualityModule\Actions\Calibrations\SaveCalibrationParticipantEvaluationDraftAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationParticipantEvaluationAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationSessionAction;
+use App\Modules\QualityModule\Actions\Calibrations\TransitionCalibrationSessionToReviewingAction;
 use App\Modules\QualityModule\Actions\Calibrations\WithdrawCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Coaching\CreateCoachingSessionAction;
 use App\Modules\QualityModule\Actions\Dashboard\BuildQualityDashboardAction;
 use App\Modules\QualityModule\Actions\Forms\PublishFormVersionAction;
 use App\Modules\QualityModule\DTOs\CreateCalibrationSessionDTO;
 use App\Modules\QualityModule\DTOs\CreateCoachingSessionDTO;
+use App\Modules\QualityModule\Enums\CalibrationDiscrepancyType;
 use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
 use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FindingImpact;
+use App\Modules\QualityModule\Exceptions\CalibrationComparisonNotAvailableException;
+use App\Modules\QualityModule\Livewire\CalibrationCompare;
+use App\Modules\QualityModule\Livewire\CalibrationShow;
 use App\Modules\QualityModule\Livewire\EvaluationStation;
+use App\Modules\QualityModule\Models\CalibrationDiscrepancy;
 use App\Modules\QualityModule\Models\CalibrationParticipant;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Models\Criteria;
@@ -219,6 +227,20 @@ function startCalibrationParticipantEvaluation(array $fixture, User $user): Eval
         $fixture['session'],
         $participant,
         $user->id,
+    );
+}
+
+function finalizeCalibrationUser(array $fixture, User $user, array $answers, array $redFlagIds = []): void
+{
+    startCalibrationParticipantEvaluation($fixture, $user);
+
+    $participant = calibrationParticipantFor($fixture, $user);
+
+    app(FinalizeCalibrationParticipantEvaluationAction::class)->execute(
+        $participant->fresh(),
+        $user->id,
+        $answers,
+        $redFlagIds,
     );
 }
 
@@ -678,4 +700,300 @@ it('registra auditoría de inicio borrador y entrega', function () {
         ->all();
 
     expect($actions)->toContain('created', 'draft_saved', 'submitted');
+});
+
+function completeCalibrationComparison(array $fixture): void
+{
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'no_cumple'],
+    ]);
+}
+
+it('transiciona a reviewing cuando todos los requeridos entregaron', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+
+    $session = app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    expect($session->status)->toBe(CalibrationSessionStatus::Reviewing)
+        ->and($session->comparison_unlocked_at)->not->toBeNull();
+});
+
+it('no transiciona si falta una evaluación requerida', function () {
+    $fixture = calibrationEvaluationFixture();
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+})->throws(CalibrationComparisonNotAvailableException::class);
+
+it('compara puntuaciones globales y criterios con dos evaluadores', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+
+    expect($comparison['evaluators'])->toHaveCount(2)
+        ->and($comparison['score_metrics']['min'])->toBe(50)
+        ->and($comparison['score_metrics']['max'])->toBe(100)
+        ->and($comparison['score_metrics']['range'])->toBe(50)
+        ->and($comparison['metrics']['exact_agreement'])->toBe(1)
+        ->and($comparison['metrics']['response_divergent_criteria'])->toBe(1)
+        ->and($comparison['metrics']['criteria_total'])->toBe(2);
+});
+
+it('identifica diferencias N/A', function () {
+    $fixture = calibrationEvaluationFixture();
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'no_aplica'],
+    ]);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+    $criterion = collect($comparison['sections'][0]['criteria'])->firstWhere('criteria_version_id', $fixture['criteriaVersionTwo']->id);
+
+    expect($comparison['metrics']['na_divergent_criteria'])->toBe(1)
+        ->and($criterion['status'])->toBe('na_divergence')
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->where('type', CalibrationDiscrepancyType::NaDivergence->value)->exists())->toBeTrue();
+});
+
+it('identifica divergencia de red flags', function () {
+    $fixture = calibrationEvaluationFixture();
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ], [$fixture['redFlag']->id]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+
+    expect($comparison['metrics']['red_flag_divergences'])->toBe(1)
+        ->and($comparison['red_flags'][0]['divergent'])->toBeTrue()
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->where('type', CalibrationDiscrepancyType::RedFlagDivergence->value)->exists())->toBeTrue();
+});
+
+it('identifica diferencia de puntuación con respuesta coincidente', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+    $participantB = calibrationParticipantFor($fixture, $fixture['participantB']);
+    $participantB->evaluation->scores()
+        ->where('criteria_version_id', $fixture['criteriaVersionOne']->id)
+        ->update(['puntaje_obtenido' => 5]);
+
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+    $criterion = collect($comparison['sections'][0]['criteria'])->firstWhere('criteria_version_id', $fixture['criteriaVersionOne']->id);
+
+    expect($criterion['status'])->toBe('score_divergence')
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->where('type', CalibrationDiscrepancyType::ScoreDivergence->value)->exists())->toBeTrue();
+});
+
+it('no crea discrepancias por diferencias solo de comentario', function () {
+    $fixture = calibrationEvaluationFixture();
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple', 'comentario' => 'Comentario A'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple', 'comentario' => 'Comentario A2'],
+    ]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple', 'comentario' => 'Comentario B'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple', 'comentario' => 'Comentario B2'],
+    ]);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    expect(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->count())->toBe(0);
+});
+
+it('repite detección sin duplicar discrepancias', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $count = CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->count();
+
+    app(DetectCalibrationDiscrepanciesAction::class)->execute($fixture['session']->fresh());
+
+    expect(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->count())->toBe($count);
+});
+
+it('no persiste discrepancias cuando no puede comparar', function () {
+    $fixture = calibrationEvaluationFixture();
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+
+    try {
+        app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    } catch (Throwable) {
+        // La transición debe fallar sin persistir discrepancias.
+    }
+
+    expect(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->count())->toBe(0);
+});
+
+it('compara tres evaluadores y calcula media y mediana', function () {
+    $fixture = calibrationEvaluationFixture();
+    $third = User::factory()->create();
+    $third->assignRole(Role::findByName('quality-evaluator', 'web'));
+
+    CalibrationParticipant::create([
+        'calibration_session_id' => $fixture['session']->id,
+        'user_id' => $third->id,
+        'role' => CalibrationParticipantRole::Evaluator,
+        'status' => CalibrationParticipantStatus::Assigned,
+        'assigned_at' => now(),
+    ]);
+
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'no_cumple'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'no_cumple'],
+    ]);
+    finalizeCalibrationUser($fixture, $third, [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'parcial'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'parcial'],
+    ]);
+
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+
+    expect($comparison['evaluators'])->toHaveCount(3)
+        ->and($comparison['score_metrics']['mean'])->toBe(50.0)
+        ->and($comparison['score_metrics']['median'])->toBe(50.0);
+});
+
+it('protege la comparación y muestra la estación a gestión autorizada', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+    $session = app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    $auditor = User::factory()->create();
+    $auditor->assignRole(Role::findByName('auditor', 'web'));
+
+    $this->actingAs($fixture['participantA'])->get(route('quality.calibrations.compare', $session->id))->assertForbidden();
+    $this->actingAs($fixture['agentUser'])->get(route('quality.calibrations.compare', $session->id))->assertForbidden();
+    $this->actingAs($fixture['facilitator'])->get(route('quality.calibrations.compare', $session->id))->assertOk();
+    $this->actingAs($auditor)->get(route('quality.calibrations.compare', $session->id))->assertOk();
+
+    Livewire::actingAs($fixture['facilitator'])
+        ->test(CalibrationCompare::class, ['session' => $session])
+        ->assertOk()
+        ->assertSee('Puntuaciones por evaluador')
+        ->assertSee($fixture['participantA']->name);
+});
+
+it('la comparación no modifica las evaluaciones ni sus snapshots', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+
+    $before = calibrationParticipantFor($fixture, $fixture['participantA'])->evaluation->scores()->orderBy('id')->get()->map->only(['id', 'respuesta', 'puntaje_obtenido', 'comentario', 'evidencia'])->all();
+
+    app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+
+    $after = calibrationParticipantFor($fixture, $fixture['participantA'])->evaluation->scores()->orderBy('id')->get()->map->only(['id', 'respuesta', 'puntaje_obtenido', 'comentario', 'evidencia'])->all();
+
+    expect($after)->toBe($before);
+});
+
+it('identifica divergencia de evidencia requerida', function () {
+    $fixture = calibrationEvaluationFixture();
+    FormCriterion::where('criteria_version_id', $fixture['criteriaVersionOne']->id)
+        ->update(['evidence_required' => true]);
+
+    finalizeCalibrationUser($fixture, $fixture['participantA'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple', 'evidencia' => 'https://evidencia.test/a'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+    finalizeCalibrationUser($fixture, $fixture['participantB'], [
+        $fixture['criteriaVersionOne']->id => ['respuesta' => 'cumple', 'evidencia' => 'https://evidencia.test/b'],
+        $fixture['criteriaVersionTwo']->id => ['respuesta' => 'cumple'],
+    ]);
+
+    $participantB = calibrationParticipantFor($fixture, $fixture['participantB']);
+    $participantB->evaluation->scores()
+        ->where('criteria_version_id', $fixture['criteriaVersionOne']->id)
+        ->update(['evidencia' => null]);
+
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+    $criterion = collect($comparison['sections'][0]['criteria'])->firstWhere('criteria_version_id', $fixture['criteriaVersionOne']->id);
+
+    expect($criterion['evidence_divergence'])->toBeTrue()
+        ->and($comparison['metrics']['evidence_divergent_criteria'])->toBe(1)
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->where('type', CalibrationDiscrepancyType::EvidenceDivergence->value)->exists())->toBeTrue();
+});
+
+it('es idempotente al habilitar comparación dos veces', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+
+    $first = app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $count = CalibrationDiscrepancy::where('calibration_session_id', $first->id)->count();
+    $second = app(TransitionCalibrationSessionToReviewingAction::class)->execute($first->fresh());
+
+    expect($second->status)->toBe(CalibrationSessionStatus::Reviewing)
+        ->and($second->id)->toBe($first->id)
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $first->id)->count())->toBe($count);
+});
+
+it('habilita la comparación desde el detalle de la sesión', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+
+    Livewire::actingAs($fixture['facilitator'])
+        ->test(CalibrationShow::class, ['session' => $fixture['session']])
+        ->call('enableComparison')
+        ->assertHasNoErrors()
+        ->assertRedirect(route('quality.calibrations.compare', $fixture['session']->id));
+
+    expect($fixture['session']->fresh()->status)->toBe(CalibrationSessionStatus::Reviewing);
+});
+
+it('bloquea la comparación antes de habilitarla', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+
+    $this->actingAs($fixture['facilitator'])
+        ->get(route('quality.calibrations.compare', $fixture['session']->id))
+        ->assertForbidden();
+});
+
+it('marca criterios incompletos sin tratarlos como concordancia', function () {
+    $fixture = calibrationEvaluationFixture();
+    completeCalibrationComparison($fixture);
+
+    $participantB = calibrationParticipantFor($fixture, $fixture['participantB']);
+    $participantB->evaluation->scores()
+        ->where('criteria_version_id', $fixture['criteriaVersionTwo']->id)
+        ->delete();
+
+    app(TransitionCalibrationSessionToReviewingAction::class)->execute($fixture['session']);
+    $comparison = app(BuildCalibrationComparisonAction::class)->execute($fixture['session']->fresh());
+    $criterion = collect($comparison['sections'][0]['criteria'])->firstWhere('criteria_version_id', $fixture['criteriaVersionTwo']->id);
+
+    expect($criterion['comparable'])->toBeFalse()
+        ->and($criterion['exact_agreement'])->toBeFalse()
+        ->and($criterion['status'])->toBe('incomplete')
+        ->and($comparison['metrics']['incomplete_criteria'])->toBe(1)
+        ->and(CalibrationDiscrepancy::where('calibration_session_id', $fixture['session']->id)->where('criteria_version_id', $fixture['criteriaVersionTwo']->id)->exists())->toBeFalse();
 });
