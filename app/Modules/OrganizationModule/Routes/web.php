@@ -19,8 +19,10 @@ use App\Modules\OrganizationModule\Livewire\ShowPosition;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'organization', 'as' => 'organization.'], function () {
-    Route::get('structure', OrganizationStructure::class)->name('structure');
-    Route::get('units/{unit}', OrganizationalUnitDetail::class)->name('unit-detail');
+    Route::middleware(['web', 'auth'])->group(function () {
+        Route::get('structure', OrganizationStructure::class)->name('structure');
+        Route::get('units/{unit}', OrganizationalUnitDetail::class)->name('unit-detail');
+    });
 
     Route::get('directorates', ListDirectorates::class)->name('directorates.index');
     Route::get('directorates/create', CreateDirectorate::class)->name('directorates.create');

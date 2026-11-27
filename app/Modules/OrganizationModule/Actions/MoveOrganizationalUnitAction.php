@@ -22,6 +22,10 @@ class MoveOrganizationalUnitAction
         $moved = false;
 
         $unit = DB::transaction(function () use ($unitId, $newParentId, &$previousParentId, &$moved): OrganizationalUnit {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::select('SELECT pg_advisory_xact_lock(?)', [crc32('organizational_units_hierarchy')]);
+            }
+
             $unit = OrganizationalUnit::query()->lockForUpdate()->findOrFail($unitId);
 
             if ($newParentId === (int) $unit->id) {

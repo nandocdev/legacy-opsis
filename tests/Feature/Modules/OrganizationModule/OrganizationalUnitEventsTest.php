@@ -73,3 +73,23 @@ it('publica eventos de dominio despues del commit en PostgreSQL', function () {
         }
     }
 });
+
+it('no publica eventos cuando la transaccion falla y hace rollback', function () {
+    Event::fake([
+        OrganizationalUnitCreated::class,
+        OrganizationalUnitMoved::class,
+    ]);
+
+    try {
+        app(CreateOrganizationalUnitAction::class)->execute(CreateOrganizationalUnitDTO::fromArray([
+            'parent_id' => 99999999,
+            'code' => 'EVT-FAIL-1',
+            'name' => 'Unidad Fallida',
+            'type' => 'unit',
+        ]));
+    } catch (Throwable) {
+        // esperado
+    }
+
+    Event::assertNothingDispatched();
+});
