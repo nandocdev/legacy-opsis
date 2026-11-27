@@ -38,6 +38,11 @@ class OrganizationalUnitHierarchyException extends DomainException
         return new self("No se puede desactivar la unidad #{$unitId} porque tiene unidades dependientes activas.");
     }
 
+    public static function hasActiveEmployees(int $unitId): self
+    {
+        return new self("No se puede desactivar la unidad #{$unitId} porque tiene empleados activos asignados.");
+    }
+
     public static function invalidSiblingsForReorder(): self
     {
         return new self('Todas las unidades a reordenar deben pertenecer a la misma unidad superior.');

@@ -59,8 +59,8 @@ class EditEmployee extends Component
             'parent_id' => $employee->parent_id,
             'hire_date' => $employee->hire_date->format('Y-m-d'),
             'salary' => (float) ($employee->salary ?? 0),
-            'is_active' => $employee->is_active,
-            'is_manager' => $employee->is_manager,
+            'is_active' => (bool) ($employee->is_active ?? true),
+            'is_manager' => (bool) ($employee->is_manager ?? false),
             'address' => $employee->address ?? '',
             'township_id' => $employee->township_id,
         ]);

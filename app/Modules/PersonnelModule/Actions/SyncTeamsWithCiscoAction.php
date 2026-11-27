@@ -30,15 +30,19 @@ class SyncTeamsWithCiscoAction
         DB::beginTransaction();
         try {
             foreach ($ciscoTeams as $ciscoData) {
-                // Sincronizar por cisco_team_id
-                Team::updateOrCreate(
-                    ['cisco_team_id' => $ciscoData['id']],
-                    [
+                $team = Team::where('cisco_team_id', $ciscoData['id'])->first();
+
+                if ($team !== null) {
+                    // No reactivar equipos desactivados administrativamente
+                    $team->update(['name' => $ciscoData['name']]);
+                } else {
+                    Team::create([
                         'name' => $ciscoData['name'],
                         'is_active' => true,
                         'cisco_team_id' => $ciscoData['id'],
-                    ]
-                );
+                    ]);
+                }
+
                 $syncedCount++;
             }
 

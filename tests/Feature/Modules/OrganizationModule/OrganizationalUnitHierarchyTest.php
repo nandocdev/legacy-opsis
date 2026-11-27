@@ -314,8 +314,8 @@ it('actualiza unidad y valida contratos publicos sin exponer modelos Eloquent', 
         ->and($pos)->not->toBeInstanceOf(Model::class)
         ->and($positionCatalog->getAll())->not->toBeEmpty();
 
-    // Headcount explícitamente no disponible hasta Fase 2
+    // Headcount integrado con PersonnelModule (0 empleados asignados)
     $headcount = app(GetOrganizationalHeadcountQuery::class)->execute($unit->id);
-    expect($headcount->available)->toBeFalse()
-        ->and($headcount->directCount)->toBeNull();
+    expect($headcount->available)->toBeTrue()
+        ->and($headcount->directCount)->toBe(0);
 });
