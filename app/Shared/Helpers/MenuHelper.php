@@ -263,6 +263,7 @@ class MenuHelper
                             ['label' => __('Crear Empleado'), 'route' => 'employees.create', 'pattern' => 'employees/create*', 'permission' => 'employees.create', 'icon' => 'user-plus'],
                             ['label' => __('Importar Empleados'), 'route' => 'employees.import', 'pattern' => 'employees/import*', 'permission' => 'employees.import', 'icon' => 'arrow-up-tray'],
                             ['label' => __('Asignaciones de Equipos'), 'route' => 'employees.teams.manage', 'pattern' => 'employees/teams/manage*', 'permission' => 'teams.members.manage', 'icon' => 'user-group'],
+                            ['label' => __('Estructura Organizacional'), 'route' => 'organization.structure', 'pattern' => 'organization/structure*', 'permission' => 'directorates.viewAny', 'icon' => 'rectangle-group'],
                             ['label' => __('Direcciones'), 'route' => 'organization.directorates.index', 'pattern' => 'organization/directorates*', 'permission' => 'directorates.viewAny', 'icon' => 'building-library'],
                             ['label' => __('Departamentos'), 'route' => 'organization.departments.index', 'pattern' => 'organization/departments*', 'permission' => 'departments.viewAny', 'icon' => 'building-office-2'],
                             ['label' => __('Cargos'), 'route' => 'organization.positions.index', 'pattern' => 'organization/positions*', 'permission' => 'positions.viewAny', 'icon' => 'briefcase'],
