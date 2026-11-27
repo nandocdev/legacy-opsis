@@ -28,6 +28,7 @@ use App\Modules\QualityModule\Livewire\ImprovementPlanIndex;
 use App\Modules\QualityModule\Livewire\ImprovementPlanShow;
 use App\Modules\QualityModule\Livewire\InteractionSelector;
 use App\Modules\QualityModule\Livewire\QualityDashboard;
+use App\Modules\QualityModule\Livewire\QualityIntelligence;
 use App\Modules\QualityModule\Livewire\QueueQualityConfig;
 use App\Modules\QualityModule\Livewire\RedFlagIndex;
 use Illuminate\Support\Facades\Route;
@@ -73,6 +74,10 @@ Route::get('/colas/criterios', QueueQualityConfig::class)
 Route::get('/panel', QualityDashboard::class)
     ->middleware('can:quality.dashboard.view')
     ->name('dashboard');
+
+Route::get('/inteligencia', QualityIntelligence::class)
+    ->middleware('can:quality.dashboard.view')
+    ->name('intelligence');
 
 Route::get('/criterios/{criteria}', CriteriaShow::class)
     ->middleware('can:quality.criteria.view')

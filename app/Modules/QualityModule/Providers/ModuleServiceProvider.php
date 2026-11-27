@@ -51,6 +51,7 @@ use App\Modules\QualityModule\Livewire\ImprovementPlanIndex;
 use App\Modules\QualityModule\Livewire\ImprovementPlanShow;
 use App\Modules\QualityModule\Livewire\InteractionSelector;
 use App\Modules\QualityModule\Livewire\QualityDashboard;
+use App\Modules\QualityModule\Livewire\QualityIntelligence;
 use App\Modules\QualityModule\Livewire\QueueQualityConfig;
 use App\Modules\QualityModule\Livewire\RedFlagIndex;
 use App\Modules\QualityModule\Models\CalibrationLog;
@@ -140,6 +141,7 @@ class ModuleServiceProvider extends ServiceProvider
         Livewire::component('quality.criteria-form', CriteriaForm::class);
         Livewire::component('quality.queue-quality-config', QueueQualityConfig::class);
         Livewire::component('quality.quality-dashboard', QualityDashboard::class);
+        Livewire::component('quality.quality-intelligence', QualityIntelligence::class);
         Livewire::component('quality.interaction-selector', InteractionSelector::class);
         Livewire::component('quality.form-index', FormIndex::class);
         Livewire::component('quality.form-form', FormForm::class);
