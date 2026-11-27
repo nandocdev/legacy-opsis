@@ -208,6 +208,63 @@ it('rechaza codigos duplicados y permite reutilizar codigo de unidad eliminada l
 
     expect($recreated->id)->not->toBe($unit->id)
         ->and($recreated->code)->toBe('COD-UNICO');
+
+    // Intentar restaurar la unidad eliminada mientras otra activa usa el mismo código falla por índice único parcial
+    expect(fn () => DB::transaction(fn () => $unit->restore()))
+        ->toThrow(QueryException::class);
+
+    // Si se elimina la nueva, restaurar la original funciona
+    $recreated->delete();
+    expect($unit->restore())->toBeTrue();
+});
+
+it('verifica indices parciales, constraints, secuencias y migracion de datos en PostgreSQL', function () {
+    $indexes = collect(DB::select("SELECT indexname FROM pg_indexes WHERE tablename = 'organizational_units'"))
+        ->pluck('indexname')
+        ->all();
+
+    expect($indexes)->toContain(
+        'organizational_units_code_active_unique',
+        'organizational_units_type_index',
+        'organizational_units_parent_id_index'
+    );
+
+    $constraints = collect(DB::select("SELECT conname FROM pg_constraint WHERE conrelid = 'organizational_units'::regclass"))
+        ->pluck('conname')
+        ->all();
+
+    expect($constraints)->toContain('organizational_units_parent_not_self');
+
+    // Verificar migración de directorates y departments sobre datos heredados en BD de pruebas
+    $dir = Directorate::create(['name' => 'Dir Legacy Test', 'is_active' => true]);
+    $dep = Department::create(['directorate_id' => $dir->id, 'name' => 'Dep Legacy Test', 'is_active' => true]);
+
+    $migration = require base_path('app/Modules/OrganizationModule/Database/Migrations/2026_11_27_000002_migrate_directorates_and_departments_to_organizational_units.php');
+    $migration->up();
+
+    $migratedDir = OrganizationalUnit::query()
+        ->whereRaw("metadata->>'legacy_table' = 'directorates'")
+        ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dir->id])
+        ->first();
+    $migratedDep = OrganizationalUnit::query()
+        ->whereRaw("metadata->>'legacy_table' = 'departments'")
+        ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dep->id])
+        ->first();
+
+    expect($migratedDir)->not->toBeNull()
+        ->and($migratedDep)->not->toBeNull()
+        ->and($migratedDep->parent_id)->toBe($migratedDir->id);
+
+    // Secuencia sincronizada
+    $seq = DB::selectOne('SELECT last_value FROM organizational_units_id_seq');
+    $maxId = (int) DB::table('organizational_units')->max('id');
+    expect((int) $seq->last_value)->toBeGreaterThanOrEqual($maxId);
+
+    // Reversión limpia de registros migrados y re-ejecución idempotente
+    $migration->down();
+    expect(OrganizationalUnit::query()->where('id', $migratedDir->id)->exists())->toBeFalse();
+    $migration->up();
+    expect(OrganizationalUnit::query()->whereRaw("metadata->>'legacy_table' = 'directorates'")->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dir->id])->exists())->toBeTrue();
 });
 
 it('actualiza unidad y valida contratos publicos sin exponer modelos Eloquent', function () {

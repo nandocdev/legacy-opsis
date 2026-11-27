@@ -23,6 +23,8 @@ class ReorderOrganizationalUnitsAction
         DB::transaction(function () use ($parentId, $uniqueIds): void {
             $units = OrganizationalUnit::query()
                 ->whereIn('id', $uniqueIds)
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
