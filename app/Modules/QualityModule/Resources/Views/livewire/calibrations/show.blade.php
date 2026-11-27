@@ -115,7 +115,7 @@
                     ['label' => 'Rol'],
                     ['label' => 'Estado'],
                     ['label' => 'Nota'],
-                    ['label' => 'Acciones', 'align' => 'end'],
+                    ['label' => 'Acciones', 'numeric' => true],
                 ]" compact>
                     @forelse($session->participants as $participant)
                         <flux:table.row :key="$participant->id">

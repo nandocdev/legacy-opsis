@@ -194,19 +194,19 @@
         </div>
     </div>
 
-    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-wfm-surface-border bg-white/95 dark:bg-slate-900/95 backdrop-blur px-4 py-3 lg:left-64">
+    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-wfm-hairline bg-white px-4 py-3 lg:left-64">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-4">
                 <div>
-                    <p class="kpi-label">Score actual</p>
-                    <p class="text-lg font-bold">{{ $preview?->scoreFinal ?? '—' }}</p>
+                    <p class="type-label-caps text-slate-500">Score actual</p>
+                    <p class="text-lg font-bold tabular-nums text-slate-900">{{ $preview?->scoreFinal ?? '—' }}</p>
                 </div>
                 <div class="min-w-40">
-                    <div class="flex justify-between text-xs text-slate-500">
+                    <div class="flex justify-between text-xs text-slate-500 tabular-nums">
                         <span>Progreso</span>
                         <span>{{ $answeredCriteria }}/{{ $totalCriteria }}</span>
                     </div>
-                    <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 mt-1 overflow-hidden">
+                    <div class="h-1.5 rounded-full bg-slate-200 mt-1 overflow-hidden">
                         <div class="h-full bg-wfm-operational" style="width: {{ $progress }}%"></div>
                     </div>
                 </div>

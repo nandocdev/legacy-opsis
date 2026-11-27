@@ -1,5 +1,5 @@
 <div class="space-y-6">
-    <x-wfm.page-header title="Configuración de Calidad por Cola" description="Formulario publicado, muestreo y hallazgos aplicables por cola del Contact Center.">
+    <x-wfm.page-header title="Configuración de Calidad por Cola" description="Formulario publicado, muestreo, exclusiones estructuradas y hallazgos aplicables por cola del Contact Center.">
         <x-slot:actions>
             <flux:button href="{{ route('quality.forms.index') }}" variant="ghost" icon="document-text" wire:navigate>Formularios</flux:button>
         </x-slot:actions>
@@ -7,6 +7,10 @@
 
     @if(session('message'))
         <flux:callout color="green" icon="check-circle">{{ session('message') }}</flux:callout>
+    @endif
+
+    @if($errorMessage)
+        <flux:callout color="red" icon="exclamation-triangle">{{ $errorMessage }}</flux:callout>
     @endif
 
     <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -67,7 +71,7 @@
                         <flux:input wire:model="validTo" type="date" label="Vigente hasta" />
                     </div>
 
-                    <flux:separator text="Muestreo" />
+                    <flux:separator text="Muestreo y Meta del Período" />
 
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <flux:select wire:model="periodType" label="Período">
@@ -77,7 +81,10 @@
                         </flux:select>
                         <flux:input wire:model="periodStart" type="date" label="Inicio *" />
                         <flux:input wire:model="periodEnd" type="date" label="Fin *" />
-                        <flux:input wire:model="targetPerAgent" type="number" min="0" label="Meta por agente" />
+                        <div>
+                            <flux:input wire:model="targetPerAgent" type="number" min="0" label="Meta por agente" />
+                            <p class="mt-1 text-[11px] text-slate-400">Calculada sobre agentes distintos con interacciones en el período.</p>
+                        </div>
                         <flux:input wire:model="targetTotal" type="number" min="0" label="Meta total" />
                         <flux:select wire:model="samplingStrategy" label="Estrategia">
                             @foreach(App\Modules\QualityModule\Enums\SamplingStrategy::cases() as $strategy)
@@ -86,11 +93,49 @@
                                 </option>
                             @endforeach
                         </flux:select>
-                        <div class="md:col-span-2">
-                            <flux:input wire:model="exclusionsText" label="Exclusiones" placeholder="IDs o criterios separados por coma" />
-                        </div>
                         <div class="flex items-end">
                             <flux:switch wire:model="samplingActive" label="Muestreo activo" />
+                        </div>
+                    </div>
+
+                    <flux:separator text="Exclusiones Estructuradas" />
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <label for="excluded-employees" class="block text-xs font-medium text-slate-700 mb-1">Agentes excluidos</label>
+                            <select id="excluded-employees" wire:model="excludedEmployeeIds" multiple class="input-wfm h-28 p-2 text-xs">
+                                @foreach($employees as $emp)
+                                    <option value="{{ $emp->id }}">{{ $emp->full_name }} ({{ $emp->employee_number }})</option>
+                                @endforeach
+                            </select>
+                            <p class="mt-1 text-xs text-slate-400">Ctrl/Cmd + clic para selección múltiple.</p>
+                        </div>
+
+                        <div>
+                            <label for="excluded-subtypes" class="block text-xs font-medium text-slate-700 mb-1">Subtipos de caso excluidos</label>
+                            <select id="excluded-subtypes" wire:model="excludedSubtypeIds" multiple class="input-wfm h-28 p-2 text-xs">
+                                @foreach($caseSubtypes as $subtype)
+                                    <option value="{{ $subtype->id }}">{{ $subtype->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div class="space-y-2">
+                            <label class="block text-xs font-medium text-slate-700">Teléfonos excluidos</label>
+                            <div class="flex gap-2">
+                                <flux:input wire:model="phoneInput" placeholder="Ej. 555-0101" class="flex-1" />
+                                <flux:button type="button" wire:click="addPhoneExclusion" size="sm" variant="ghost">Agregar</flux:button>
+                            </div>
+                            <div class="flex flex-wrap gap-1">
+                                @forelse($excludedPhones as $phone)
+                                    <flux:badge size="sm" color="zinc">
+                                        {{ $phone }}
+                                        <button type="button" wire:click="removePhoneExclusion('{{ $phone }}')" aria-label="Quitar teléfono {{ $phone }}" class="ml-1 text-slate-500 hover:text-red-600 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-wfm-operational rounded">&times;</button>
+                                    </flux:badge>
+                                @empty
+                                    <span class="text-xs text-slate-400">Sin teléfonos excluidos.</span>
+                                @endforelse
+                            </div>
                         </div>
                     </div>
 

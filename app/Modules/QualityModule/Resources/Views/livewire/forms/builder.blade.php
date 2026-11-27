@@ -67,15 +67,11 @@
                             <div class="flex items-start gap-3 p-3 rounded-md bg-slate-50 dark:bg-slate-900" wire:key="{{ $criterion->id }}">
                                 <div class="flex flex-col items-center gap-1">
                                     @if($editable)
-                                        <button wire:click="moveCriterion('{{ $criterion->id }}', 'up')" class="text-slate-400 hover:text-slate-700" title="Subir">
-                                            <flux:icon name="chevron-up" class="w-3 h-3" />
-                                        </button>
+                                        <flux:button type="button" wire:click="moveCriterion('{{ $criterion->id }}', 'up')" size="xs" variant="ghost" icon="chevron-up" aria-label="Subir criterio" title="Subir" />
                                     @endif
-                                    <span class="text-xs font-mono text-slate-400">{{ $criterion->orden }}</span>
+                                    <span class="text-xs font-mono tabular-nums text-slate-400">{{ $criterion->orden }}</span>
                                     @if($editable)
-                                        <button wire:click="moveCriterion('{{ $criterion->id }}', 'down')" class="text-slate-400 hover:text-slate-700" title="Bajar">
-                                            <flux:icon name="chevron-down" class="w-3 h-3" />
-                                        </button>
+                                        <flux:button type="button" wire:click="moveCriterion('{{ $criterion->id }}', 'down')" size="xs" variant="ghost" icon="chevron-down" aria-label="Bajar criterio" title="Bajar" />
                                     @endif
                                 </div>
 
@@ -98,12 +94,8 @@
 
                                 @if($editable)
                                     <div class="flex items-center gap-1">
-                                        <button wire:click="editCriterion('{{ $criterion->id }}')" class="p-1.5 rounded-md text-slate-400 hover:text-blue-600" title="Editar">
-                                            <flux:icon name="pencil" class="w-4 h-4" />
-                                        </button>
-                                        <button wire:click="removeCriterion('{{ $criterion->id }}')" wire:confirm="¿Remover este criterio de la sección?" class="p-1.5 rounded-md text-slate-400 hover:text-red-600" title="Remover">
-                                            <flux:icon name="trash" class="w-4 h-4" />
-                                        </button>
+                                        <flux:button type="button" wire:click="editCriterion('{{ $criterion->id }}')" size="xs" variant="ghost" icon="pencil" aria-label="Editar criterio" title="Editar" />
+                                        <flux:button type="button" wire:click="removeCriterion('{{ $criterion->id }}')" wire:confirm="¿Remover este criterio de la sección?" size="xs" variant="ghost" icon="trash" aria-label="Remover criterio" title="Remover" class="text-slate-400 hover:text-red-600" />
                                     </div>
                                 @endif
                             </div>
@@ -205,12 +197,8 @@
                             </div>
                             @if($editable)
                                 <div class="flex items-center gap-1">
-                                    <button wire:click="editClassification('{{ $classification->id }}')" class="p-1 text-slate-400 hover:text-blue-600" title="Editar">
-                                        <flux:icon name="pencil" class="w-3.5 h-3.5" />
-                                    </button>
-                                    <button wire:click="deleteClassification('{{ $classification->id }}')" wire:confirm="¿Eliminar esta clasificación?" class="p-1 text-slate-400 hover:text-red-600" title="Eliminar">
-                                        <flux:icon name="trash" class="w-3.5 h-3.5" />
-                                    </button>
+                                    <flux:button type="button" wire:click="editClassification('{{ $classification->id }}')" size="xs" variant="ghost" icon="pencil" aria-label="Editar clasificación" title="Editar" />
+                                    <flux:button type="button" wire:click="deleteClassification('{{ $classification->id }}')" wire:confirm="¿Eliminar esta clasificación?" size="xs" variant="ghost" icon="trash" aria-label="Eliminar clasificación" title="Eliminar" class="text-slate-400 hover:text-red-600" />
                                 </div>
                             @endif
                         </div>

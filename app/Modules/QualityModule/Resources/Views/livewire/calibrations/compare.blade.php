@@ -47,22 +47,22 @@
         <x-wfm.section title="Puntuaciones por evaluador">
             <x-wfm.table :headers="[
                 ['label' => 'Evaluador'],
-                ['label' => 'Base', 'align' => 'end'],
-                ['label' => 'Final', 'align' => 'end'],
+                ['label' => 'Base', 'numeric' => true],
+                ['label' => 'Final', 'numeric' => true],
                 ['label' => 'Clasificación'],
-                ['label' => 'Criterios', 'align' => 'end'],
-                ['label' => 'N/A', 'align' => 'end'],
-                ['label' => 'Red flags', 'align' => 'end'],
+                ['label' => 'Criterios', 'numeric' => true],
+                ['label' => 'N/A', 'numeric' => true],
+                ['label' => 'Red flags', 'numeric' => true],
             ]" compact>
                 @foreach($comparison['evaluators'] as $evaluator)
                     <flux:table.row :key="$evaluator['participant_id']">
                         <flux:table.cell class="text-sm">{{ $evaluator['user_name'] }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm">{{ $evaluator['score_base'] ?? '—' }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm font-semibold">{{ $evaluator['score_final'] ?? '—' }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm tabular-nums">{{ $evaluator['score_base'] ?? '—' }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm font-semibold tabular-nums">{{ $evaluator['score_final'] ?? '—' }}</flux:table.cell>
                         <flux:table.cell class="text-sm">{{ $evaluator['classification'] ?? '—' }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm">{{ $evaluator['criteria_evaluated'] }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm">{{ $evaluator['na_count'] }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm">{{ $evaluator['red_flag_count'] }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm tabular-nums">{{ $evaluator['criteria_evaluated'] }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm tabular-nums">{{ $evaluator['na_count'] }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm tabular-nums">{{ $evaluator['red_flag_count'] }}</flux:table.cell>
                     </flux:table.row>
                 @endforeach
             </x-wfm.table>

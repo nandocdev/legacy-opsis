@@ -81,11 +81,14 @@
         <x-wfm.kpi label="Planes activos" :value="$counts['active_plans']" color="success" />
     </div>
 
-    <div class="flex gap-2 border-b border-wfm-surface-border">
+    <div class="flex gap-2 border-b border-wfm-surface-border" role="tablist" aria-label="Vistas de coaching">
         @foreach($tabs as $key => $label)
             <button
+                type="button"
+                role="tab"
+                aria-selected="{{ $tab === $key ? 'true' : 'false' }}"
                 wire:click="setTab('{{ $key }}')"
-                class="px-3 py-2 text-sm border-b-2 -mb-px {{ $tab === $key ? 'border-wfm-operational text-wfm-operational font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
+                class="px-3 py-2 text-sm border-b-2 -mb-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-wfm-operational {{ $tab === $key ? 'border-wfm-operational text-wfm-operational font-semibold' : 'border-transparent text-slate-500 hover:text-slate-800' }}"
             >
                 {{ $label }}
             </button>
@@ -99,8 +102,8 @@
             ['label' => 'Estado'],
             ['label' => 'Programada'],
             ['label' => 'Seguimiento'],
-            ['label' => 'Compromisos', 'align' => 'end'],
-            ['label' => 'Acciones', 'align' => 'end'],
+            ['label' => 'Compromisos', 'numeric' => true],
+            ['label' => 'Acciones', 'numeric' => true],
         ]" compact>
             @forelse($records as $session)
                 <flux:table.row :key="$session->id">
@@ -135,7 +138,7 @@
             ['label' => 'Responsable'],
             ['label' => 'Vence'],
             ['label' => 'Estado'],
-            ['label' => 'Acciones', 'align' => 'end'],
+            ['label' => 'Acciones', 'numeric' => true],
         ]" compact>
             @forelse($records as $commitment)
                 <flux:table.row :key="$commitment->id">
@@ -167,8 +170,8 @@
             ['label' => 'Responsable'],
             ['label' => 'Estado'],
             ['label' => 'Vence'],
-            ['label' => 'Evaluaciones', 'align' => 'end'],
-            ['label' => 'Acciones', 'align' => 'end'],
+            ['label' => 'Evaluaciones', 'numeric' => true],
+            ['label' => 'Acciones', 'numeric' => true],
         ]" compact>
             @forelse($records as $plan)
                 <flux:table.row :key="$plan->id">

@@ -38,7 +38,7 @@
         ['label' => 'Versión'],
         ['label' => 'Estado'],
         ['label' => 'Colas'],
-        ['label' => 'Acciones', 'align' => 'end'],
+        ['label' => 'Acciones', 'numeric' => true],
     ]" compact>
         @forelse($forms as $form)
             @php $version = $form->latestVersion; @endphp

@@ -126,7 +126,7 @@
         ['label' => 'Canal'],
         ['label' => 'Duración'],
         ['label' => 'Formulario'],
-        ['label' => 'Acciones', 'align' => 'end'],
+        ['label' => 'Acciones', 'numeric' => true],
     ]" compact>
         @forelse($calls as $call)
             <flux:table.row :key="$call->id">

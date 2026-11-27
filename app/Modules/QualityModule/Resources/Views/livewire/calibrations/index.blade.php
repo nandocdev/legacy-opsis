@@ -74,9 +74,9 @@
         ['label' => 'Agente / Cola'],
         ['label' => 'Facilitador'],
         ['label' => 'Programada'],
-        ['label' => 'Participantes', 'align' => 'end'],
+        ['label' => 'Participantes', 'numeric' => true],
         ['label' => 'Estado'],
-        ['label' => 'Acciones', 'align' => 'end'],
+        ['label' => 'Acciones', 'numeric' => true],
     ]" compact>
         @forelse($sessions as $session)
             <flux:table.row :key="$session->id">

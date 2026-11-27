@@ -105,10 +105,10 @@
         <div class="space-y-4">
             <x-wfm.section title="Estado">
                 <div class="space-y-2 text-xs">
-                    <div class="flex justify-between"><span class="text-slate-500">Evaluación</span><span>{{ $evaluation->status->label() }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Revisión</span><span>{{ $evaluation->review_status->label() }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Feedback</span><span>{{ $evaluation->feedback_status->label() }}</span></div>
-                    <div class="flex justify-between"><span class="text-slate-500">Calibración</span><span>{{ $evaluation->calibration_status->label() }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Evaluación</span><span>{{ $evaluation->status?->label() ?? '—' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Revisión</span><span>{{ $evaluation->review_status?->label() ?? '—' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Feedback</span><span>{{ $evaluation->feedback_status?->label() ?? '—' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Calibración</span><span>{{ $evaluation->calibration_status?->label() ?? '—' }}</span></div>
                     @if($result['min_score'] !== null)
                         <div class="flex justify-between"><span class="text-slate-500">Mínimo aprobatorio</span><span>{{ $result['min_score'] }}</span></div>
                         @if($result['passed'] !== null)
@@ -128,7 +128,7 @@
                     @forelse($evaluation->redFlags as $finding)
                         <div class="p-2 rounded bg-red-50 dark:bg-red-950/30">
                             <p class="text-xs font-medium">{{ $finding->redFlagCriteria?->criterio_text }}</p>
-                            <p class="text-[10px] text-red-600">{{ $finding->impact_type->label() }} · {{ $finding->impact_value }} (aplicado: {{ $finding->penalty_applied }})</p>
+                            <p class="text-xs text-red-600 tabular-nums">{{ $finding->impact_type->label() }} · {{ $finding->impact_value }} (aplicado: {{ $finding->penalty_applied }})</p>
                         </div>
                     @empty
                         <flux:text size="xs" class="text-slate-400">Sin hallazgos críticos.</flux:text>

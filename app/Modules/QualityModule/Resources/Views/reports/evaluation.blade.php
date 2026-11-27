@@ -8,6 +8,8 @@
             <tr><th>Agente</th><td>{{ $evaluation->employee?->full_name }}</td></tr>
             <tr><th>Cola</th><td>{{ $evaluation->queue?->name }}</td></tr>
             <tr><th>Interacción</th><td>#{{ $evaluation->call_record_id ?? '—' }}</td></tr>
+            <tr><th>Fecha evaluación</th><td>{{ $evaluation->dteval?->format('d/m/Y') ?? '—' }}</td></tr>
+            <tr><th>Estado</th><td>{{ $evaluation->status->label() }}</td></tr>
             <tr><th>Formulario</th><td>{{ $evaluation->formVersion?->form?->name }} v{{ $evaluation->formVersion?->version }}</td></tr>
             <tr><th>Score base</th><td>{{ $evaluation->score_base ?? '—' }}</td></tr>
             <tr><th>Score final</th><td>{{ $evaluation->score_final ?? $evaluation->score ?? '—' }}</td></tr>
