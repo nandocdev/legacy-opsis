@@ -17,6 +17,7 @@ use App\Modules\QualityModule\Models\CalibrationParticipant;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Services\QualityAccessService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -47,11 +48,13 @@ final class CreateCalibrationSessionAction
                 throw new InvalidArgumentException('La evaluación no tiene interacción o formulario asociado.');
             }
 
-            if ($evaluation->formVersion === null || ! $evaluation->formVersion->isPublished()) {
-                throw new InvalidArgumentException('La versión de formulario de la evaluación no está publicada.');
+            if ($evaluation->formVersion === null || ! $evaluation->formVersion->isValidForExistingEvaluations()) {
+                throw new InvalidArgumentException('La versión de formulario de la evaluación no es válida como versión histórica.');
             }
 
-            $creator = User::findOrFail($dto->created_by);
+            $evaluation->formVersion->freezePartialCreditPercentage();
+
+            $creator = $this->resolveActor($dto->created_by);
 
             if (! $creator->hasAnyPermission(['quality.calibrations.create', 'quality.calibrations.manage'])) {
                 throw new InvalidArgumentException('El creador no tiene permisos para gestionar calibraciones.');
@@ -182,6 +185,17 @@ final class CreateCalibrationSessionAction
                 throw new InvalidArgumentException("El usuario {$user->name} no está autorizado para participar en calibraciones.");
             }
         }
+    }
+
+    private function resolveActor(int $userId): User
+    {
+        $actor = auth()->user();
+
+        if ($actor !== null && (int) $actor->id !== $userId) {
+            throw new AuthorizationException('El creador no coincide con el usuario autenticado.');
+        }
+
+        return $actor ?? User::findOrFail($userId);
     }
 
     private function generateCode(): string

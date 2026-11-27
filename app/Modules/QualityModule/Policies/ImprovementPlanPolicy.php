@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Models\ImprovementPlan;
 use App\Modules\QualityModule\Services\QualityAccessService;
 
@@ -39,9 +40,10 @@ class ImprovementPlanPolicy
             || $plan->owner_id === $user->id;
     }
 
-    public function create(User $user): bool
+    public function create(User $user, ?Employee $employee = null): bool
     {
-        return $user->hasPermissionTo('quality.coaching.manage');
+        return $user->hasPermissionTo('quality.coaching.manage')
+            && ($employee === null || $this->access->canAccessEmployee($user, $employee));
     }
 
     public function update(User $user, ImprovementPlan $plan): bool

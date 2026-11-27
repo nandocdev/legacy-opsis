@@ -9,6 +9,7 @@ use App\Modules\QualityModule\DTOs\CreateCalibrationDTO;
 use App\Modules\QualityModule\Livewire\Forms\CalibrationFormData;
 use App\Modules\QualityModule\Models\CalibrationLog;
 use App\Modules\QualityModule\Models\Evaluation;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class CalibrationForm extends Component
@@ -19,6 +20,8 @@ class CalibrationForm extends Component
 
     public function mount(Evaluation $evaluation): void
     {
+        Gate::authorize('create', [CalibrationLog::class, $evaluation]);
+
         $this->evaluation = $evaluation;
         $this->form->score_nuevo = $this->evaluation->score ?? 0;
     }

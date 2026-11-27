@@ -173,23 +173,29 @@ class Evaluation extends BaseModel
 
     public function scopeVisibleTo($query, User $user)
     {
-        if ($user->hasAnyRole(['admin', 'wfm', 'director', 'quality-admin', 'quality-coordinator'])) {
+        if ($user->hasAnyRole(['admin', 'wfm', 'director', 'quality-admin', 'quality-coordinator', 'auditor'])) {
             return $query;
         }
 
         $teamIds = Team::where('supervisor_id', $user->id)->pluck('id');
         $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
 
-        if ($ownTeamId !== null) {
+        if ($ownTeamId !== null && $user->hasAnyRole(['coordinator', 'quality-supervisor', 'supervisor'])) {
             $teamIds->push($ownTeamId);
         }
 
         return $query->where(function ($q) use ($user, $teamIds) {
-            $q->where('evaluator_id', $user->id)
-                ->orWhereHas('employee', function ($employeeQuery) use ($user, $teamIds) {
-                    $employeeQuery->where('user_id', $user->id)
-                        ->orWhereIn('team_id', $teamIds);
-                });
+            $q->where('evaluator_id', $user->id);
+
+            if ($teamIds->isNotEmpty()) {
+                $q->orWhereHas('employee', fn ($employeeQuery) => $employeeQuery->whereIn('team_id', $teamIds));
+            }
+
+            // El agente solo ve sus propias evaluaciones completadas.
+            $q->orWhere(function ($ownQuery) use ($user) {
+                $ownQuery->where('status', EvaluationStatus::Completed->value)
+                    ->whereHas('employee', fn ($employeeQuery) => $employeeQuery->where('user_id', $user->id));
+            });
         });
     }
 }

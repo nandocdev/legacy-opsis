@@ -61,9 +61,11 @@ final class StartCalibrationParticipantEvaluationAction
                 throw new InvalidArgumentException('El participante no está habilitado para evaluar.');
             }
 
-            if ($lockedSession->formVersion === null || ! $lockedSession->formVersion->isPublished()) {
-                throw new InvalidArgumentException('La versión del formulario de calibración no está publicada.');
+            if ($lockedSession->formVersion === null || ! $lockedSession->formVersion->isValidForExistingEvaluations()) {
+                throw new InvalidArgumentException('La versión del formulario de calibración no es válida como versión histórica.');
             }
+
+            $lockedSession->formVersion->freezePartialCreditPercentage();
 
             $sourceEvaluation = $lockedSession->sourceEvaluation;
 

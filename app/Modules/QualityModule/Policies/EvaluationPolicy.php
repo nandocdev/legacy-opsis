@@ -23,9 +23,9 @@ class EvaluationPolicy
 
         $employee = $evaluation->employee;
 
-        // Agente: acceso a su propia evaluación, sin requerir permiso global.
+        // Agente: solo puede consultar sus propias evaluaciones completadas.
         if ($employee?->user_id !== null && $employee->user_id === $user->id) {
-            return true;
+            return $evaluation->status === EvaluationStatus::Completed;
         }
 
         if (! $user->hasPermissionTo('quality.evaluations.view')) {
@@ -40,7 +40,7 @@ class EvaluationPolicy
             return true;
         }
 
-        return $this->canAccessEmployee($user, $evaluation);
+        return $this->canAccessEmployee($user, $evaluation, includeSelf: false);
     }
 
     public function create(User $user): bool
@@ -155,10 +155,11 @@ class EvaluationPolicy
             'director',
             'quality-admin',
             'quality-coordinator',
+            'auditor',
         ]);
     }
 
-    private function canAccessEmployee(User $user, Evaluation $evaluation): bool
+    private function canAccessEmployee(User $user, Evaluation $evaluation, bool $includeSelf = true): bool
     {
         $employee = $evaluation->employee;
 
@@ -166,8 +167,7 @@ class EvaluationPolicy
             return false;
         }
 
-        // Agente: solo su propia evaluación.
-        if ($employee->user_id !== null && $employee->user_id === $user->id) {
+        if ($includeSelf && $employee->user_id !== null && $employee->user_id === $user->id) {
             return true;
         }
 

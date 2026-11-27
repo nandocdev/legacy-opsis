@@ -9,6 +9,7 @@ use App\Modules\QualityModule\Actions\Calibrations\FindCalibrationEligibleIntera
 use App\Modules\QualityModule\DTOs\CreateCalibrationSessionDTO;
 use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
 use App\Modules\QualityModule\Enums\CalibrationType;
+use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Services\CalibrationOptionsService;
@@ -46,7 +47,6 @@ class CalibrationCreate extends Component
     protected $queryString = [
         'search' => ['except' => ''],
         'queueFilter' => ['except' => null],
-        'sourceEvaluationId' => ['except' => null],
     ];
 
     public function mount(): void
@@ -76,11 +76,7 @@ class CalibrationCreate extends Component
 
     public function selectInteraction(string $evaluationId): void
     {
-        $evaluation = Evaluation::with(['employee', 'queue', 'formVersion'])
-            ->operational()
-            ->findOrFail($evaluationId);
-
-        Gate::authorize('view', $evaluation);
+        $evaluation = $this->resolveSourceEvaluation($evaluationId);
 
         $this->sourceEvaluationId = $evaluation->id;
 
@@ -123,7 +119,7 @@ class CalibrationCreate extends Component
             'participants.*.notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        Gate::authorize('view', Evaluation::operational()->findOrFail($this->sourceEvaluationId));
+        $this->resolveSourceEvaluation($this->sourceEvaluationId);
 
         $participants = collect($this->participants)
             ->filter(fn (array $participant) => ! empty($participant['user_id']))
@@ -153,6 +149,20 @@ class CalibrationCreate extends Component
         $this->redirectRoute('quality.calibrations.show', ['session' => $session->id], navigate: true);
     }
 
+    private function resolveSourceEvaluation(?string $evaluationId): Evaluation
+    {
+        $evaluation = Evaluation::query()
+            ->visibleTo(auth()->user())
+            ->operational()
+            ->where('status', EvaluationStatus::Completed->value)
+            ->with(['employee', 'queue', 'formVersion'])
+            ->findOrFail($evaluationId);
+
+        Gate::authorize('view', $evaluation);
+
+        return $evaluation;
+    }
+
     public function render(
         FindCalibrationEligibleInteractionsAction $eligible,
         CalibrationOptionsService $options,
@@ -167,7 +177,7 @@ class CalibrationCreate extends Component
         );
 
         $selectedEvaluation = $this->sourceEvaluationId
-            ? Evaluation::with(['employee.team', 'queue', 'formVersion.form'])->operational()->find($this->sourceEvaluationId)
+            ? $this->resolveSourceEvaluation($this->sourceEvaluationId)->load(['employee.team', 'formVersion.form'])
             : null;
 
         return view('quality::livewire.calibrations.create', [

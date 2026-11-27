@@ -34,7 +34,12 @@ final class FindCalibrationEligibleInteractionsAction
             ->whereNotNull('form_version_id')
             ->whereNotIn('id', $activeSources)
             ->whereHas('formVersion', fn ($formVersion) => $formVersion
-                ->where('status', FormStatus::Published->value))
+                ->whereNotNull('published_at')
+                ->whereIn('status', [
+                    FormStatus::Published->value,
+                    FormStatus::Obsolete->value,
+                    FormStatus::Archived->value,
+                ]))
             ->with([
                 'employee.team',
                 'queue.channel',

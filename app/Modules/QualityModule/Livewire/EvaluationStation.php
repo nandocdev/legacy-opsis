@@ -42,7 +42,9 @@ class EvaluationStation extends Component
 
     public function mount(Evaluation $evaluation): void
     {
-        Gate::authorize('view', $evaluation);
+        $this->evaluation = $evaluation;
+
+        $this->authorizeStationAccess();
 
         $this->evaluation = $evaluation->load($this->evaluationRelations());
 
@@ -54,7 +56,7 @@ class EvaluationStation extends Component
             return;
         }
 
-        $this->callobs = $evaluation->callobs;
+        $this->callobs = $this->evaluation->callobs;
 
         foreach ($this->evaluation->formVersion?->sections->flatMap->criteria ?? [] as $criterion) {
             $score = $this->evaluation->scores->firstWhere('criteria_version_id', $criterion->criteria_version_id);
@@ -73,6 +75,7 @@ class EvaluationStation extends Component
 
     public function hydrate(): void
     {
+        $this->authorizeStationAccess();
         $this->evaluation = $this->evaluation->load($this->evaluationRelations());
         $this->configureCalibrationContext();
     }
@@ -193,6 +196,17 @@ class EvaluationStation extends Component
             ->filter(fn ($selected) => (bool) $selected)
             ->keys()
             ->all();
+    }
+
+    private function authorizeStationAccess(): void
+    {
+        if ($this->evaluation->status === EvaluationStatus::Completed) {
+            Gate::authorize('view', $this->evaluation);
+
+            return;
+        }
+
+        Gate::authorize('evaluate', $this->evaluation);
     }
 
     private function configureCalibrationContext(): void

@@ -8,6 +8,7 @@ use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Models\Evaluation;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
 final class QualityAccessService
@@ -42,6 +43,31 @@ final class QualityAccessService
         }
 
         return $teamIds->unique()->values();
+    }
+
+    /**
+     * Empleados que el usuario puede consultar según su alcance organizacional.
+     */
+    public function employeesVisibleTo(User $user): Builder
+    {
+        if ($this->hasGlobalScope($user)) {
+            return Employee::query();
+        }
+
+        $teamIds = Team::where('supervisor_id', $user->id)->pluck('id');
+        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
+
+        if ($ownTeamId !== null && $user->hasAnyRole(['coordinator', 'quality-supervisor', 'supervisor'])) {
+            $teamIds->push($ownTeamId);
+        }
+
+        return Employee::query()->where(function (Builder $query) use ($user, $teamIds): void {
+            $query->where('user_id', $user->id);
+
+            if ($teamIds->isNotEmpty()) {
+                $query->orWhereIn('team_id', $teamIds);
+            }
+        });
     }
 
     public function canAccessEmployee(User $user, ?Employee $employee): bool
