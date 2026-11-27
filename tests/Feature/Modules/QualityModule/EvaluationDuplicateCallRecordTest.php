@@ -29,8 +29,11 @@ function duplicateEvaluationFixture(): array
         'sequence_number' => 0,
         'queue_id' => $queue->id,
         'phone_number' => '555-0101',
-        'ivr_started_at' => now(),
+        'ivr_started_at' => now()->subMinutes(10),
+        'ivr_ended_at' => now()->subMinutes(5),
         'employee_id' => $employee->id,
+        'status' => 'closed',
+        'closed_at' => now()->subMinutes(5),
     ]);
 
     $criteria = Criteria::create(['code' => 'DUP-'.uniqid()]);

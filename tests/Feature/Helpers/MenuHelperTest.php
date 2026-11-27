@@ -160,7 +160,7 @@ it('el administrador ve las nuevas entradas del menú', function () {
     };
     $collectLabels($items);
 
-    expect($flatLabels)->toContain('Aprobaciones Pendientes');
+    expect($flatLabels)->toContain('Solicitudes y Aprobaciones');
     expect($flatLabels)->toContain('Administrar Artículos');
     expect($flatLabels)->toContain('Asignaciones de Equipos');
 });
@@ -206,7 +206,7 @@ it('un usuario sin permisos de conocimiento no ve el grupo de base de conocimien
     expect($labels)->not->toContain('Base de Conocimiento');
 });
 
-it('un supervisor ve Mi Equipo con Aprobaciones Pendientes pero no Asignaciones de Equipos', function () {
+it('un supervisor ve Mi Equipo con Solicitudes y Aprobaciones pero no Asignaciones de Equipos', function () {
     $supervisor = User::factory()->create();
     $supervisor->assignRole(Role::findByName('supervisor', 'web'));
 
@@ -216,8 +216,8 @@ it('un supervisor ve Mi Equipo con Aprobaciones Pendientes pero no Asignaciones 
     expect($teamGroup)->not->toBeNull();
 
     $teamSubLabels = collect($teamGroup['submenu'])->pluck('label')->all();
-    expect($teamSubLabels)->toContain('Aprobaciones Pendientes');
-    expect($teamSubLabels)->toContain('Aprobar Permisos');
+    expect($teamSubLabels)->toContain('Solicitudes y Aprobaciones');
+    expect($teamSubLabels)->not->toContain('Aprobaciones Pendientes');
 
     $adminGroup = collect($items)->firstWhere('label', 'Administración');
     expect($adminGroup)->toBeNull();

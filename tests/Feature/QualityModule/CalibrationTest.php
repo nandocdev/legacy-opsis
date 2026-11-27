@@ -15,6 +15,7 @@ it('adds calibration to an evaluation and updates the score', function () {
     Event::fake();
 
     $user = User::factory()->create();
+    $user->givePermissionTo('quality.calibrations.create');
     $employee = Employee::factory()->create();
     $queue = CallQueue::create(['name' => 'CAL', 'is_active' => true, 'is_quality_evaluable' => true]);
 

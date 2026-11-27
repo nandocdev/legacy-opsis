@@ -15,6 +15,7 @@ it('adds feedback to an evaluation', function () {
     Event::fake();
 
     $user = User::factory()->create();
+    $user->givePermissionTo('quality.feedback.create');
     $employee = Employee::factory()->create();
     $queue = CallQueue::create(['name' => 'FDB', 'is_active' => true, 'is_quality_evaluable' => true]);
 

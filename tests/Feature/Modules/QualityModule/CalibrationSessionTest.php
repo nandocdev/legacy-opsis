@@ -13,8 +13,10 @@ use App\Modules\QualityModule\Actions\Calibrations\CreateCalibrationSessionActio
 use App\Modules\QualityModule\Actions\Calibrations\FindCalibrationEligibleInteractionsAction;
 use App\Modules\QualityModule\Actions\Calibrations\RemoveCalibrationParticipantAction;
 use App\Modules\QualityModule\Actions\Calibrations\ScheduleCalibrationSessionAction;
+use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationParticipantEvaluationAction;
 use App\Modules\QualityModule\Actions\Calibrations\StartCalibrationSessionAction;
 use App\Modules\QualityModule\Actions\Calibrations\WithdrawCalibrationParticipantAction;
+use App\Modules\QualityModule\Actions\Forms\CreateFormVersionAction;
 use App\Modules\QualityModule\Actions\Forms\PublishFormVersionAction;
 use App\Modules\QualityModule\DTOs\CreateCalibrationSessionDTO;
 use App\Modules\QualityModule\Enums\CalibrationParticipantRole;
@@ -186,6 +188,33 @@ it('crea una sesión programada con participantes y formulario congelado', funct
         ->and($session->call_record_id)->toBe($fixture['call']->id)
         ->and($session->participants)->toHaveCount(2)
         ->and($session->participants->first()->status)->toBe(CalibrationParticipantStatus::Assigned);
+});
+
+it('permite calibrar una evaluacion historica V1 despues de publicar V2', function () {
+    $fixture = calibrationFixture();
+
+    $versionTwo = app(CreateFormVersionAction::class)->execute(
+        $fixture['form']->id,
+        $fixture['published']->id,
+    );
+    app(PublishFormVersionAction::class)->execute($versionTwo);
+
+    expect($fixture['published']->fresh()->isValidForExistingEvaluations())->toBeTrue();
+
+    $session = createCalibrationSession($fixture);
+    $started = app(StartCalibrationSessionAction::class)->execute($session);
+    $participant = $started->participants()
+        ->where('user_id', $fixture['participantA']->id)
+        ->firstOrFail();
+
+    $evaluation = app(StartCalibrationParticipantEvaluationAction::class)->execute(
+        $started,
+        $participant,
+        $fixture['participantA']->id,
+    );
+
+    expect($evaluation->form_version_id)->toBe($fixture['published']->id)
+        ->and($evaluation->formVersion->isValidForExistingEvaluations())->toBeTrue();
 });
 
 it('impide dos calibraciones activas para la misma evaluación de origen', function () {
