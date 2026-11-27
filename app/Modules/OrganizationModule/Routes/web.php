@@ -11,12 +11,17 @@ use App\Modules\OrganizationModule\Livewire\EditPosition;
 use App\Modules\OrganizationModule\Livewire\ListDepartments;
 use App\Modules\OrganizationModule\Livewire\ListDirectorates;
 use App\Modules\OrganizationModule\Livewire\ListPositions;
+use App\Modules\OrganizationModule\Livewire\OrganizationalUnitDetail;
+use App\Modules\OrganizationModule\Livewire\OrganizationStructure;
 use App\Modules\OrganizationModule\Livewire\ShowDepartment;
 use App\Modules\OrganizationModule\Livewire\ShowDirectorate;
 use App\Modules\OrganizationModule\Livewire\ShowPosition;
 use Illuminate\Support\Facades\Route;
 
 Route::group(['prefix' => 'organization', 'as' => 'organization.'], function () {
+    Route::get('structure', OrganizationStructure::class)->name('structure');
+    Route::get('units/{unit}', OrganizationalUnitDetail::class)->name('unit-detail');
+
     Route::get('directorates', ListDirectorates::class)->name('directorates.index');
     Route::get('directorates/create', CreateDirectorate::class)->name('directorates.create');
     Route::get('directorates/{directorate}', ShowDirectorate::class)->name('directorates.show');
