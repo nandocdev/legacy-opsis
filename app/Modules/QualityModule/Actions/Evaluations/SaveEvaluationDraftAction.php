@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions\Evaluations;
 
+use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Actions\Forms\DetermineClassificationAction;
 use App\Modules\QualityModule\DTOs\CriterionScoreInput;
 use App\Modules\QualityModule\DTOs\FindingInput;
 use App\Modules\QualityModule\Enums\EvaluationAnswer;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\FindingImpact;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationRedFlag;
@@ -18,6 +20,7 @@ use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Modules\QualityModule\Services\QualityScoringService;
 use DomainException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -38,12 +41,18 @@ final class SaveEvaluationDraftAction
         array $redFlagIds = [],
         ?string $callobs = null,
         bool $requireComplete = false,
+        ?int $actorId = null,
     ): Evaluation {
-        return DB::transaction(function () use ($evaluation, $answers, $redFlagIds, $callobs, $requireComplete) {
+        return DB::transaction(function () use ($evaluation, $answers, $redFlagIds, $callobs, $requireComplete, $actorId) {
             $locked = Evaluation::withTrashed()->lockForUpdate()->findOrFail($evaluation->id);
 
             if ($locked->trashed() || ! $locked->status->isEditable()) {
                 throw new DomainException('La evaluación no está en un estado editable.');
+            }
+
+            if ($actorId !== null && $locked->evaluation_purpose === EvaluationPurpose::Operational) {
+                $actor = User::findOrFail($actorId);
+                Gate::forUser($actor)->authorize('evaluate', $locked);
             }
 
             $formVersion = FormVersion::with(['sections.criteria.criteriaVersion', 'classifications', 'redFlags'])

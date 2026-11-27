@@ -36,7 +36,7 @@ class EvaluationPolicy
             return true;
         }
 
-        if ($evaluation->evaluator_id === $user->id) {
+        if ($evaluation->assigned_to === $user->id || ($evaluation->assigned_to === null && $evaluation->evaluator_id === $user->id)) {
             return true;
         }
 
@@ -76,11 +76,11 @@ class EvaluationPolicy
             return $this->evaluateCalibration($user, $evaluation);
         }
 
+        $ownerId = $evaluation->assigned_to ?? $evaluation->evaluator_id;
+
         return $user->hasPermissionTo('quality.evaluations.evaluate')
             && $evaluation->status->isEditable()
-            && ($this->hasGlobalScope($user)
-                || $evaluation->assigned_to === $user->id
-                || $evaluation->evaluator_id === $user->id);
+            && ($this->hasGlobalScope($user) || $ownerId === $user->id);
     }
 
     public function assign(User $user, Evaluation $evaluation): bool
@@ -90,8 +90,9 @@ class EvaluationPolicy
         }
 
         return $user->hasPermissionTo('quality.evaluations.assign')
-            && $evaluation->status !== EvaluationStatus::Completed
-            && $evaluation->status !== EvaluationStatus::Voided;
+            && $evaluation->status->isEditable()
+            && ($this->hasGlobalScope($user)
+                || $this->canAccessEmployee($user, $evaluation, includeSelf: false));
     }
 
     public function reopen(User $user, Evaluation $evaluation): bool

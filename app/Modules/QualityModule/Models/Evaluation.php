@@ -106,6 +106,11 @@ class Evaluation extends BaseModel
         return $this->belongsTo(User::class, 'evaluator_id');
     }
 
+    public function assignedTo(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_to');
+    }
+
     public function scores(): HasMany
     {
         return $this->hasMany(EvaluationScore::class, 'evaluation_id');
@@ -185,7 +190,11 @@ class Evaluation extends BaseModel
         }
 
         return $query->where(function ($q) use ($user, $teamIds) {
-            $q->where('evaluator_id', $user->id);
+            $q->where('assigned_to', $user->id)
+                ->orWhere(function ($unassignedQuery) use ($user) {
+                    $unassignedQuery->whereNull('assigned_to')
+                        ->where('evaluator_id', $user->id);
+                });
 
             if ($teamIds->isNotEmpty()) {
                 $q->orWhereHas('employee', fn ($employeeQuery) => $employeeQuery->whereIn('team_id', $teamIds));

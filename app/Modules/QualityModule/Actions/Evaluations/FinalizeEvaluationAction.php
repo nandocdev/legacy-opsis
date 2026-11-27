@@ -19,10 +19,15 @@ final class FinalizeEvaluationAction
      * @param  array<string, array{respuesta: string, comentario?: string|null, evidencia?: string|null}>  $answers
      * @param  array<int, string>  $redFlagIds
      */
-    public function execute(Evaluation $evaluation, array $answers, array $redFlagIds = [], ?string $callobs = null): Evaluation
-    {
-        return DB::transaction(function () use ($evaluation, $answers, $redFlagIds, $callobs) {
-            $locked = $this->saveDraft->execute($evaluation, $answers, $redFlagIds, $callobs, true);
+    public function execute(
+        Evaluation $evaluation,
+        array $answers,
+        array $redFlagIds = [],
+        ?string $callobs = null,
+        ?int $actorId = null,
+    ): Evaluation {
+        return DB::transaction(function () use ($evaluation, $answers, $redFlagIds, $callobs, $actorId) {
+            $locked = $this->saveDraft->execute($evaluation, $answers, $redFlagIds, $callobs, true, $actorId);
 
             $locked->update([
                 'status' => EvaluationStatus::Completed,

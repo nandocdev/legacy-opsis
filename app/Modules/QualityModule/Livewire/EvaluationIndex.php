@@ -9,6 +9,9 @@ use App\Modules\ConnectModule\Models\Channel;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Actions\DeleteEvaluationAction;
+use App\Modules\QualityModule\Actions\Evaluations\FindAssignableEvaluatorsAction;
+use App\Modules\QualityModule\Actions\Evaluations\FindRecoverableEvaluationsAction;
+use App\Modules\QualityModule\Actions\Evaluations\ReassignEvaluationAction;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Illuminate\Support\Facades\Gate;
@@ -47,6 +50,14 @@ class EvaluationIndex extends Component
     public string $sortField = 'dteval';
 
     public string $sortDirection = 'desc';
+
+    public bool $showReassignModal = false;
+
+    public ?string $reassignEvaluationId = null;
+
+    public ?int $reassignToUserId = null;
+
+    public string $reassignReason = '';
 
     protected $queryString = [
         'search' => ['except' => ''],
@@ -91,8 +102,48 @@ class EvaluationIndex extends Component
         }
     }
 
-    public function render(EvaluationRepositoryInterface $repo)
+    public function openReassign(string $evaluationId): void
     {
+        $evaluation = Evaluation::findOrFail($evaluationId);
+        Gate::authorize('assign', $evaluation);
+
+        $this->reassignEvaluationId = $evaluation->id;
+        $this->reassignToUserId = $evaluation->assigned_to;
+        $this->reassignReason = '';
+        $this->showReassignModal = true;
+    }
+
+    public function confirmReassign(ReassignEvaluationAction $action): void
+    {
+        $this->validate([
+            'reassignEvaluationId' => ['required', 'string'],
+            'reassignToUserId' => ['required', 'integer', 'exists:users,id'],
+            'reassignReason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $evaluation = Evaluation::findOrFail($this->reassignEvaluationId);
+        Gate::authorize('assign', $evaluation);
+
+        try {
+            $action->execute(
+                $evaluation,
+                (int) $this->reassignToUserId,
+                (int) auth()->id(),
+                $this->reassignReason !== '' ? $this->reassignReason : null,
+            );
+            $this->showReassignModal = false;
+            $this->reset(['reassignEvaluationId', 'reassignToUserId', 'reassignReason']);
+            session()->flash('message', 'Evaluación reasignada correctamente.');
+        } catch (Throwable $exception) {
+            $this->addError('reassignToUserId', $exception->getMessage());
+        }
+    }
+
+    public function render(
+        EvaluationRepositoryInterface $repo,
+        FindRecoverableEvaluationsAction $recoverable,
+        FindAssignableEvaluatorsAction $assignableEvaluators,
+    ) {
         $evaluations = $repo->paginated(
             filters: array_filter([
                 'search' => $this->search,
@@ -129,6 +180,8 @@ class EvaluationIndex extends Component
                 ->distinct()
                 ->orderBy('classification')
                 ->pluck('classification'),
+            'recoverableCount' => $recoverable->execute(auth()->user())->count(),
+            'assignableEvaluators' => $assignableEvaluators->execute(),
         ])->layout('layouts.app', ['title' => 'Evaluaciones de Calidad']);
     }
 }

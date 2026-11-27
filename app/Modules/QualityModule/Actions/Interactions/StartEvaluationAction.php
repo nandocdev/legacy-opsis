@@ -98,9 +98,10 @@ final class StartEvaluationAction
                 ->first();
 
             if ($existing !== null) {
+                $ownerId = $existing->assigned_to ?? $existing->evaluator_id;
+
                 if ($existing->status !== EvaluationStatus::Completed
-                    && (in_array($existing->assigned_to, [$evaluatorId, null], true)
-                        || $existing->evaluator_id === $evaluatorId)) {
+                    && ($ownerId === $evaluatorId || $existing->assigned_to === null)) {
                     return new StartEvaluationResult(
                         evaluation: $existing->load(['queue', 'employee', 'formVersion']),
                         reused: true,
@@ -143,6 +144,7 @@ final class StartEvaluationAction
                     'employee_id' => $call->employee_id,
                     'evaluator_id' => $evaluatorId,
                     'assigned_to' => $evaluatorId,
+                    'due_at' => now()->addDays(5),
                     'dtcall' => $call->ivr_started_at?->toDateString(),
                     'tmcall' => $call->ivr_started_at?->format('H:i:s'),
                     'dteval' => now()->toDateString(),

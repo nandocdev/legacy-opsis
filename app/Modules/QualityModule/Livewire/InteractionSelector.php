@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
-use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Actions\Interactions\FindEvaluatorActiveEvaluationsAction;
 use App\Modules\QualityModule\Actions\Interactions\StartEvaluationAction;
+use App\Modules\QualityModule\Actions\Queue\FindEvaluableQueuesAction;
 use App\Modules\QualityModule\Actions\Sampling\CalculateSamplingComplianceAction;
 use App\Modules\QualityModule\Actions\Sampling\ExecuteRandomSamplingAction;
 use App\Modules\QualityModule\Actions\Sampling\ResolveSamplingStrategyAction;
@@ -132,6 +132,7 @@ class InteractionSelector extends Component
     public function render(
         FindEligibleCallRecordsAction $action,
         FindEvaluatorActiveEvaluationsAction $activeEvaluationsAction,
+        FindEvaluableQueuesAction $evaluableQueuesAction,
         ResolveSamplingStrategyAction $resolveStrategy,
         CalculateSamplingComplianceAction $complianceAction,
     ) {
@@ -159,7 +160,7 @@ class InteractionSelector extends Component
 
         return view('quality::livewire.interaction-selector', [
             'calls' => $calls,
-            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
+            'queues' => $evaluableQueuesAction->execute(),
             'resolution' => $resolution,
             'compliance' => $compliance,
             'myActiveEvaluations' => $myActiveEvaluations,

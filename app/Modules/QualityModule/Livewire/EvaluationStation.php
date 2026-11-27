@@ -11,6 +11,7 @@ use App\Modules\QualityModule\Actions\Evaluations\FinalizeEvaluationAction;
 use App\Modules\QualityModule\Actions\Evaluations\ReopenEvaluationAction;
 use App\Modules\QualityModule\Actions\Evaluations\RequestEvaluationReviewAction;
 use App\Modules\QualityModule\Actions\Evaluations\SaveEvaluationDraftAction;
+use App\Modules\QualityModule\Actions\Evaluations\StartAssignedEvaluationAction;
 use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
@@ -46,7 +47,12 @@ class EvaluationStation extends Component
 
         $this->authorizeStationAccess();
 
-        $this->evaluation = $evaluation->load($this->evaluationRelations());
+        if ($this->evaluation->evaluation_purpose === EvaluationPurpose::Operational
+            && $this->evaluation->status === EvaluationStatus::Pending) {
+            $this->evaluation = app(StartAssignedEvaluationAction::class)->execute($this->evaluation, (int) auth()->id());
+        }
+
+        $this->evaluation = $this->evaluation->load($this->evaluationRelations());
 
         $this->configureCalibrationContext();
 
@@ -97,7 +103,7 @@ class EvaluationStation extends Component
                 $this->callobs,
             );
         } else {
-            $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+            $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs, false, (int) auth()->id());
         }
 
         $this->evaluation = $this->evaluation->fresh($this->evaluationRelations());
@@ -133,7 +139,7 @@ class EvaluationStation extends Component
             return;
         }
 
-        $evaluation = $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs);
+        $evaluation = $action->execute($this->evaluation, $this->filledAnswers(), $this->redFlagIds(), $this->callobs, (int) auth()->id());
 
         $this->redirectRoute('quality.evaluations.result', ['evaluation' => $evaluation->id], navigate: true);
     }

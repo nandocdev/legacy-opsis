@@ -192,6 +192,7 @@ final class StoreEvaluationAction
                     'has_redflag' => ! empty($dto->red_flags),
                     'status' => EvaluationStatus::Completed,
                     'assigned_to' => $dto->evaluator_id,
+                    'due_at' => now()->addDays(5),
                 ]);
             } catch (QueryException $exception) {
                 if (str_contains($exception->getMessage(), 'quality_evaluations_active_operational_call_unique')) {

@@ -8,6 +8,7 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Modules\QualityModule\Models\FormVersion;
 use App\Modules\QualityModule\Models\QueueConfiguration;
+use App\Modules\QualityModule\Models\SamplingTarget;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -23,7 +24,18 @@ final class ConfigureQueueQualityAction
         SamplingStrategy $strategy = SamplingStrategy::Manual,
         array $validity = [],
     ): QueueConfiguration {
-        return DB::transaction(function () use ($queueId, $formVersionId, $isActive, $strategy, $validity) {
+        if (! $strategy->isSupported()) {
+            throw new InvalidArgumentException("La estrategia '{$strategy->label()}' aún no está disponible para configuración.");
+        }
+
+        $validFrom = $validity['valid_from'] ?? null;
+        $validTo = $validity['valid_to'] ?? null;
+
+        if ($validFrom !== null && $validTo !== null && $validTo < $validFrom) {
+            throw new InvalidArgumentException('La fecha de vigencia final debe ser posterior o igual a la inicial.');
+        }
+
+        return DB::transaction(function () use ($queueId, $formVersionId, $isActive, $strategy, $validFrom, $validTo) {
             $queue = CallQueue::findOrFail($queueId);
 
             if (! $queue->is_quality_evaluable) {
@@ -36,6 +48,23 @@ final class ConfigureQueueQualityAction
                 if (! $formVersion->isPublished()) {
                     throw new InvalidArgumentException('Solo se puede asignar una versión publicada del formulario.');
                 }
+            } elseif ($isActive) {
+                throw new InvalidArgumentException('Debe asignar una versión publicada del formulario para activar la cola.');
+            }
+
+            if ($isActive) {
+                $today = now()->toDateString();
+                $conflictingTarget = SamplingTarget::query()
+                    ->where('queue_id', $queue->id)
+                    ->where('is_active', true)
+                    ->where('period_start', '<=', $today)
+                    ->where('period_end', '>=', $today)
+                    ->where('strategy', '!=', $strategy->value)
+                    ->exists();
+
+                if ($conflictingTarget) {
+                    throw new InvalidArgumentException('Existe una meta de muestreo activa con una estrategia distinta para esta cola.');
+                }
             }
 
             return QueueConfiguration::updateOrCreate(
@@ -44,8 +73,8 @@ final class ConfigureQueueQualityAction
                     'form_version_id' => $formVersionId,
                     'sampling_strategy' => $strategy,
                     'is_active' => $isActive,
-                    'valid_from' => $validity['valid_from'] ?? null,
-                    'valid_to' => $validity['valid_to'] ?? null,
+                    'valid_from' => $validFrom,
+                    'valid_to' => $validTo,
                 ],
             );
         });
