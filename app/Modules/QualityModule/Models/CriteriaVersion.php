@@ -41,4 +41,14 @@ class CriteriaVersion extends BaseModel
     {
         return $this->hasMany(QueueCriteria::class, 'criteria_version_id');
     }
+
+    public function calibrationAgreements(): HasMany
+    {
+        return $this->hasMany(CalibrationAgreement::class, 'criteria_version_id');
+    }
+
+    public function calibrationRecommendations(): HasMany
+    {
+        return $this->hasMany(CalibrationRecommendation::class, 'criteria_version_id');
+    }
 }

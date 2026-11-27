@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
-use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Actions\Coaching\CancelCoachingSessionAction;
 use App\Modules\QualityModule\Actions\Coaching\CloseCoachingSessionAction;
 use App\Modules\QualityModule\Actions\Coaching\CompleteCoachingSessionAction;
+use App\Modules\QualityModule\Actions\Coaching\FindCoachingOwnersAction;
 use App\Modules\QualityModule\Actions\Coaching\ScheduleCoachingSessionAction;
 use App\Modules\QualityModule\Actions\Coaching\UpdateCoachingSessionAction;
 use App\Modules\QualityModule\Actions\Commitments\CreateCoachingCommitmentAction;
@@ -148,12 +148,10 @@ class CoachingShow extends Component
         session()->flash('message', 'Compromiso creado.');
     }
 
-    public function render()
+    public function render(FindCoachingOwnersAction $ownersAction)
     {
         return view('quality::livewire.coaching.show', [
-            'owners' => User::whereHas('roles', fn ($query) => $query->whereIn('name', [
-                'supervisor', 'coordinator', 'quality-supervisor', 'quality-coordinator', 'quality-admin', 'admin',
-            ]))->orderBy('name')->get(),
+            'owners' => $ownersAction->execute(),
         ])->layout('layouts.app', ['title' => 'Detalle de Coaching']);
     }
 

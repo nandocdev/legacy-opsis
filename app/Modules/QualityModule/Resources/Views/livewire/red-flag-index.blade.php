@@ -21,7 +21,7 @@
         ['label' => 'Impacto'],
         ['label' => 'Valor'],
         ['label' => 'Estado'],
-        ['label' => 'Acciones', 'align' => 'end'],
+        ['label' => 'Acciones', 'numeric' => true],
     ]" compact>
         @forelse($redFlags as $redFlag)
             <flux:table.row :key="$redFlag->id">

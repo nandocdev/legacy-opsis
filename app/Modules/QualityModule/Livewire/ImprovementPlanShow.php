@@ -161,6 +161,7 @@ class ImprovementPlanShow extends Component
     public function render()
     {
         $evaluations = Evaluation::where('employee_id', $this->plan->employee_id)
+            ->operational()
             ->where('status', 'completed')
             ->with('queue')
             ->latest('dteval')

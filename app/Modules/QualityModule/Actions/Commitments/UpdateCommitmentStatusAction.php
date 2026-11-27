@@ -20,7 +20,11 @@ final class UpdateCommitmentStatusAction
         ?string $evidence = null,
     ): CoachingCommitment {
         return DB::transaction(function () use ($commitment, $status, $userId, $progress, $evidence) {
-            $locked = CoachingCommitment::lockForUpdate()->findOrFail($commitment->id);
+            $locked = CoachingCommitment::with('session')->lockForUpdate()->findOrFail($commitment->id);
+
+            if ($locked->session !== null && ! $locked->session->status->isOpen()) {
+                throw new InvalidArgumentException('No se puede modificar un compromiso de una sesión cerrada o cancelada.');
+            }
 
             return $this->applyStatus($locked, $status, $userId, $progress, $evidence);
         });

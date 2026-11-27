@@ -4,23 +4,33 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions;
 
+use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\QualityModule\Actions\Forms\DetermineClassificationAction;
+use App\Modules\QualityModule\Actions\Interactions\CheckInteractionEligibilityAction;
+use App\Modules\QualityModule\Actions\Sampling\ResolveSamplingStrategyAction;
 use App\Modules\QualityModule\DTOs\CreateEvaluationDTO;
 use App\Modules\QualityModule\DTOs\CriterionScoreInput;
 use App\Modules\QualityModule\DTOs\FindingInput;
 use App\Modules\QualityModule\Enums\EvaluationAnswer;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FindingImpact;
+use App\Modules\QualityModule\Enums\InteractionEligibility;
 use App\Modules\QualityModule\Events\EvaluationCreated;
 use App\Modules\QualityModule\Exceptions\EvaluationAlreadyExistsException;
 use App\Modules\QualityModule\Models\CriteriaVersion;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationRedFlag;
 use App\Modules\QualityModule\Models\EvaluationScore;
-use App\Modules\QualityModule\Models\FormClassification;
 use App\Modules\QualityModule\Models\FormCriterion;
 use App\Modules\QualityModule\Models\FormVersion;
+use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
+use App\Modules\QualityModule\Services\QualityAccessService;
 use App\Modules\QualityModule\Services\QualityScoringService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -31,15 +41,24 @@ final class StoreEvaluationAction
 {
     public function __construct(
         private readonly QualityScoringService $scoring,
+        private readonly DetermineClassificationAction $classify,
+        private readonly CheckInteractionEligibilityAction $eligibility,
+        private readonly ResolveSamplingStrategyAction $resolveStrategy,
+        private readonly QualityAccessService $access,
     ) {}
 
     public function execute(CreateEvaluationDTO $dto): Evaluation
     {
         return DB::transaction(function () use ($dto) {
             $this->guardAgainstDuplicateCallRecord($dto);
+            $this->guardCallRecordIntegrity($dto);
 
             $formVersion = $this->resolveFormVersion($dto->form_version_id);
+            $formVersion?->freezePartialCreditPercentage();
+
             $formCriteria = $this->criteriaForForm($formVersion);
+            $sectionWeights = $this->sectionWeightsForForm($formVersion);
+            $partialCreditPercentage = $formVersion?->effectivePartialCreditPercentage();
 
             $versions = CriteriaVersion::whereIn(
                 'id',
@@ -92,7 +111,9 @@ final class StoreEvaluationAction
                     );
                 }
 
-                $scoreInputs[] = new CriterionScoreInput($weight, $answer);
+                $sectionWeight = $sectionWeights[$version->id] ?? 1;
+
+                $scoreInputs[] = new CriterionScoreInput($weight, $answer, $sectionWeight);
                 $scoreRows[] = [
                     'id' => (string) Str::ulid(),
                     'evaluation_id' => null, // se completa tras crear la evaluación
@@ -101,7 +122,7 @@ final class StoreEvaluationAction
                     'respuesta' => $answer->value,
                     'peso' => $weight,
                     'es_aplicable' => $answer->isApplicable(),
-                    'puntaje_obtenido' => (int) round($weight * $answer->factor()),
+                    'puntaje_obtenido' => (int) round($weight * $answer->factor($partialCreditPercentage)),
                     'comentario' => $comentario,
                     'evidencia' => $evidencia,
                 ];
@@ -146,13 +167,14 @@ final class StoreEvaluationAction
                 ];
             }
 
-            $result = $this->scoring->calculate($scoreInputs, $findingInputs);
+            $result = $this->scoring->calculate($scoreInputs, $findingInputs, $partialCreditPercentage);
 
             try {
                 $evaluation = Evaluation::create([
                     'queue_id' => $dto->queue_id,
                     'call_record_id' => $dto->call_record_id,
                     'form_version_id' => $formVersion?->id,
+                    'evaluation_purpose' => EvaluationPurpose::Operational,
                     'employee_id' => $dto->employee_id,
                     'evaluator_id' => $dto->evaluator_id,
                     'dtcall' => $dto->dtcall,
@@ -164,15 +186,16 @@ final class StoreEvaluationAction
                     'score_final' => $result->scoreFinal,
                     'max_score_applicable' => $result->maxScoreApplicable,
                     'classification' => $formVersion !== null
-                        ? $this->classify($formVersion->classifications, $result->scoreFinal)
+                        ? $this->classify->execute($formVersion->classifications, $result->scoreFinal)?->label
                         : null,
                     'callobs' => $dto->callobs,
                     'has_redflag' => ! empty($dto->red_flags),
                     'status' => EvaluationStatus::Completed,
                     'assigned_to' => $dto->evaluator_id,
+                    'due_at' => now()->addDays(5),
                 ]);
             } catch (QueryException $exception) {
-                if (str_contains($exception->getMessage(), 'quality_evaluations_active_call_record_unique')) {
+                if (str_contains($exception->getMessage(), 'quality_evaluations_active_operational_call_unique')) {
                     throw EvaluationAlreadyExistsException::forCallRecord((int) $dto->call_record_id);
                 }
 
@@ -208,12 +231,84 @@ final class StoreEvaluationAction
         }
 
         $exists = Evaluation::where('call_record_id', $dto->call_record_id)
+            ->where('evaluation_purpose', EvaluationPurpose::Operational->value)
             ->where('status', '!=', EvaluationStatus::Voided->value)
             ->lockForUpdate()
             ->exists();
 
         if ($exists) {
             throw EvaluationAlreadyExistsException::forCallRecord($dto->call_record_id);
+        }
+    }
+
+    private function guardCallRecordIntegrity(CreateEvaluationDTO $dto): void
+    {
+        if ($dto->call_record_id === null) {
+            return;
+        }
+
+        $check = $this->eligibility->execute($dto->call_record_id, $dto->evaluator_id);
+
+        if ($check->eligibility === InteractionEligibility::Excluded) {
+            throw new InvalidArgumentException('La interacción está excluida del muestreo.');
+        }
+
+        if ($check->eligibility === InteractionEligibility::NotEligible) {
+            if ($check->reason === 'out_of_scope') {
+                throw new AuthorizationException('No tiene alcance sobre la interacción.');
+            }
+
+            if ($check->reason === 'queue_without_active_form') {
+                $hasQueueConfig = QueueConfiguration::where('queue_id', $dto->queue_id)->exists();
+
+                if ($hasQueueConfig || $dto->form_version_id !== null) {
+                    throw new InvalidArgumentException('La cola no tiene un formulario de calidad publicado y vigente.');
+                }
+
+                // Camino legacy sin QueueConfiguration ni form_version_id: validar scope explícitamente.
+                $call = CallRecord::with('employee')->find($dto->call_record_id);
+                $evaluator = User::find($dto->evaluator_id);
+                if ($call?->employee !== null && $evaluator !== null && ! $this->access->hasGlobalScope($evaluator)) {
+                    $hasLinkage = $this->access->teamIdsFor($evaluator)->isNotEmpty()
+                        || Employee::where('user_id', $evaluator->id)->exists();
+                    if ($hasLinkage && ! $this->access->canAccessEmployee($evaluator, $call->employee)) {
+                        throw new AuthorizationException('No tiene alcance sobre la interacción.');
+                    }
+                }
+
+                return;
+            }
+
+            throw new InvalidArgumentException('La interacción no es elegible para evaluación.');
+        }
+
+        $resolution = $this->resolveStrategy->execute($dto->queue_id);
+
+        if ($resolution->isContradictory) {
+            throw new InvalidArgumentException('La configuración de muestreo de la cola es contradictoria.');
+        }
+
+        if (! $resolution->isValid) {
+            throw new InvalidArgumentException('La cola no tiene una configuración de muestreo vigente.');
+        }
+
+        if (! $resolution->isSupported) {
+            throw new InvalidArgumentException(
+                "La estrategia de muestreo '{$resolution->strategy?->label()}' no está disponible.",
+            );
+        }
+
+        if ($resolution->target !== null && $resolution->targetCount > 0) {
+            $activeInPeriod = Evaluation::query()
+                ->operational()
+                ->where('queue_id', $dto->queue_id)
+                ->where('status', '!=', EvaluationStatus::Voided->value)
+                ->whereBetween('dteval', [$resolution->periodStart, $resolution->periodEnd])
+                ->count();
+
+            if ($activeInPeriod >= $resolution->targetCount) {
+                throw new InvalidArgumentException('Se alcanzó la meta de muestreo configurada para el período vigente de esta cola.');
+            }
         }
     }
 
@@ -226,7 +321,7 @@ final class StoreEvaluationAction
         $formVersion = FormVersion::with(['classifications', 'redFlags', 'sections.criteria.criteriaVersion'])
             ->findOrFail($formVersionId);
 
-        if (! $formVersion->isPublished()) {
+        if (! $formVersion->isAvailableForNewEvaluations()) {
             throw new InvalidArgumentException('Solo se puede evaluar con una versión publicada del formulario.');
         }
 
@@ -247,20 +342,25 @@ final class StoreEvaluationAction
             ->keyBy('criteria_version_id');
     }
 
+    /**
+     * @return array<string, int>
+     */
+    private function sectionWeightsForForm(?FormVersion $formVersion): array
+    {
+        if ($formVersion === null) {
+            return [];
+        }
+
+        return $formVersion->sections
+            ->flatMap(fn ($section) => $section->criteria->mapWithKeys(
+                fn (FormCriterion $criterion) => [$criterion->criteria_version_id => $section->effectiveWeight()],
+            ))
+            ->all();
+    }
+
     private function formAllowsRedFlag(FormVersion $formVersion, string $redFlagId): bool
     {
         return $formVersion->redFlags->contains('red_flag_criteria_id', $redFlagId);
-    }
-
-    /**
-     * @param  Collection<int, FormClassification>  $classifications
-     */
-    private function classify(Collection $classifications, int $score): ?string
-    {
-        return $classifications
-            ->first(fn (FormClassification $classification) => $score >= $classification->min_score
-                && $score <= $classification->max_score)
-            ?->label;
     }
 
     /**

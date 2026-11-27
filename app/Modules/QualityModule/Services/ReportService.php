@@ -24,8 +24,10 @@ class ReportService
 
             foreach ($queues as $queue) {
                 $avg = Evaluation::where('queue_id', $queue->id)
+                    ->operational()
                     ->where('status', EvaluationStatus::Completed->value)
-                    ->avg('score');
+                    ->selectRaw('avg(coalesce(score_final, score)) as avg_score')
+                    ->value('avg_score');
 
                 $averages[$queue->id] = [
                     'name' => $queue->name,

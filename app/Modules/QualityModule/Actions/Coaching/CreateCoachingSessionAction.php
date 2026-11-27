@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Coaching;
 
 use App\Modules\AuditModule\Models\AuditLog;
+use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\DTOs\CreateCoachingSessionDTO;
 use App\Modules\QualityModule\Enums\CoachingStatus;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Exceptions\CoachingSessionExistsException;
 use App\Modules\QualityModule\Models\CoachingSession;
 use App\Modules\QualityModule\Models\Evaluation;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 final class CreateCoachingSessionAction
@@ -21,8 +25,18 @@ final class CreateCoachingSessionAction
     public function execute(CreateCoachingSessionDTO $dto): CoachingSession
     {
         return DB::transaction(function () use ($dto) {
-            $evaluation = Evaluation::with(['employee', 'scores', 'redFlags'])
+            $actor = $this->resolveActor($dto->created_by);
+
+            $evaluation = Evaluation::query()
+                ->visibleTo($actor)
+                ->with(['employee', 'scores', 'redFlags'])
                 ->findOrFail($dto->evaluation_id);
+
+            Gate::forUser($actor)->authorize('create', [CoachingSession::class, $evaluation]);
+
+            if ($evaluation->evaluation_purpose !== EvaluationPurpose::Operational) {
+                throw new InvalidArgumentException('El coaching solo aplica a evaluaciones operativas.');
+            }
 
             if ($evaluation->status !== EvaluationStatus::Completed) {
                 throw new InvalidArgumentException('Solo se puede crear coaching desde una evaluación completada.');
@@ -94,5 +108,16 @@ final class CreateCoachingSessionAction
 
             return $session->load(['evaluation', 'employee', 'owner', 'criteria', 'redFlags']);
         });
+    }
+
+    private function resolveActor(int $userId): User
+    {
+        $actor = auth()->user();
+
+        if ($actor !== null && (int) $actor->id !== $userId) {
+            throw new AuthorizationException('El creador no coincide con el usuario autenticado.');
+        }
+
+        return $actor ?? User::findOrFail($userId);
     }
 }

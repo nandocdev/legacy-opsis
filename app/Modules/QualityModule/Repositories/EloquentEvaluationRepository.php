@@ -14,12 +14,15 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 {
     public function paginated(array $filters, string $sortField = 'dteval', string $sortDirection = 'desc', ?User $viewer = null): LengthAwarePaginator
     {
-        $query = Evaluation::with([
-            'queue.channel',
-            'employee.team',
-            'evaluator',
-            'formVersion',
-        ]);
+        $query = Evaluation::query()
+            ->operational()
+            ->with([
+                'queue.channel',
+                'employee.team',
+                'evaluator',
+                'assignedTo',
+                'formVersion',
+            ]);
 
         if ($viewer !== null) {
             $query->visibleTo($viewer);
@@ -29,14 +32,27 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 
         if ($scope === 'mine' && $viewer !== null) {
             $query->where(function ($sub) use ($viewer) {
-                $sub->where('evaluator_id', $viewer->id)
-                    ->orWhere('assigned_to', $viewer->id);
+                $sub->where('assigned_to', $viewer->id)
+                    ->orWhere(function ($unassigned) use ($viewer) {
+                        $unassigned->whereNull('assigned_to')
+                            ->where('evaluator_id', $viewer->id);
+                    });
             });
         }
 
         if ($scope === 'unassigned') {
             $query->whereNull('assigned_to')
                 ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value]);
+        }
+
+        if ($scope === 'overdue') {
+            $query->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
+                ->whereNotNull('due_at')
+                ->where('due_at', '<', now());
+        }
+
+        if ($scope === 'pending_start') {
+            $query->where('status', EvaluationStatus::Pending->value);
         }
 
         if (! empty($filters['fecha_desde'])) {
@@ -116,13 +132,15 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 
     public function avgScoreByQueue(int $queueId): float
     {
-        return (float) Evaluation::where('queue_id', $queueId)
+        return (float) (Evaluation::where('queue_id', $queueId)
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
-            ->avg('score');
+            ->selectRaw('avg(coalesce(score_final, score)) as avg_score')
+            ->value('avg_score') ?? 0);
     }
 
     public function countByStatus(string $status): int
     {
-        return Evaluation::where('status', $status)->count();
+        return Evaluation::query()->operational()->where('status', $status)->count();
     }
 }

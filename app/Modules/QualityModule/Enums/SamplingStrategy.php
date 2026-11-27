@@ -20,4 +20,12 @@ enum SamplingStrategy: string
             self::RiskBased => 'Por riesgo',
         };
     }
+
+    public function isSupported(): bool
+    {
+        return match ($this) {
+            self::Manual, self::Random => true,
+            self::Stratified, self::RiskBased => false,
+        };
+    }
 }

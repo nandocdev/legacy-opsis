@@ -11,7 +11,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="lg:col-span-2 space-y-4">
             @foreach($sections as $section)
-                <x-wfm.section :title="$section->name" :key="$section->id">
+                <x-wfm.section :title="$section->name . ' · peso ' . $section->effectiveWeight()" :key="$section->id">
                     <div class="space-y-2">
                         @foreach($section->criteria as $criterion)
                             <div class="flex items-start justify-between gap-3 p-2 rounded bg-wfm-surface">
@@ -61,6 +61,13 @@
         </div>
 
         <div class="space-y-4">
+            <x-wfm.section title="Scoring">
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">Puntaje mínimo</span><span>{{ $version->min_score ?? '—' }}</span></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Crédito parcial</span><span>{{ $version->effectivePartialCreditPercentage() }}%</span></div>
+                </div>
+            </x-wfm.section>
+
             <x-wfm.section title="Versiones">
                 <div class="space-y-1">
                     @foreach($versions as $candidate)

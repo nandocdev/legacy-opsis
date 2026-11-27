@@ -24,6 +24,13 @@ final class UpdateImprovementPlanAction
                 throw new InvalidArgumentException('Solo un plan en borrador o activo puede editarse.');
             }
 
+            $startDate = $data['start_date'] ?? $locked->start_date?->toDateString();
+            $dueDate = $data['due_date'] ?? $locked->due_date?->toDateString();
+
+            if ($startDate !== null && $dueDate !== null && $dueDate < $startDate) {
+                throw new InvalidArgumentException('La fecha compromiso del plan debe ser posterior o igual a la fecha de inicio.');
+            }
+
             $locked->update([
                 'title' => $data['title'] ?? $locked->title,
                 'problem' => $data['problem'] ?? $locked->problem,

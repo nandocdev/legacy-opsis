@@ -1,12 +1,18 @@
 @php
-    $editable = $evaluation->status->isEditable();
+    $editable = $evaluation->status->isEditable() && (! $isCalibration || $canSubmitCalibration);
     $call = $evaluation->callRecord;
+    $backUrl = $isCalibration && $calibrationSessionId
+        ? route('quality.calibrations.show', $calibrationSessionId)
+        : route('quality.evaluations.index');
 @endphp
 
 <div class="space-y-6 pb-24">
-    <x-wfm.page-header :title="'Estación de Evaluación — ' . ($evaluation->employee?->full_name ?? 'Agente')" :description="'Interacción #' . ($evaluation->call_record_id ?? '—') . ' · ' . ($evaluation->queue?->name ?? 'Sin cola')">
+    <x-wfm.page-header
+        :title="($isCalibration ? 'Calibración — ' : 'Estación de Evaluación — ') . ($evaluation->employee?->full_name ?? 'Agente')"
+        :description="($isCalibration ? 'Sesión ' . ($calibrationCode ?? '—') . ' · ' : '') . 'Interacción #' . ($evaluation->call_record_id ?? '—') . ' · ' . ($evaluation->queue?->name ?? 'Sin cola')"
+    >
         <x-slot:actions>
-            <flux:button href="{{ route('quality.evaluations.index') }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
+            <flux:button href="{{ $backUrl }}" variant="ghost" icon="arrow-left" wire:navigate>Volver</flux:button>
             @if($evaluation->status === App\Modules\QualityModule\Enums\EvaluationStatus::Completed)
                 <flux:button href="{{ route('quality.evaluations.result', $evaluation->id) }}" variant="primary" icon="chart-bar" wire:navigate>Ver resultado</flux:button>
             @endif
@@ -15,6 +21,22 @@
 
     @if(session('message'))
         <flux:callout color="green" icon="check-circle">{{ session('message') }}</flux:callout>
+    @endif
+
+    @if($isCalibration)
+        <flux:callout color="sky" icon="scale">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p class="text-sm font-semibold">Evaluación individual de calibración</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-300">
+                        Sesión {{ $calibrationCode ?? '—' }}. Su evaluación es independiente: no verá respuestas, evidencias, hallazgos ni scores de otros participantes.
+                    </p>
+                </div>
+                @if($calibrationSessionId)
+                    <flux:button size="sm" variant="subtle" icon="eye" href="{{ route('quality.calibrations.show', $calibrationSessionId) }}" wire:navigate>Ver sesión</flux:button>
+                @endif
+            </div>
+        </flux:callout>
     @endif
 
     @if($evaluation->formVersion === null)
@@ -27,6 +49,12 @@
         <div class="space-y-4">
             <x-wfm.section title="Contexto de la interacción">
                 <div class="space-y-3 text-sm">
+                    @if($isCalibration)
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Sesión</span>
+                            <span class="text-right font-medium">{{ $calibrationCode ?? '—' }}</span>
+                        </div>
+                    @endif
                     <div class="flex justify-between gap-3">
                         <span class="text-slate-500">Agente</span>
                         <span class="text-right">{{ $evaluation->employee?->full_name ?? '—' }}</span>
@@ -166,19 +194,19 @@
         </div>
     </div>
 
-    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-wfm-surface-border bg-white/95 dark:bg-slate-900/95 backdrop-blur px-4 py-3 lg:left-64">
+    <div class="fixed bottom-0 left-0 right-0 z-30 border-t border-wfm-hairline bg-white px-4 py-3 lg:left-64">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-4">
                 <div>
-                    <p class="kpi-label">Score actual</p>
-                    <p class="text-lg font-bold">{{ $preview?->scoreFinal ?? '—' }}</p>
+                    <p class="type-label-caps text-slate-500">Score actual</p>
+                    <p class="text-lg font-bold tabular-nums text-slate-900">{{ $preview?->scoreFinal ?? '—' }}</p>
                 </div>
                 <div class="min-w-40">
-                    <div class="flex justify-between text-xs text-slate-500">
+                    <div class="flex justify-between text-xs text-slate-500 tabular-nums">
                         <span>Progreso</span>
                         <span>{{ $answeredCriteria }}/{{ $totalCriteria }}</span>
                     </div>
-                    <div class="h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 mt-1 overflow-hidden">
+                    <div class="h-1.5 rounded-full bg-slate-200 mt-1 overflow-hidden">
                         <div class="h-full bg-wfm-operational" style="width: {{ $progress }}%"></div>
                     </div>
                 </div>
@@ -190,7 +218,14 @@
             @if($editable)
                 <div class="flex items-center gap-2">
                     <flux:button wire:click="saveDraft" variant="subtle" icon="document" wire:loading.attr="disabled" wire:target="saveDraft">Guardar borrador</flux:button>
-                    <flux:button wire:click="finalize" variant="primary" icon="check-badge" wire:confirm="Al finalizar, la evaluación pasa a resultado y se notificará al agente. ¿Continuar?" wire:loading.attr="disabled" wire:target="finalize">Finalizar evaluación</flux:button>
+                    <flux:button
+                        wire:click="finalize"
+                        variant="primary"
+                        icon="check-badge"
+                        wire:confirm="{{ $isCalibration ? 'Al finalizar, su evaluación será entregada y no podrá modificarse. ¿Continuar?' : 'Al finalizar, la evaluación pasa a resultado y se notificará al agente. ¿Continuar?' }}"
+                        wire:loading.attr="disabled"
+                        wire:target="finalize"
+                    >{{ $isCalibration ? 'Finalizar y entregar' : 'Finalizar evaluación' }}</flux:button>
                 </div>
             @else
                 <flux:badge color="slate">{{ $evaluation->status->label() }}</flux:badge>

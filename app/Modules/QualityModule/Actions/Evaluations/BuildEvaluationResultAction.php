@@ -11,7 +11,7 @@ use App\Modules\QualityModule\Models\EvaluationScore;
 final class BuildEvaluationResultAction
 {
     /**
-     * @return array{sections: array<int, array{name: string, score: int|null, criteria: array<int, array<string, mixed>>}>, strengths: array<int, string>, opportunities: array<int, string>, failed: array<int, string>}
+     * @return array{sections: array<int, array{name: string, weight: int|null, score: int|null, criteria: array<int, array<string, mixed>>}>, strengths: array<int, string>, opportunities: array<int, string>, failed: array<int, string>, min_score: int|null, passed: bool|null, partial_credit_percentage: int|null}
      */
     public function execute(Evaluation $evaluation): array
     {
@@ -66,16 +66,25 @@ final class BuildEvaluationResultAction
 
             $sections[] = [
                 'name' => $section->name,
+                'weight' => $section->weight,
                 'score' => $applicableWeight > 0 ? (int) round(($earnedPoints / $applicableWeight) * 100) : null,
                 'criteria' => $criteriaRows,
             ];
         }
+
+        $minScore = $evaluation->formVersion?->min_score;
+        $scoreFinal = $evaluation->score_final ?? $evaluation->score;
 
         return [
             'sections' => $sections,
             'strengths' => array_values(array_unique($strengths)),
             'opportunities' => array_values(array_unique($opportunities)),
             'failed' => array_values(array_unique($failed)),
+            'min_score' => $minScore,
+            'passed' => $minScore !== null && $scoreFinal !== null
+                ? $scoreFinal >= $minScore
+                : null,
+            'partial_credit_percentage' => $evaluation->formVersion?->effectivePartialCreditPercentage(),
         ];
     }
 }

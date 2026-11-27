@@ -88,6 +88,8 @@ function qualityFlowFixture(): array
         'ivr_started_at' => now()->subMinutes(10),
         'ivr_ended_at' => now()->subMinutes(5),
         'employee_id' => $employee->id,
+        'status' => 'closed',
+        'closed_at' => now()->subMinutes(5),
     ]);
 
     return compact('queue', 'form', 'version', 'published', 'criteriaVersion', 'evaluator', 'employee', 'call');

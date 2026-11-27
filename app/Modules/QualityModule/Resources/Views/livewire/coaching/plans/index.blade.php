@@ -40,8 +40,8 @@
         ['label' => 'Responsable'],
         ['label' => 'Estado'],
         ['label' => 'Vence'],
-        ['label' => 'Avance', 'align' => 'end'],
-        ['label' => 'Acciones', 'align' => 'end'],
+        ['label' => 'Avance', 'numeric' => true],
+        ['label' => 'Acciones', 'numeric' => true],
     ]" compact>
         @forelse($plans as $plan)
             <flux:table.row :key="$plan->id">

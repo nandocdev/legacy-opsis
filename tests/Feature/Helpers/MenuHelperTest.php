@@ -160,7 +160,7 @@ it('el administrador ve las nuevas entradas del menú', function () {
     };
     $collectLabels($items);
 
-    expect($flatLabels)->toContain('Aprobaciones Pendientes');
+    expect($flatLabels)->toContain('Solicitudes y Aprobaciones');
     expect($flatLabels)->toContain('Administrar Artículos');
     expect($flatLabels)->toContain('Asignaciones de Equipos');
 });
@@ -206,7 +206,7 @@ it('un usuario sin permisos de conocimiento no ve el grupo de base de conocimien
     expect($labels)->not->toContain('Base de Conocimiento');
 });
 
-it('un supervisor ve Mi Equipo con Aprobaciones Pendientes pero no Asignaciones de Equipos', function () {
+it('un supervisor ve Mi Equipo con Solicitudes y Aprobaciones pero no Asignaciones de Equipos', function () {
     $supervisor = User::factory()->create();
     $supervisor->assignRole(Role::findByName('supervisor', 'web'));
 
@@ -216,8 +216,8 @@ it('un supervisor ve Mi Equipo con Aprobaciones Pendientes pero no Asignaciones 
     expect($teamGroup)->not->toBeNull();
 
     $teamSubLabels = collect($teamGroup['submenu'])->pluck('label')->all();
-    expect($teamSubLabels)->toContain('Aprobaciones Pendientes');
-    expect($teamSubLabels)->toContain('Aprobar Permisos');
+    expect($teamSubLabels)->toContain('Solicitudes y Aprobaciones');
+    expect($teamSubLabels)->not->toContain('Aprobaciones Pendientes');
 
     $adminGroup = collect($items)->firstWhere('label', 'Administración');
     expect($adminGroup)->toBeNull();
@@ -246,6 +246,7 @@ it('no duplica rutas de calidad fuera del bloque Calidad', function () {
     $qualityRoutes = [
         'quality.dashboard',
         'quality.evaluations.index',
+        'quality.calibrations.index',
         'quality.forms.index',
         'quality.criteria.index',
         'quality.red-flags.index',
@@ -277,4 +278,24 @@ it('no muestra coaching a un agente sin permiso global', function () {
     $labels = collect($items)->pluck('label')->all();
 
     expect($labels)->not->toContain('Calidad');
+});
+
+it('expone Calibración dentro de Calidad para usuarios autorizados', function () {
+    $items = MenuHelper::getSidebarItems($this->admin);
+
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+    $labels = collect($quality['submenu'])->pluck('label')->all();
+
+    expect($labels)->toContain('Calibración');
+});
+
+it('el evaluador QA ve la bandeja de calibración', function () {
+    $evaluator = User::factory()->create();
+    $evaluator->assignRole(Role::findByName('quality-evaluator', 'web'));
+
+    $items = MenuHelper::getSidebarItems($evaluator);
+    $quality = collect($items)->firstWhere('label', 'Calidad');
+
+    expect($quality)->not->toBeNull()
+        ->and(collect($quality['submenu'])->pluck('label')->all())->toContain('Calibración');
 });

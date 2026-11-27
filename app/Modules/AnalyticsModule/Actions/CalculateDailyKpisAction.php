@@ -104,6 +104,7 @@ final class CalculateDailyKpisAction
         $shrinkagePct = CapacityMetrics::shrinkage($scheduledMinutes - $shrinkageMinutes, $scheduledMinutes);
 
         $qualityScore = Evaluation::where('employee_id', $employeeId)
+            ->operational()
             ->whereDate('dteval', $dateStr)
             ->whereNotNull('score')
             ->avg('score');

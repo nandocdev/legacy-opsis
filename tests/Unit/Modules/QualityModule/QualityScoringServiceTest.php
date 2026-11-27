@@ -43,6 +43,35 @@ it('aplica credito parcial configurable sobre el peso', function () {
         ->and($result->scoreFinal)->toBe(50);
 });
 
+it('aplica el credito parcial de la version', function () {
+    $result = scoringService()->calculate(
+        [new CriterionScoreInput(10, EvaluationAnswer::Parcial)],
+        [],
+        25,
+    );
+
+    expect($result->scoreBase)->toBe(25)
+        ->and($result->scoreFinal)->toBe(25);
+});
+
+it('aplica el peso de seccion como multiplicador del peso efectivo', function () {
+    $result = scoringService()->calculate([
+        new CriterionScoreInput(10, EvaluationAnswer::Cumple, 1),
+        new CriterionScoreInput(10, EvaluationAnswer::NoCumple, 3),
+    ]);
+
+    expect($result->scoreBase)->toBe(25)
+        ->and($result->maxScoreApplicable)->toBe(40);
+});
+
+it('rechaza porcentajes de credito parcial fuera de rango', function () {
+    scoringService()->calculate(
+        [new CriterionScoreInput(10, EvaluationAnswer::Parcial)],
+        [],
+        101,
+    );
+})->throws(InvalidArgumentException::class);
+
 it('excluye no aplica del numerador y del denominador', function () {
     $result = scoringService()->calculate([
         new CriterionScoreInput(10, EvaluationAnswer::Cumple),

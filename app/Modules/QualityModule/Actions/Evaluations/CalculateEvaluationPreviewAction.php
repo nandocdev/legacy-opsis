@@ -27,13 +27,19 @@ final class CalculateEvaluationPreviewAction
     {
         $scoreInputs = [];
 
-        foreach ($formVersion->sections->flatMap->criteria as $criterion) {
-            $raw = $answers[$criterion->criteria_version_id]['respuesta'] ?? null;
-            $answer = $raw !== null && $raw !== ''
-                ? EvaluationAnswer::from($raw)
-                : EvaluationAnswer::NoCumple;
+        foreach ($formVersion->sections as $section) {
+            foreach ($section->criteria as $criterion) {
+                $raw = $answers[$criterion->criteria_version_id]['respuesta'] ?? null;
+                $answer = $raw !== null && $raw !== ''
+                    ? EvaluationAnswer::from($raw)
+                    : EvaluationAnswer::NoCumple;
 
-            $scoreInputs[] = new CriterionScoreInput($criterion->effectiveWeight(), $answer);
+                $scoreInputs[] = new CriterionScoreInput(
+                    $criterion->effectiveWeight(),
+                    $answer,
+                    $section->effectiveWeight(),
+                );
+            }
         }
 
         $redFlags = RedFlagCriteria::whereIn('id', $redFlagIds)->get();
@@ -46,6 +52,10 @@ final class CalculateEvaluationPreviewAction
             return new FindingInput($impact, (int) ($redFlag->impact_value ?? $redFlag->perdida));
         })->all();
 
-        return $this->scoring->calculate($scoreInputs, $findings);
+        return $this->scoring->calculate(
+            $scoreInputs,
+            $findings,
+            $formVersion->effectivePartialCreditPercentage(),
+        );
     }
 }

@@ -88,12 +88,11 @@ it('niega el acceso a un usuario con permiso pero sin relacion con el empleado',
 });
 
 it('exige evaluacion completada para registrar feedback', function () {
-    ['evaluation' => $evaluation] = qualityPolicyFixture();
+    ['evaluation' => $evaluation, 'evaluator' => $user] = qualityPolicyFixture();
 
-    $user = User::factory()->create();
     $user->givePermissionTo('quality.feedback.create');
 
-    $policy = new FeedbackPolicy;
+    $policy = app(FeedbackPolicy::class);
 
     expect($policy->create($user, $evaluation))->toBeTrue();
 

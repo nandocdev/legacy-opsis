@@ -36,12 +36,16 @@ enum EvaluationAnswer: string
 
     /**
      * Factor de crédito sobre el peso del criterio.
+     *
+     * Cuando no se recibe un porcentaje explícito se conserva el fallback
+     * global usado por evaluaciones legacy.
      */
-    public function factor(): float
+    public function factor(?int $partialCreditPercentage = null): float
     {
         return match ($this) {
             self::Cumple => 1.0,
-            self::Parcial => (float) config('quality.scoring.partial_credit_percentage', 50) / 100,
+            self::Parcial => (float) ($partialCreditPercentage
+                ?? config('quality.scoring.partial_credit_percentage', 50)) / 100,
             self::NoCumple => 0.0,
             self::NoAplica => 0.0,
         };

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
-use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\QualityModule\Actions\Coaching\FindCoachingOwnersAction;
 use App\Modules\QualityModule\Enums\ImprovementPlanStatus;
 use App\Modules\QualityModule\Repositories\CoachingRepository;
 use Livewire\Component;
@@ -38,7 +38,7 @@ class ImprovementPlanIndex extends Component
         $this->resetPage();
     }
 
-    public function render(CoachingRepository $repository)
+    public function render(CoachingRepository $repository, FindCoachingOwnersAction $ownersAction)
     {
         $filters = array_filter([
             'search' => $this->search,
@@ -51,9 +51,7 @@ class ImprovementPlanIndex extends Component
         return view('quality::livewire.coaching.plans.index', [
             'plans' => $repository->paginatePlans($filters, auth()->user()),
             'employees' => Employee::orderBy('first_name')->get(),
-            'owners' => User::whereHas('roles', fn ($query) => $query->whereIn('name', [
-                'supervisor', 'coordinator', 'quality-supervisor', 'quality-coordinator', 'quality-admin', 'admin',
-            ]))->orderBy('name')->get(),
+            'owners' => $ownersAction->execute(),
             'statuses' => ImprovementPlanStatus::cases(),
         ])->layout('layouts.app', ['title' => 'Planes de Mejora']);
     }

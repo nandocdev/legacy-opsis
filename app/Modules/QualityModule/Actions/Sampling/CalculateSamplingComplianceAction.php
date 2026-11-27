@@ -5,28 +5,70 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Sampling;
 
 use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\SamplingTarget;
 use Carbon\CarbonInterface;
 
 final class CalculateSamplingComplianceAction
 {
+    public function __construct(
+        private FindEligibleCallRecordsAction $findEligible,
+    ) {}
+
     /**
-     * @return array{target: int, completed: int, pending: int, compliance: int|null, strategy: string|null}
+     * Calcula la contabilidad de muestreo para una cola y período.
+     *
+     * - pending / pending_to_complete: max(0, target - completed)
+     * - pending_to_start: max(0, target - completed - in_progress)
+     * - overcompliance: max(0, completed - target)
+     *
+     * @return array{
+     *     target: int,
+     *     completed: int,
+     *     in_progress: int,
+     *     pending: int,
+     *     pending_to_complete: int,
+     *     pending_to_start: int,
+     *     overcompliance: int,
+     *     available: int,
+     *     compliance: int|null,
+     *     strategy: string|null,
+     *     strategy_value: string|null,
+     *     is_supported: bool,
+     *     is_contradictory: bool
+     * }
      */
-    public function execute(int $queueId, CarbonInterface|string $periodStart, CarbonInterface|string $periodEnd): array
-    {
+    public function execute(
+        int $queueId,
+        CarbonInterface|string $periodStart,
+        CarbonInterface|string $periodEnd,
+        int|string|null $viewerId = null,
+    ): array {
         $start = $periodStart instanceof CarbonInterface ? $periodStart->toDateString() : $periodStart;
         $end = $periodEnd instanceof CarbonInterface ? $periodEnd->toDateString() : $periodEnd;
 
-        $target = SamplingTarget::query()
+        $configuration = QueueConfiguration::where('queue_id', $queueId)->first();
+
+        $activeTargets = SamplingTarget::query()
             ->where('queue_id', $queueId)
             ->where('is_active', true)
             ->where('period_start', '<=', $end)
             ->where('period_end', '>=', $start)
             ->latest('period_start')
-            ->first();
+            ->get();
+
+        $target = $activeTargets->first();
+
+        $isContradictory = false;
+        if ($activeTargets->count() > 1 && $activeTargets->map(fn (SamplingTarget $t) => $t->strategy->value)->unique()->count() > 1) {
+            $isContradictory = true;
+        }
+        if ($target !== null && $configuration !== null && $configuration->sampling_strategy !== null && $target->strategy !== $configuration->sampling_strategy) {
+            $isContradictory = true;
+        }
 
         $targetCount = 0;
 
@@ -36,6 +78,7 @@ final class CalculateSamplingComplianceAction
             if ($targetCount === 0 && $target->target_per_agent !== null) {
                 $agents = CallRecord::query()
                     ->where('queue_id', $queueId)
+                    ->whereNotNull('employee_id')
                     ->whereBetween('ivr_started_at', [$start.' 00:00:00', $end.' 23:59:59'])
                     ->distinct()
                     ->count('employee_id');
@@ -45,17 +88,47 @@ final class CalculateSamplingComplianceAction
         }
 
         $completed = Evaluation::query()
+            ->operational()
             ->where('queue_id', $queueId)
             ->where('status', EvaluationStatus::Completed->value)
             ->whereBetween('dteval', [$start, $end])
             ->count();
 
+        $inProgress = Evaluation::query()
+            ->operational()
+            ->where('queue_id', $queueId)
+            ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
+            ->whereBetween('dteval', [$start, $end])
+            ->count();
+
+        $available = $this->findEligible->buildQuery([
+            'queue_id' => $queueId,
+            'date_from' => $start,
+            'date_to' => $end,
+        ], $viewerId)->count();
+
+        $pendingToComplete = max(0, $targetCount - $completed);
+        $pendingToStart = max(0, $targetCount - $completed - $inProgress);
+        $overcompliance = max(0, $completed - $targetCount);
+
+        $effectiveStrategy = $isContradictory
+            ? null
+            : ($target?->strategy ?? $configuration?->sampling_strategy);
+
         return [
             'target' => $targetCount,
             'completed' => $completed,
-            'pending' => max(0, $targetCount - $completed),
+            'in_progress' => $inProgress,
+            'pending' => $pendingToComplete,
+            'pending_to_complete' => $pendingToComplete,
+            'pending_to_start' => $pendingToStart,
+            'overcompliance' => $overcompliance,
+            'available' => $available,
             'compliance' => $targetCount > 0 ? (int) round(($completed / $targetCount) * 100) : null,
-            'strategy' => $target?->strategy->label(),
+            'strategy' => $effectiveStrategy?->label(),
+            'strategy_value' => $effectiveStrategy?->value,
+            'is_supported' => ! $isContradictory && ($effectiveStrategy?->isSupported() ?? false),
+            'is_contradictory' => $isContradictory,
         ];
     }
 }

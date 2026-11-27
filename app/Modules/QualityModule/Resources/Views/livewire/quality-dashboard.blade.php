@@ -1,5 +1,8 @@
 <div class="space-y-6">
-    <x-wfm.page-header title="Panel de Calidad" description="Estado operativo, pendientes y prioridades del ciclo de evaluación.">
+    <x-wfm.page-header title="Panel de Calidad" description="Estado operativo, pendientes y prioridades del ciclo de evaluación ({{ $data['from'] }} — {{ $data['to'] }}).">
+        <x-slot:actions>
+            <flux:button href="{{ route('quality.intelligence') }}" variant="ghost" icon="sparkles" wire:navigate>Inteligencia</flux:button>
+        </x-slot:actions>
         <x-slot:filters>
             <x-wfm.filter-bar>
                 <flux:input type="date" wire:model.live="dateFrom" class="!w-36" />
@@ -32,14 +35,17 @@
         </x-slot:filters>
     </x-wfm.page-header>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-5 xl:grid-cols-10 gap-3">
         <x-wfm.kpi label="Calidad promedio" :value="($data['average'] ?: '—').($data['average'] ? '%' : '')" color="info" />
         <x-wfm.kpi label="Planificadas" :value="$data['planned']" />
         <x-wfm.kpi label="Completadas" :value="$data['completed']" color="success" />
-        <x-wfm.kpi label="Pendientes" :value="$data['pending']" color="warning" />
-        <x-wfm.kpi label="Cumplimiento muestreo" :value="$data['compliance'] !== null ? $data['compliance'].'%' : '—'" />
+        <x-wfm.kpi label="En progreso" :value="$data['in_progress']" color="info" />
+        <x-wfm.kpi label="Por iniciar" :value="$data['pending_to_start']" color="warning" />
+        <x-wfm.kpi label="Disponibles" :value="$data['available']" />
+        <x-wfm.kpi label="Sobrecumplimiento" :value="$data['overcompliance']" />
+        <x-wfm.kpi label="Cumplimiento" :value="$data['compliance'] !== null ? $data['compliance'].'%' : '—'" />
         <x-wfm.kpi label="Con hallazgo" :value="$data['with_red_flags']" color="danger" />
-        <x-wfm.kpi label="Feedback pendiente" :value="$data['feedback_pending']" color="warning" />
+        <x-wfm.kpi label="Vencidas" :value="$data['overdue_count']" color="danger" />
     </div>
 
     @if($data['alerts'] !== [])
@@ -72,11 +78,11 @@
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <x-wfm.section title="Criterios con mayor incumplimiento">
-            <x-wfm.table :headers="[['label' => 'Criterio'], ['label' => 'Incumplimientos', 'align' => 'end']]" compact>
+            <x-wfm.table :headers="[['label' => 'Criterio'], ['label' => 'Incumplimientos', 'numeric' => true]]" compact>
                 @forelse($data['top_failed_criteria'] as $criterion)
                     <flux:table.row :key="$criterion->criterio_text">
                         <flux:table.cell class="text-xs">{{ $criterion->criterio_text }}</flux:table.cell>
-                        <flux:table.cell class="text-right text-sm font-semibold">{{ $criterion->total }}</flux:table.cell>
+                        <flux:table.cell class="text-right text-sm font-semibold tabular-nums">{{ $criterion->total }}</flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>
@@ -89,12 +95,12 @@
         </x-wfm.section>
 
         <x-wfm.section title="Distribución por equipo">
-            <x-wfm.table :headers="[['label' => 'Equipo'], ['label' => 'Evaluaciones', 'align' => 'end'], ['label' => 'Promedio', 'align' => 'end']]" compact>
+            <x-wfm.table :headers="[['label' => 'Equipo'], ['label' => 'Evaluaciones', 'numeric' => true], ['label' => 'Promedio', 'numeric' => true]]" compact>
                 @forelse($data['team_distribution'] as $team)
                     <flux:table.row :key="$team['label']">
                         <flux:table.cell class="text-xs">{{ $team['label'] }}</flux:table.cell>
-                        <flux:table.cell class="text-right">{{ $team['total'] }}</flux:table.cell>
-                        <flux:table.cell class="text-right">{{ $team['average'] }}%</flux:table.cell>
+                        <flux:table.cell class="text-right tabular-nums">{{ $team['total'] }}</flux:table.cell>
+                        <flux:table.cell class="text-right tabular-nums">{{ $team['average'] }}%</flux:table.cell>
                     </flux:table.row>
                 @empty
                     <flux:table.row>

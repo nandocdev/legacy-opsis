@@ -16,4 +16,8 @@ return [
     'scoring' => [
         'partial_credit_percentage' => (int) env('QUALITY_PARTIAL_CREDIT_PERCENTAGE', 50),
     ],
+
+    'calibration' => [
+        'score_threshold' => (int) env('QUALITY_CALIBRATION_SCORE_THRESHOLD', 10),
+    ],
 ];

@@ -8,9 +8,7 @@ use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Actions\Coaching\CreateCoachingSessionAction;
 use App\Modules\QualityModule\DTOs\CreateCoachingSessionDTO;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
-use App\Modules\QualityModule\Models\CoachingSession;
 use App\Modules\QualityModule\Models\Evaluation;
-use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class CoachingForm extends Component
@@ -44,7 +42,8 @@ class CoachingForm extends Component
         $this->ownerId = (int) auth()->id();
 
         if (request()->filled('evaluation')) {
-            $this->evaluationId = (string) request('evaluation');
+            $evaluation = $this->resolveEvaluation((string) request('evaluation'));
+            $this->evaluationId = $evaluation->id;
         }
     }
 
@@ -52,6 +51,10 @@ class CoachingForm extends Component
     {
         $this->selectedScores = [];
         $this->selectedRedFlags = [];
+
+        if ($this->evaluationId !== null && $this->evaluationId !== '') {
+            $this->evaluationId = $this->resolveEvaluation($this->evaluationId)->id;
+        }
     }
 
     public function submit(CreateCoachingSessionAction $action): void
@@ -71,9 +74,7 @@ class CoachingForm extends Component
             'selectedRedFlags.*' => ['string'],
         ]);
 
-        $evaluation = Evaluation::findOrFail($this->evaluationId);
-
-        Gate::authorize('create', [CoachingSession::class, $evaluation]);
+        $evaluation = $this->resolveEvaluation($this->evaluationId);
 
         $session = $action->execute(new CreateCoachingSessionDTO(
             evaluation_id: $evaluation->id,
@@ -94,10 +95,25 @@ class CoachingForm extends Component
         $this->redirectRoute('quality.coaching.show', ['session' => $session->id], navigate: true);
     }
 
+    private function resolveEvaluation(?string $evaluationId): Evaluation
+    {
+        $evaluation = Evaluation::query()
+            ->visibleTo(auth()->user())
+            ->operational()
+            ->where('status', EvaluationStatus::Completed->value)
+            ->with(['employee', 'scores.criteriaVersion.criteria', 'redFlags.redFlagCriteria'])
+            ->findOrFail($evaluationId);
+
+        Gate::authorize('create', [CoachingSession::class, $evaluation]);
+
+        return $evaluation;
+    }
+
     public function render()
     {
         $evaluations = Evaluation::query()
             ->visibleTo(auth()->user())
+            ->operational()
             ->where('status', EvaluationStatus::Completed->value)
             ->with(['employee.team', 'queue'])
             ->latest('dteval')
@@ -105,8 +121,7 @@ class CoachingForm extends Component
             ->get();
 
         $selectedEvaluation = $this->evaluationId
-            ? Evaluation::with(['employee', 'scores.criteriaVersion.criteria', 'redFlags.redFlagCriteria'])
-                ->find($this->evaluationId)
+            ? $this->resolveEvaluation($this->evaluationId)
             : null;
 
         return view('quality::livewire.coaching.form', [

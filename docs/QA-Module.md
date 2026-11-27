@@ -1027,3 +1027,726 @@ QA + Analytics + Menú ........... 100 passed, 2 fallos preexistentes de menú
 - Validar con datos reales y revisar N+1 en volúmenes altos.
 - Notificaciones de vencimiento automático quedan fuera de F2.
 - CRUD visual de clasificaciones y exclusiones de muestreo continúan como deuda de F1.
+
+
+---
+
+## 17. Fase 3.1 — Sesiones y participantes de calibración
+
+> Implementación base. Migraciones F3 **no aplicadas** a desarrollo.
+
+### Decisiones aplicadas
+
+- `quality_evaluations.evaluation_purpose`: `operational | calibration`.
+- Índice único operativo por `call_record_id`; las evaluaciones de calibración quedan fuera.
+- La calibración se crea desde una evaluación operativa completada.
+- El formulario y la versión quedan congelados en la sesión.
+- Una evaluación de origen solo puede tener una sesión activa.
+- El flujo legado `quality_calibration_log` se conserva como historial; su ruta pasa a `quality.calibrations.legacy`.
+
+### Migraciones creadas
+
+```text
+2026_11_27_000001_add_evaluation_purpose_to_quality_evaluations
+2026_11_27_000002_create_quality_calibration_sessions_and_participants
+```
+
+### Tablas
+
+```text
+quality_calibration_sessions
+quality_calibration_participants
+```
+
+### Modelo
+
+- `CalibrationSession`: interacción, agente, cola, evaluación de origen, formulario/versión, facilitador, fechas, estado, umbral y participantes.
+- `CalibrationParticipant`: usuario, rol, estado, evaluación individual y fechas.
+- `EvaluationPurpose`: separa evaluación operativa de evaluación de calibración.
+
+### Estados
+
+Sesión:
+
+```text
+draft → scheduled → in_progress → reviewing → completed
+                  ↘ cancelled
+```
+
+Participante:
+
+```text
+assigned → submitted
+assigned → withdrawn
+```
+
+### Actions
+
+```text
+FindCalibrationEligibleInteractionsAction
+CreateCalibrationSessionAction
+UpdateCalibrationSessionAction
+ScheduleCalibrationSessionAction
+StartCalibrationSessionAction
+CancelCalibrationSessionAction
+AddCalibrationParticipantAction
+UpdateCalibrationParticipantAction
+WithdrawCalibrationParticipantAction
+RemoveCalibrationParticipantAction
+```
+
+### Rutas
+
+```text
+quality.calibrations.index
+quality.calibrations.create
+quality.calibrations.show
+quality.calibrations.legacy
+```
+
+### Vistas
+
+```text
+CalibrationIndex
+CalibrationCreate
+CalibrationShow
+```
+
+### Permisos
+
+| Rol | view | create/manage |
+|---|---|---|
+| quality-admin | ✅ | ✅ |
+| quality-coordinator | ✅ | ✅ |
+| quality-supervisor | ✅ | ✅ |
+| quality-evaluator | ✅ | ❌ |
+| auditor | ✅ | ❌ |
+| supervisor/coordinator operativo | ✅ | ❌ |
+| agente | ❌ | ❌ |
+
+### Integridad operativa
+
+- Bandeja de evaluaciones filtra `evaluation_purpose = operational`.
+- Dashboard, muestreo, reportes, data mart y KPIs filtran evaluaciones operativas.
+- Las evaluaciones de calibración no notifican al agente.
+- El agente no accede a evaluaciones de calibración por ID.
+- El evaluador participante puede evaluar su calibración solo con la sesión en ejecución.
+- El score original y los snapshots no se modifican.
+
+### Verificación
+
+```text
+CalibrationSessionTest ......... 15 passed
+QA + Analytics + Menú .......... 117 passed, 2 fallos preexistentes de menú
+```
+
+### Pendiente F3.2
+
+- Crear la evaluación independiente por participante.
+- Reutilizar `EvaluationStation` y `FinalizeEvaluationAction`.
+- Asociar `evaluation_id` al participante.
+- Bloquear comparación hasta completar evaluaciones.
+
+---
+
+## 18. Fase 3.2 — Evaluación independiente de calibración
+
+> Implementada sobre el esquema existente. No requiere migraciones nuevas.
+
+### Flujo
+
+```text
+Sesión in_progress
+    → participante inicia su evaluación
+    → borrador personal
+    → finalización y entrega
+    → asociación participante/evaluación
+    → readiness para comparación
+```
+
+### Integración con Core QA
+
+Se reutilizan sin duplicación:
+
+```text
+EvaluationStation
+SaveEvaluationDraftAction
+FinalizeEvaluationAction
+QualityScoringService
+EvaluationScore
+EvaluationRedFlag
+FormVersion / FormCriterion
+EvaluationPolicy
+AuditLog
+```
+
+La evaluación de calibración se crea como `quality_evaluations` real con:
+
+```text
+evaluation_purpose = calibration
+form_version_id = versión congelada en la sesión
+call_record_id = interacción de la sesión
+employee_id = agente de la sesión
+evaluator_id = usuario participante
+```
+
+### Actions F3.2
+
+```text
+StartCalibrationParticipantEvaluationAction
+SaveCalibrationParticipantEvaluationDraftAction
+FinalizeCalibrationParticipantEvaluationAction
+CheckCalibrationSessionSubmissionReadinessAction
+```
+
+### Rutas
+
+```text
+quality.calibrations.evaluate
+```
+
+La estación de evaluación se reutiliza en:
+
+```text
+quality.evaluations.show
+quality.evaluations.result
+```
+
+### Contexto y UI
+
+- Banner de calibración con código de sesión.
+- Formulario congelado visible.
+- Borrador propio.
+- Sin acceso a respuestas, evidencias, hallazgos o scores de otros participantes.
+- Finalización con confirmación de entrega.
+- Readiness visible en el detalle de la sesión.
+- El resultado de calibración no ofrece feedback, coaching ni calibración operativa.
+
+### Reglas de integridad
+
+- Un participante solo puede tener una evaluación de calibración por sesión.
+- El inicio es idempotente: recupera la evaluación existente.
+- El guardado de borrador no marca entrega.
+- La finalización es transaccional y asocia `evaluation_id` al participante.
+- La entrega cambia el participante a `submitted` y registra `submitted_at`.
+- Una evaluación entregada no puede modificarse ni finalizarse dos veces.
+- La evaluación operativa y sus snapshots permanecen intactos.
+- No se notifica al agente.
+- No se contabiliza en dashboard, muestreo, KPIs, analítica ni data mart.
+
+### Readiness
+
+```text
+Evaluadores requeridos = participantes activos con rol facilitator/evaluator
+Observadores y retirados no cuentan
+La sesión debe estar in_progress
+Cada requerido debe tener evaluación propia, completada y asociada
+Se requieren al menos dos evaluadores
+```
+
+La readiness no cambia el estado de la sesión ni habilita comparación; solo determina si F3.3 puede avanzar.
+
+### Permisos
+
+| Actor | Iniciar | Borrador | Finalizar | Ver propia | Ver ajena |
+|---|---|---|---|---|---|
+| Participante evaluador | ✅ | ✅ | ✅ | ✅ | ❌ |
+| Facilitador no evaluador | Gestión | ❌ | ❌ | ❌ | ❌ |
+| Observador | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Gestión QA global | Inicio asistido | ❌ | ❌ | ❌ | Lectura |
+| Auditor | ❌ | ❌ | ❌ | ❌ | Lectura |
+| Agente | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+### Verificación
+
+```text
+CalibrationEvaluationTest ..... 20 passed
+CalibrationSessionTest ........ 15 passed
+EvaluationFlowTest ............ 5 passed
+CalibrationTest (legado) ...... 1 passed
+QA + Analytics + Menú ......... 137 passed, 2 fallos preexistentes
+Suite completa ................ 882 passed, 26 failed preexistentes, 2 skipped
+```
+
+### Pendiente F3.3
+
+- Comparación entre evaluaciones.
+- Detección de discrepancias.
+- Métricas de consistencia.
+- Habilitación explícita de la estación de comparación.
+
+---
+
+## 19. Fase 3.3 — Comparación y discrepancias de calibración
+
+### Flujo
+
+```text
+in_progress
+  → readiness completa
+  → facilitador habilita comparación
+  → reviewing
+  → comparación global y por criterio
+  → detección idempotente de discrepancias
+```
+
+### Migración
+
+```text
+2026_11_28_000001_create_quality_calibration_discrepancies_tables
+```
+
+Tablas:
+
+```text
+quality_calibration_discrepancies
+quality_calibration_discrepancy_participants
+```
+
+Estado en desarrollo: aplicada en batch `6`.
+
+### Transition a revisión
+
+Acción:
+
+```text
+TransitionCalibrationSessionToReviewingAction
+```
+
+Reglas:
+
+- Solo desde `in_progress`.
+- Revalida readiness en la transacción.
+- Lock de sesión.
+- Idempotente en `reviewing`.
+- Registra `comparison_unlocked_at`.
+- Audita `comparison_enabled`.
+- Ejecuta detección de discrepancias dentro de la misma transacción.
+- No modifica evaluaciones.
+
+La transición es explícita desde el detalle de la sesión.
+
+### Comparación
+
+Acción:
+
+```text
+BuildCalibrationComparisonAction
+```
+
+Incluye:
+
+- Evaluadores y scores base/final.
+- Clasificación.
+- Criterios evaluados.
+- Cantidad de N/A.
+- Cantidad de red flags.
+- Mínimo, máximo, rango, media, mediana.
+- Diferencia absoluta media entre pares.
+- Comparación por sección y criterio.
+- Respuestas, puntos, comentarios y evidencias.
+- Comparación de red flags.
+- Métricas de concordancia.
+- Criterios incompletos separados.
+
+La media y mediana son descriptivas. No constituyen score oficial ni consensuado.
+
+### Discrepancias
+
+Acción:
+
+```text
+DetectCalibrationDiscrepanciesAction
+```
+
+Tipos:
+
+```text
+score_divergence
+response_divergence
+na_divergence
+red_flag_divergence
+evidence_divergence
+```
+
+Reglas:
+
+- No se generan por diferencias únicamente textuales.
+- No se generan con datos incompletos.
+- Fingerprint determinista con restricción única.
+- La detección repetida actualiza valores sin duplicar.
+- El estado futuro de F3.4 no se reinicia.
+- Los participantes involucrados se guardan en tabla pivote.
+
+### Readiness
+
+`CheckCalibrationSessionSubmissionReadinessAction` ahora considera datos válidos en:
+
+```text
+in_progress
+reviewing
+completed
+```
+
+La transición sigue exigiendo `in_progress`.
+
+### Permisos
+
+Nuevo permiso:
+
+```text
+quality.calibrations.compare
+```
+
+| Rol | Comparar |
+|---|---|
+| quality-admin | ✅ |
+| quality-coordinator | ✅ |
+| quality-supervisor | ✅ |
+| auditor | ✅ solo lectura |
+| quality-evaluator | ❌ |
+| observador | ❌ |
+| agente | ❌ |
+
+### UI
+
+Rutas:
+
+```text
+quality.calibrations.compare
+```
+
+Componente:
+
+```text
+CalibrationCompare
+```
+
+Incluye:
+
+- Resumen de sesión.
+- Puntuaciones por evaluador.
+- Métricas descriptivas.
+- Comparación por secciones y criterios.
+- Hallazgos críticos.
+- Discrepancias filtrables.
+- Sin acciones de resolución, consenso o cierre.
+
+`CalibrationShow` muestra:
+
+- “Habilitar comparación” cuando readiness está lista.
+- “Ver comparación” en `reviewing` o `completed`.
+
+### Verificación
+
+```text
+CalibrationEvaluationTest ..... 37 passed
+QA + Analytics + Menú ......... 155 passed, 2 fallos preexistentes
+Suite completa ................ 900 passed, 26 failed preexistentes, 2 skipped
+Nuevos fallos ................. 0
+```
+
+### Fuera de alcance
+
+- Acuerdos.
+- Score consensuado.
+- Resolución de discrepancias.
+- Cierre de sesión.
+- Reapertura o corrección de evaluaciones.
+
+---
+
+## 20. Fase 3.4 — Acuerdos, recomendaciones y cierre de calibración
+
+### Flujo
+
+```text
+reviewing
+  → discusión de discrepancias
+  → resolución documentada
+  → acuerdos y posturas individuales
+  → recomendaciones
+  → resultado consolidado
+  → cierre y congelamiento
+```
+
+### Migraciones
+
+```text
+2026_11_29_000001_add_resolution_to_quality_calibration_discrepancies
+2026_11_29_000002_create_quality_calibration_discussion_entries_table
+2026_11_29_000003_create_quality_calibration_agreements_tables
+2026_11_29_000004_create_quality_calibration_recommendations_tables
+2026_11_29_000005_create_quality_calibration_results_table
+2026_11_30_000001_add_follow_up_fields_to_quality_calibration_recommendations
+2026_11_30_000002_add_section_and_observations_to_quality_calibration_agreements
+```
+
+Estado en desarrollo: F3.4 aplicada en batch `7`; ampliaciones de seguimiento y sección aplicadas en batch `8`.
+
+Tablas nuevas:
+
+```text
+quality_calibration_discussion_entries
+quality_calibration_agreements
+quality_calibration_agreement_stances
+quality_calibration_agreement_discrepancies
+quality_calibration_recommendations
+quality_calibration_recommendation_discrepancies
+quality_calibration_results
+```
+
+### Discrepancias
+
+Estados existentes reutilizados:
+
+```text
+open → discussed → resolved
+                 → unresolved
+```
+
+Campos añadidos:
+
+```text
+resolution_type
+resolution
+resolution_justification
+resolved_by
+resolved_at
+discussion_started_at
+```
+
+Reglas:
+
+- No se elimina una discrepancia.
+- `resolved` y `unresolved` son finales.
+- Toda resolución exige decisión y justificación.
+- La resolución no modifica evaluaciones ni declara automáticamente que un evaluador estaba equivocado.
+- El historial se conserva en `quality_calibration_discussion_entries`.
+
+### Acuerdos
+
+Tipos de resultado:
+
+```text
+consensus
+facilitator_decision
+no_consensus
+follow_up_required
+```
+
+Cada acuerdo puede vincular:
+
+- Sesión.
+- Criterio.
+- Sección del formulario.
+- Una o varias discrepancias.
+- Interpretación.
+- Respuesta acordada.
+- Justificación.
+- Evidencia.
+- Observaciones.
+- Responsable y fecha.
+
+Los acuerdos pueden actualizarse durante `reviewing` mediante `UpdateCalibrationAgreementAction`. Los cambios quedan auditados con estado anterior y posterior. Después del cierre no admiten modificaciones ordinarias.
+
+Las posturas se registran de forma individual:
+
+```text
+accepts
+disagrees
+abstains
+```
+
+Reglas:
+
+- No se asume aceptación por pertenecer a la sesión.
+- Un desacuerdo exige justificación.
+- Un acuerdo de consenso no admite desacuerdos.
+- Un acuerdo sin consenso exige al menos un desacuerdo justificado.
+- El cierre exige al menos una postura por acuerdo.
+
+### Recomendaciones
+
+Tipos:
+
+```text
+criterion_clarification
+response_interpretation
+penalty_application
+na_usage
+red_flag_identification
+evidence_requirement
+instructions_update
+form_review
+evaluator_training
+other
+```
+
+Estados:
+
+```text
+open        → Pendiente
+in_review   → En revisión
+addressed   → Implementada
+dismissed   → Rechazada
+deferred    → Diferida
+```
+
+Transiciones permitidas:
+
+```text
+open → in_review | addressed | dismissed | deferred
+in_review → open | addressed | dismissed | deferred
+deferred → open | in_review | addressed | dismissed
+addressed / dismissed → final
+```
+
+Prioridades:
+
+```text
+low
+medium
+high
+```
+
+Una recomendación puede vincularse con criterio y discrepancias. Incluye responsable, fecha de seguimiento y observaciones. Se actualiza durante `reviewing` mediante `UpdateCalibrationRecommendationAction`. No modifica formularios publicados ni crea versiones automáticamente.
+
+### Resultado formal
+
+Tabla:
+
+```text
+quality_calibration_results
+```
+
+Un resultado único por sesión. Contiene:
+
+- Identificación de sesión, agente, cola, formulario y facilitador.
+- Participantes.
+- Comparación y puntuaciones individuales.
+- Métricas descriptivas.
+- Discrepancias, discusión y desenlaces.
+- Acuerdos y posturas.
+- Recomendaciones.
+- Resumen, conclusiones y observaciones.
+- Snapshot JSON reproducible.
+- Conteo de evaluaciones finalizadas y válidas.
+- Criterios comparables e incompletos.
+- Red flags divergentes y rango de scores.
+- Responsable y fechas de generación/congelamiento.
+
+Reglas:
+
+- La puntuación consensuada es opcional.
+- Si existe puntuación consensuada, exige justificación.
+- La media y mediana nunca se convierten automáticamente en consenso.
+- El resultado no se usa como score operativo.
+- Los snapshots individuales permanecen intactos.
+
+### Cierre
+
+Action:
+
+```text
+CloseCalibrationSessionAction
+```
+
+Validaciones:
+
+1. Sesión en `reviewing`.
+2. Readiness válida.
+3. Discrepancias con desenlace final.
+4. Resolución, justificación y responsable completos.
+5. Consensos respaldados por acuerdo y aceptación.
+6. Desacuerdos justificados.
+7. Seguimientos con recomendación vinculada.
+8. Puntuación consensuada justificada cuando exista.
+9. Resultado formal generado.
+10. Permiso de cierre.
+
+Efectos:
+
+- `reviewing → completed`.
+- `completed_at`, `closed_by` y notas de cierre.
+- Resultado congelado con `frozen_at`.
+- Auditoría `closed` y creación del resultado.
+- Cierre idempotente.
+- Flujo ordinario bloqueado después del cierre.
+
+### Permisos
+
+Nuevos permisos:
+
+```text
+quality.calibrations.discuss
+quality.calibrations.resolve
+quality.calibrations.agreements.manage
+quality.calibrations.recommendations.manage
+quality.calibrations.close
+quality.calibrations.result.view
+```
+
+| Rol | Discutir | Resolver | Acuerdos | Recomendaciones | Cerrar | Resultado |
+|---|---:|---:|---:|---:|---:|---:|
+| quality-evaluator | ✅ participante | ❌ | ❌ | ❌ | ❌ | ✅ participante |
+| quality-supervisor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| quality-coordinator | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| quality-admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| auditor | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
+| observador | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ participante |
+| agente | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+
+La autorización se aplica en Policies, Actions y Livewire.
+
+### UI
+
+Componente embebido en `CalibrationShow`:
+
+```text
+CalibrationReview
+```
+
+No se crea una ruta nueva. Incluye:
+
+- Panel de progreso.
+- Discusión por discrepancia.
+- Resolución.
+- Acuerdos y posturas.
+- Recomendaciones.
+- Vista previa del resultado.
+- Cierre.
+- Resultado congelado en sesiones completadas.
+
+`CalibrationCompare` añade acceso al resultado cuando está disponible.
+
+### Pruebas
+
+```text
+CalibrationClosureTest ....... 29 passed (87 assertions)
+CalibrationEvaluationTest .... 37 passed
+QualityPermissionsTest ....... 6 passed
+QA + Analytics + Menú ........ 187 passed
+Suite completa ............... 932 passed, 24 fallos preexistentes, 2 skipped
+Nuevos fallos F3.4 ........... 0
+```
+
+### Datos de desarrollo
+
+```text
+employees: 108
+evaluations: 0
+sessions: 0
+results: 0
+agreements: 0
+```
+
+### Fuera de alcance
+
+- Reapertura ordinaria de sesiones completadas.
+- Modificación de evaluaciones o snapshots.
+- Actualización automática de formularios.
+- Planes de mejora.
+- Formación de evaluadores.
+- Workflow genérico de aprobaciones.
+- Analítica histórica avanzada.

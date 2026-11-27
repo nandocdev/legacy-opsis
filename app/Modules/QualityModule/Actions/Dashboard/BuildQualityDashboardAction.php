@@ -6,31 +6,39 @@ namespace App\Modules\QualityModule\Actions\Dashboard;
 
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\ConnectModule\Models\Channel;
+use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Actions\Sampling\CalculateSamplingComplianceAction;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationScore;
 use App\Modules\QualityModule\Models\SamplingTarget;
+use App\Modules\QualityModule\Services\QualityAccessService;
 use Carbon\CarbonImmutable;
 
 final class BuildQualityDashboardAction
 {
     public function __construct(
         private readonly CalculateSamplingComplianceAction $sampling,
+        private readonly FindEligibleCallRecordsAction $findEligible,
+        private readonly QualityAccessService $access,
     ) {}
 
     /**
      * @param  array{date_from?: string|null, date_to?: string|null, queue_id?: int|null, team_id?: int|null, employee_id?: int|null, evaluator_id?: int|null, channel_id?: string|null}  $filters
      * @return array<string, mixed>
      */
-    public function execute(array $filters): array
+    public function execute(array $filters, ?User $viewer = null): array
     {
         $from = $filters['date_from'] ?? CarbonImmutable::now()->startOfMonth()->toDateString();
         $to = $filters['date_to'] ?? CarbonImmutable::now()->toDateString();
 
         $base = Evaluation::query()
+            ->operational()
+            ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
             ->where('status', EvaluationStatus::Completed->value)
             ->whereBetween('dteval', [$from, $to])
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
@@ -40,7 +48,7 @@ final class BuildQualityDashboardAction
             ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)));
 
         $completed = (clone $base)->count();
-        $average = round((float) (clone $base)->avg('score_final'), 1);
+        $average = round((float) ((clone $base)->selectRaw('avg(coalesce(score_final, score)) as avg_score')->value('avg_score') ?? 0), 1);
         $withRedFlags = (clone $base)->where('has_redflag', true)->count();
         $feedbackPending = (clone $base)
             ->whereIn('feedback_status', [
@@ -51,7 +59,7 @@ final class BuildQualityDashboardAction
             ->count();
 
         $queueRows = (clone $base)
-            ->selectRaw('queue_id, count(*) as total, avg(score_final) as average')
+            ->selectRaw('queue_id, count(*) as total, avg(coalesce(score_final, score)) as average')
             ->groupBy('queue_id')
             ->get();
 
@@ -107,13 +115,61 @@ final class BuildQualityDashboardAction
 
         $planned = $this->plannedEvaluations($filters, $from, $to);
 
+        $inProgress = Evaluation::query()
+            ->operational()
+            ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
+            ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
+            ->whereBetween('dteval', [$from, $to])
+            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
+            ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
+            ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)))
+            ->count();
+
+        $available = $this->findEligible->buildQuery(array_filter([
+            'queue_id' => $filters['queue_id'] ?? null,
+            'employee_id' => $filters['employee_id'] ?? null,
+            'date_from' => $from,
+            'date_to' => $to,
+        ], fn ($value) => $value !== null && $value !== ''), $viewer?->id)->count();
+
+        $pendingToComplete = max(0, $planned - $completed);
+        $pendingToStart = max(0, $planned - $completed - $inProgress);
+        $overcompliance = max(0, $completed - $planned);
+
+        $pendingStartCount = Evaluation::query()
+            ->operational()
+            ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
+            ->where('status', EvaluationStatus::Pending->value)
+            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
+            ->count();
+
+        $overdueCount = Evaluation::query()
+            ->operational()
+            ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
+            ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
+            ->whereNotNull('due_at')
+            ->where('due_at', '<', now())
+            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
+            ->count();
+
         return [
             'from' => $from,
             'to' => $to,
             'average' => $average,
             'completed' => $completed,
+            'in_progress' => $inProgress,
             'planned' => $planned,
-            'pending' => max(0, $planned - $completed),
+            'pending' => $pendingToComplete,
+            'pending_to_complete' => $pendingToComplete,
+            'pending_to_start' => $pendingToStart,
+            'overcompliance' => $overcompliance,
+            'available' => $available,
+            'pending_start_count' => $pendingStartCount,
+            'overdue_count' => $overdueCount,
             'compliance' => $planned > 0 ? (int) round(($completed / $planned) * 100) : null,
             'with_red_flags' => $withRedFlags,
             'feedback_pending' => $feedbackPending,
@@ -121,7 +177,33 @@ final class BuildQualityDashboardAction
             'team_distribution' => $teamDistribution,
             'top_failed_criteria' => $topFailedCriteria,
             'trend' => $trend,
-            'alerts' => $this->alerts($filters),
+            'alerts' => $this->alerts($filters, $viewer),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function filterOptions(?User $viewer = null): array
+    {
+        $hasGlobal = $viewer === null || $this->access->hasGlobalScope($viewer);
+        $teamIds = $hasGlobal ? null : $this->access->teamIdsFor($viewer);
+
+        return [
+            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
+            'teams' => Team::query()
+                ->when($teamIds !== null, fn ($query) => $query->whereIn('id', $teamIds))
+                ->orderBy('name')
+                ->get(),
+            'evaluators' => User::whereIn(
+                'id',
+                Evaluation::query()
+                    ->operational()
+                    ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
+                    ->select('evaluator_id')
+                    ->distinct()
+            )->orderBy('name')->get(),
+            'channels' => Channel::orderBy('name')->get(),
         ];
     }
 
@@ -173,22 +255,30 @@ final class BuildQualityDashboardAction
      * @param  array<string, mixed>  $filters
      * @return array<int, array{label: string, value: string, level: string}>
      */
-    private function alerts(array $filters): array
+    private function alerts(array $filters, ?User $viewer = null): array
     {
         $alerts = [];
 
-        $overdue = Evaluation::query()
+        $scopedBase = fn () => Evaluation::query()
+            ->operational()
+            ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
+            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
+            ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
+            ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)));
+
+        $overdue = $scopedBase()
             ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
-            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
             ->count();
 
         if ($overdue > 0) {
             $alerts[] = ['label' => 'Evaluaciones vencidas', 'value' => (string) $overdue, 'level' => 'red'];
         }
 
-        $critical = Evaluation::query()
+        $critical = $scopedBase()
             ->where('status', EvaluationStatus::Completed->value)
             ->where('has_redflag', true)
             ->whereBetween('dteval', [now()->subDays(7)->toDateString(), now()->toDateString()])
@@ -198,7 +288,7 @@ final class BuildQualityDashboardAction
             $alerts[] = ['label' => 'Hallazgos críticos (7 días)', 'value' => (string) $critical, 'level' => 'amber'];
         }
 
-        $pendingFeedback = Evaluation::query()
+        $pendingFeedback = $scopedBase()
             ->where('status', EvaluationStatus::Completed->value)
             ->where('feedback_status', FeedbackStatus::None->value)
             ->count();

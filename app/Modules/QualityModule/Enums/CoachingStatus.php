@@ -30,6 +30,11 @@ enum CoachingStatus: string
         return ! in_array($this, [self::Closed, self::Cancelled], true);
     }
 
+    public function isEditable(): bool
+    {
+        return in_array($this, [self::Pending, self::Scheduled], true);
+    }
+
     public function canTransitionTo(self $target): bool
     {
         $allowed = match ($this) {

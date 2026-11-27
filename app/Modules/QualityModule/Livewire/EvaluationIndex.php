@@ -8,10 +8,16 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\Channel;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\DeleteEvaluationAction;
+use App\Modules\QualityModule\Actions\Evaluations\FindAssignableEvaluatorsAction;
+use App\Modules\QualityModule\Actions\Evaluations\FindRecoverableEvaluationsAction;
+use App\Modules\QualityModule\Actions\Evaluations\ReassignEvaluationAction;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Throwable;
 
 class EvaluationIndex extends Component
 {
@@ -45,6 +51,14 @@ class EvaluationIndex extends Component
 
     public string $sortDirection = 'desc';
 
+    public bool $showReassignModal = false;
+
+    public ?string $reassignEvaluationId = null;
+
+    public ?int $reassignToUserId = null;
+
+    public string $reassignReason = '';
+
     protected $queryString = [
         'search' => ['except' => ''],
         'queueFilter' => ['except' => null],
@@ -75,8 +89,61 @@ class EvaluationIndex extends Component
         }
     }
 
-    public function render(EvaluationRepositoryInterface $repo)
+    public function voidEvaluation(string $evaluationId, DeleteEvaluationAction $action): void
     {
+        $evaluation = Evaluation::findOrFail($evaluationId);
+        Gate::authorize('delete', $evaluation);
+
+        try {
+            $action->execute($evaluationId);
+            session()->flash('message', 'Evaluación anulada. La interacción quedó liberada para muestreo.');
+        } catch (Throwable $exception) {
+            session()->flash('error', $exception->getMessage());
+        }
+    }
+
+    public function openReassign(string $evaluationId): void
+    {
+        $evaluation = Evaluation::findOrFail($evaluationId);
+        Gate::authorize('assign', $evaluation);
+
+        $this->reassignEvaluationId = $evaluation->id;
+        $this->reassignToUserId = $evaluation->assigned_to;
+        $this->reassignReason = '';
+        $this->showReassignModal = true;
+    }
+
+    public function confirmReassign(ReassignEvaluationAction $action): void
+    {
+        $this->validate([
+            'reassignEvaluationId' => ['required', 'string'],
+            'reassignToUserId' => ['required', 'integer', 'exists:users,id'],
+            'reassignReason' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $evaluation = Evaluation::findOrFail($this->reassignEvaluationId);
+        Gate::authorize('assign', $evaluation);
+
+        try {
+            $action->execute(
+                $evaluation,
+                (int) $this->reassignToUserId,
+                (int) auth()->id(),
+                $this->reassignReason !== '' ? $this->reassignReason : null,
+            );
+            $this->showReassignModal = false;
+            $this->reset(['reassignEvaluationId', 'reassignToUserId', 'reassignReason']);
+            session()->flash('message', 'Evaluación reasignada correctamente.');
+        } catch (Throwable $exception) {
+            $this->addError('reassignToUserId', $exception->getMessage());
+        }
+    }
+
+    public function render(
+        EvaluationRepositoryInterface $repo,
+        FindRecoverableEvaluationsAction $recoverable,
+        FindAssignableEvaluatorsAction $assignableEvaluators,
+    ) {
         $evaluations = $repo->paginated(
             filters: array_filter([
                 'search' => $this->search,
@@ -103,15 +170,18 @@ class EvaluationIndex extends Component
             'evaluations' => $evaluations,
             'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'teams' => Team::orderBy('name')->get(),
-            'evaluators' => User::whereIn('id', Evaluation::query()->select('evaluator_id')->distinct())
+            'evaluators' => User::whereIn('id', Evaluation::query()->operational()->select('evaluator_id')->distinct())
                 ->orderBy('name')
                 ->get(),
             'channels' => Channel::orderBy('name')->get(),
             'classifications' => Evaluation::query()
+                ->operational()
                 ->whereNotNull('classification')
                 ->distinct()
                 ->orderBy('classification')
                 ->pluck('classification'),
+            'recoverableCount' => $recoverable->execute(auth()->user())->count(),
+            'assignableEvaluators' => $assignableEvaluators->execute(),
         ])->layout('layouts.app', ['title' => 'Evaluaciones de Calidad']);
     }
 }

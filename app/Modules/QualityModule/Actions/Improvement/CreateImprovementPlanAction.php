@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Improvement;
 
 use App\Modules\AuditModule\Models\AuditLog;
+use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\DTOs\CreateImprovementPlanDTO;
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\ImprovementPlanStatus;
 use App\Modules\QualityModule\Events\ImprovementPlanCreated;
 use App\Modules\QualityModule\Models\CoachingSession;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\ImprovementPlan;
 use App\Modules\QualityModule\Models\ImprovementPlanAction;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 
 final class CreateImprovementPlanAction
@@ -20,7 +25,20 @@ final class CreateImprovementPlanAction
     public function execute(CreateImprovementPlanDTO $dto): ImprovementPlan
     {
         $result = DB::transaction(function () use ($dto) {
-            $evaluations = Evaluation::whereIn('id', $dto->evaluationIds)->get();
+            $actor = $this->resolveActor($dto->created_by);
+            $employee = Employee::findOrFail($dto->employee_id);
+
+            Gate::forUser($actor)->authorize('create', [ImprovementPlan::class, $employee]);
+
+            $evaluations = Evaluation::query()
+                ->visibleTo($actor)
+                ->whereIn('id', $dto->evaluationIds)
+                ->where('evaluation_purpose', EvaluationPurpose::Operational->value)
+                ->get();
+
+            if ($evaluations->count() !== count(array_unique($dto->evaluationIds))) {
+                throw new InvalidArgumentException('El plan solo puede asociar evaluaciones operativas autorizadas.');
+            }
             $sessions = CoachingSession::whereIn('id', $dto->coachingSessionIds)->get();
 
             foreach ($evaluations as $evaluation) {
@@ -30,6 +48,8 @@ final class CreateImprovementPlanAction
             }
 
             foreach ($sessions as $session) {
+                Gate::forUser($actor)->authorize('view', $session);
+
                 if ($session->employee_id !== $dto->employee_id) {
                     throw new InvalidArgumentException('Una sesión relacionada pertenece a otro agente.');
                 }
@@ -72,5 +92,16 @@ final class CreateImprovementPlanAction
         ImprovementPlanCreated::dispatch($result);
 
         return $result;
+    }
+
+    private function resolveActor(int $userId): User
+    {
+        $actor = auth()->user();
+
+        if ($actor !== null && (int) $actor->id !== $userId) {
+            throw new AuthorizationException('El creador no coincide con el usuario autenticado.');
+        }
+
+        return $actor ?? User::findOrFail($userId);
     }
 }

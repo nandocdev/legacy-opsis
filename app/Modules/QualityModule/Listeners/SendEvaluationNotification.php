@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Listeners;
 
+use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Events\EvaluationCreated;
 use App\Modules\QualityModule\Notifications\EvaluationNotification;
 use App\Shared\DTOs\NotificationDTO;
@@ -15,6 +16,10 @@ class SendEvaluationNotification
     public function handle(EvaluationCreated $event): void
     {
         $evaluation = $event->evaluation;
+
+        if ($evaluation->evaluation_purpose === EvaluationPurpose::Calibration) {
+            return;
+        }
 
         $evaluation->loadMissing('employee.user');
 

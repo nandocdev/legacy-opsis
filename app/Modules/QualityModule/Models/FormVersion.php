@@ -80,6 +80,38 @@ class FormVersion extends BaseModel
         return $this->status === FormStatus::Published;
     }
 
+    public function isAvailableForNewEvaluations(): bool
+    {
+        return $this->status === FormStatus::Published;
+    }
+
+    public function isValidForExistingEvaluations(): bool
+    {
+        return $this->published_at !== null
+            && in_array($this->status, [
+                FormStatus::Published,
+                FormStatus::Obsolete,
+                FormStatus::Archived,
+            ], true);
+    }
+
+    public function effectivePartialCreditPercentage(): int
+    {
+        return (int) ($this->partial_credit_percentage
+            ?? config('quality.scoring.partial_credit_percentage', 50));
+    }
+
+    public function freezePartialCreditPercentage(): void
+    {
+        if ($this->partial_credit_percentage !== null) {
+            return;
+        }
+
+        $this->update([
+            'partial_credit_percentage' => $this->effectivePartialCreditPercentage(),
+        ]);
+    }
+
     public function assertEditable(): void
     {
         if (! $this->status->isEditable()) {

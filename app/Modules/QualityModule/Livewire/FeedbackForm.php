@@ -9,6 +9,7 @@ use App\Modules\QualityModule\DTOs\CreateFeedbackDTO;
 use App\Modules\QualityModule\Livewire\Forms\FeedbackFormData;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\Feedback;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class FeedbackForm extends Component
@@ -19,6 +20,8 @@ class FeedbackForm extends Component
 
     public function mount(Evaluation $evaluation): void
     {
+        Gate::authorize('create', [Feedback::class, $evaluation]);
+
         $this->evaluation = $evaluation;
     }
 

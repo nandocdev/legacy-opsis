@@ -131,6 +131,7 @@ class MenuHelper
                 'permission' => [
                     'quality.dashboard.view',
                     'quality.evaluations.view',
+                    'quality.calibrations.view',
                     'quality.coaching.view',
                     'quality.forms.view',
                     'quality.criteria.view',
@@ -139,6 +140,7 @@ class MenuHelper
                 'submenu' => [
                     ['label' => __('Panel de Calidad'), 'route' => 'quality.dashboard', 'pattern' => 'quality/panel*', 'permission' => 'quality.dashboard.view', 'icon' => 'presentation-chart-line'],
                     ['label' => __('Evaluaciones'), 'route' => 'quality.evaluations.index', 'pattern' => 'quality/evaluaciones*', 'permission' => 'quality.evaluations.view', 'icon' => 'list-bullet'],
+                    ['label' => __('Calibración'), 'route' => 'quality.calibrations.index', 'pattern' => 'quality/calibraciones*', 'permission' => 'quality.calibrations.view', 'icon' => 'scale'],
                     ['label' => __('Coaching y Feedback'), 'route' => 'quality.coaching.index', 'pattern' => 'quality/coaching*', 'permission' => 'quality.coaching.view', 'icon' => 'academic-cap'],
                     [
                         'label' => __('Administración de QA'),
