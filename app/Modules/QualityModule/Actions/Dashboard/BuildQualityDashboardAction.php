@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Actions\Dashboard;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Actions\Sampling\CalculateSamplingComplianceAction;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
@@ -19,6 +20,7 @@ final class BuildQualityDashboardAction
 {
     public function __construct(
         private readonly CalculateSamplingComplianceAction $sampling,
+        private readonly FindEligibleCallRecordsAction $findEligible,
     ) {}
 
     /**
@@ -108,13 +110,40 @@ final class BuildQualityDashboardAction
 
         $planned = $this->plannedEvaluations($filters, $from, $to);
 
+        $inProgress = Evaluation::query()
+            ->operational()
+            ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
+            ->whereBetween('dteval', [$from, $to])
+            ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
+            ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
+            ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)))
+            ->count();
+
+        $available = $this->findEligible->buildQuery(array_filter([
+            'queue_id' => $filters['queue_id'] ?? null,
+            'employee_id' => $filters['employee_id'] ?? null,
+            'date_from' => $from,
+            'date_to' => $to,
+        ], fn ($value) => $value !== null && $value !== ''))->count();
+
+        $pendingToComplete = max(0, $planned - $completed);
+        $pendingToStart = max(0, $planned - $completed - $inProgress);
+        $overcompliance = max(0, $completed - $planned);
+
         return [
             'from' => $from,
             'to' => $to,
             'average' => $average,
             'completed' => $completed,
+            'in_progress' => $inProgress,
             'planned' => $planned,
-            'pending' => max(0, $planned - $completed),
+            'pending' => $pendingToComplete,
+            'pending_to_complete' => $pendingToComplete,
+            'pending_to_start' => $pendingToStart,
+            'overcompliance' => $overcompliance,
+            'available' => $available,
             'compliance' => $planned > 0 ? (int) round(($completed / $planned) * 100) : null,
             'with_red_flags' => $withRedFlags,
             'feedback_pending' => $feedbackPending,

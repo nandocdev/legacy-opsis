@@ -139,6 +139,8 @@ class QueueQualityConfig extends Component
                 ->where('status', 'published')
                 ->orderBy('published_at', 'desc')
                 ->get(),
+            'configurationVersionObsolete' => $configuration?->formVersion !== null
+                && ! $configuration->formVersion->isAvailableForNewEvaluations(),
             'redFlags' => $redFlags,
             'compliance' => $complianceResult,
         ])->layout('layouts.app', ['title' => 'Configuración de Calidad por Cola']);

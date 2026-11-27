@@ -36,6 +36,12 @@
                     <x-wfm.empty icon="queue-list" message="Seleccione una cola para configurar su formulario y muestreo." />
                 </flux:card>
             @else
+                @if($configurationVersionObsolete)
+                    <flux:callout color="amber" icon="exclamation-triangle">
+                        La versión de formulario asignada ya no está publicada. Las nuevas evaluaciones de esta cola no aparecerán en el selector hasta que asigne una versión publicada vigente.
+                    </flux:callout>
+                @endif
+
                 <flux:card class="space-y-4">
                     <div class="flex items-center justify-between">
                         <div>
@@ -75,7 +81,9 @@
                         <flux:input wire:model="targetTotal" type="number" min="0" label="Meta total" />
                         <flux:select wire:model="samplingStrategy" label="Estrategia">
                             @foreach(App\Modules\QualityModule\Enums\SamplingStrategy::cases() as $strategy)
-                                <option value="{{ $strategy->value }}">{{ $strategy->label() }}</option>
+                                <option value="{{ $strategy->value }}" @disabled(! $strategy->isSupported())>
+                                    {{ $strategy->label() }}{{ $strategy->isSupported() ? '' : ' (No disponible)' }}
+                                </option>
                             @endforeach
                         </flux:select>
                         <div class="md:col-span-2">
@@ -92,11 +100,18 @@
                 </flux:card>
 
                 @if($compliance !== null)
-                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    @if($compliance['is_contradictory'] ?? false)
+                        <flux:callout color="red" icon="exclamation-triangle">
+                            Existe una contradicción entre la estrategia de la cola y la meta de muestreo activa para el período.
+                        </flux:callout>
+                    @endif
+                    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
                         <x-wfm.kpi label="Meta del período" :value="$compliance['target']" />
                         <x-wfm.kpi label="Completadas" :value="$compliance['completed']" color="success" />
-                        <x-wfm.kpi label="Pendientes" :value="$compliance['pending']" color="warning" />
+                        <x-wfm.kpi label="En progreso" :value="$compliance['in_progress']" color="info" />
+                        <x-wfm.kpi label="Por iniciar" :value="$compliance['pending_to_start']" color="warning" />
                         <x-wfm.kpi label="Cumplimiento" :value="$compliance['compliance'] !== null ? $compliance['compliance'].'%' : '—'" color="info" />
+                        <x-wfm.kpi label="Disponibles" :value="$compliance['available']" />
                     </div>
                 @endif
 

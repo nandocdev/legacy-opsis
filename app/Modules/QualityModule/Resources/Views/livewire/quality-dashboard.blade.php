@@ -32,10 +32,11 @@
         </x-slot:filters>
     </x-wfm.page-header>
 
-    <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 gap-3">
+    <div class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-8 gap-3">
         <x-wfm.kpi label="Calidad promedio" :value="($data['average'] ?: '—').($data['average'] ? '%' : '')" color="info" />
         <x-wfm.kpi label="Planificadas" :value="$data['planned']" />
         <x-wfm.kpi label="Completadas" :value="$data['completed']" color="success" />
+        <x-wfm.kpi label="En progreso" :value="$data['in_progress']" color="info" />
         <x-wfm.kpi label="Pendientes" :value="$data['pending']" color="warning" />
         <x-wfm.kpi label="Cumplimiento muestreo" :value="$data['compliance'] !== null ? $data['compliance'].'%' : '—'" />
         <x-wfm.kpi label="Con hallazgo" :value="$data['with_red_flags']" color="danger" />
