@@ -70,7 +70,7 @@
                             @endcan
                             @if($version && $version->status->isEditable())
                                 @can('publish', $form)
-                                    <flux:menu.item icon="check-badge" wire:click="publish('{{ $version->id }}')">Publicar v{{ $version->version }}</flux:menu.item>
+                                    <flux:menu.item icon="check-badge" wire:click="publish('{{ $version->id }}')" wire:confirm="Al publicar, las colas asignadas al formulario se moverán a esta versión. ¿Continuar?">Publicar v{{ $version->version }}</flux:menu.item>
                                 @endcan
                             @endif
                         </flux:menu>

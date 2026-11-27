@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
+use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Actions\Evaluations\BuildEvaluationResultAction;
 use App\Modules\QualityModule\Actions\Evaluations\ReopenEvaluationAction;
 use App\Modules\QualityModule\Actions\Evaluations\RequestEvaluationReviewAction;
@@ -63,6 +64,7 @@ class EvaluationResult extends Component
     public function exportPdf(GeneratePdfReportAction $action, BuildEvaluationResultAction $builder): StreamedResponse
     {
         Gate::authorize('view', $this->evaluation);
+        Gate::authorize('reports.export', User::class);
 
         return $action->execute(
             data: [

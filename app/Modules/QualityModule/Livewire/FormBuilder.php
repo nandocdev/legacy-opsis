@@ -5,7 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Livewire;
 
 use App\Modules\QualityModule\Actions\Forms\CreateFormVersionAction;
+use App\Modules\QualityModule\Actions\Forms\DeleteFormClassificationAction;
+use App\Modules\QualityModule\Actions\Forms\DetermineClassificationAction;
+use App\Modules\QualityModule\Actions\Forms\FindQueueConfigurationsAffectedByPublicationAction;
 use App\Modules\QualityModule\Actions\Forms\PublishFormVersionAction;
+use App\Modules\QualityModule\Actions\Forms\SaveFormClassificationAction;
+use App\Modules\QualityModule\Actions\Forms\SaveFormSectionAction;
+use App\Modules\QualityModule\Actions\Forms\UpdateFormVersionScoringAction;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\CriteriaVersion;
 use App\Modules\QualityModule\Models\Form;
@@ -24,6 +30,16 @@ class FormBuilder extends Component
     public FormVersion $formVersion;
 
     public string $sectionName = '';
+
+    public ?int $sectionWeight = null;
+
+    public ?string $editingSectionId = null;
+
+    public string $editSectionName = '';
+
+    public ?int $editSectionWeight = null;
+
+    public bool $showSectionModal = false;
 
     public string $newSectionId = '';
 
@@ -46,6 +62,24 @@ class FormBuilder extends Component
     /** @var array<int, string> */
     public array $formRedFlagIds = [];
 
+    public ?int $minScore = null;
+
+    public ?int $partialCreditPercentage = null;
+
+    public ?string $editingClassificationId = null;
+
+    public string $classificationLabel = '';
+
+    public ?int $classificationMinScore = null;
+
+    public ?int $classificationMaxScore = null;
+
+    public string $classificationColor = 'slate';
+
+    public bool $showClassificationModal = false;
+
+    public ?int $classificationPreviewScore = null;
+
     public function mount(Form $form, ?string $version = null): void
     {
         Gate::authorize('update', $form);
@@ -62,6 +96,8 @@ class FormBuilder extends Component
 
         $this->formVersion = $selected;
         $this->formRedFlagIds = $selected->redFlags()->pluck('red_flag_criteria_id')->all();
+        $this->minScore = $selected->min_score;
+        $this->partialCreditPercentage = $selected->effectivePartialCreditPercentage();
     }
 
     public function saveRedFlags(): void
@@ -97,19 +133,144 @@ class FormBuilder extends Component
         ], navigate: true);
     }
 
-    public function addSection(): void
+    public function addSection(SaveFormSectionAction $action): void
     {
         $this->assertEditable();
-        $this->validate(['sectionName' => ['required', 'string', 'max:255']]);
 
-        FormSection::create([
-            'form_version_id' => $this->formVersion->id,
+        $this->validate([
+            'sectionName' => ['required', 'string', 'max:255'],
+            'sectionWeight' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $action->execute($this->formVersion, [
             'name' => $this->sectionName,
-            'orden' => (int) $this->formVersion->sections()->max('orden') + 1,
+            'weight' => $this->sectionWeight,
         ]);
 
         $this->sectionName = '';
+        $this->sectionWeight = null;
+        $this->formVersion->refresh();
         session()->flash('message', 'Sección agregada.');
+    }
+
+    public function editSection(string $sectionId): void
+    {
+        $section = $this->formVersion->sections()->findOrFail($sectionId);
+
+        $this->editingSectionId = $section->id;
+        $this->editSectionName = $section->name;
+        $this->editSectionWeight = $section->weight;
+        $this->showSectionModal = true;
+    }
+
+    public function saveSection(SaveFormSectionAction $action): void
+    {
+        $this->assertEditable();
+
+        if ($this->editingSectionId === null) {
+            return;
+        }
+
+        $this->validate([
+            'editSectionName' => ['required', 'string', 'max:255'],
+            'editSectionWeight' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ]);
+
+        $section = $this->formVersion->sections()->findOrFail($this->editingSectionId);
+
+        $action->execute($this->formVersion, [
+            'name' => $this->editSectionName,
+            'weight' => $this->editSectionWeight,
+        ], $section);
+
+        $this->showSectionModal = false;
+        $this->reset(['editingSectionId', 'editSectionName', 'editSectionWeight']);
+        $this->formVersion->refresh();
+        session()->flash('message', 'Sección actualizada.');
+    }
+
+    public function saveScoringConfiguration(UpdateFormVersionScoringAction $action): void
+    {
+        $this->assertEditable();
+
+        $this->validate([
+            'minScore' => ['nullable', 'integer', 'min:0', 'max:100'],
+            'partialCreditPercentage' => ['nullable', 'integer', 'min:0', 'max:100'],
+        ]);
+
+        $this->formVersion = $action->execute(
+            $this->formVersion,
+            $this->minScore,
+            $this->partialCreditPercentage,
+        );
+
+        session()->flash('message', 'Configuración de scoring actualizada.');
+    }
+
+    public function openClassificationCreate(): void
+    {
+        $this->assertEditable();
+
+        $this->reset(['editingClassificationId', 'classificationLabel', 'classificationMinScore', 'classificationMaxScore']);
+        $this->classificationColor = 'slate';
+        $this->showClassificationModal = true;
+    }
+
+    public function editClassification(string $classificationId): void
+    {
+        $classification = $this->formVersion->classifications()->findOrFail($classificationId);
+
+        $this->editingClassificationId = $classification->id;
+        $this->classificationLabel = $classification->label;
+        $this->classificationMinScore = $classification->min_score;
+        $this->classificationMaxScore = $classification->max_score;
+        $this->classificationColor = $classification->color ?? 'slate';
+        $this->showClassificationModal = true;
+    }
+
+    public function saveClassification(SaveFormClassificationAction $action): void
+    {
+        $this->assertEditable();
+
+        $this->validate([
+            'classificationLabel' => ['required', 'string', 'max:50'],
+            'classificationMinScore' => ['required', 'integer', 'min:0', 'max:100'],
+            'classificationMaxScore' => ['required', 'integer', 'min:0', 'max:100'],
+            'classificationColor' => ['nullable', 'string', 'max:20'],
+        ]);
+
+        $classification = $this->editingClassificationId !== null
+            ? $this->formVersion->classifications()->findOrFail($this->editingClassificationId)
+            : null;
+
+        $action->execute($this->formVersion, [
+            'label' => $this->classificationLabel,
+            'min_score' => $this->classificationMinScore,
+            'max_score' => $this->classificationMaxScore,
+            'color' => $this->classificationColor ?: null,
+        ], $classification);
+
+        $this->showClassificationModal = false;
+        $this->reset([
+            'editingClassificationId',
+            'classificationLabel',
+            'classificationMinScore',
+            'classificationMaxScore',
+            'classificationColor',
+        ]);
+
+        session()->flash('message', 'Clasificación guardada.');
+    }
+
+    public function deleteClassification(string $classificationId, DeleteFormClassificationAction $action): void
+    {
+        $this->assertEditable();
+
+        $classification = $this->formVersion->classifications()->findOrFail($classificationId);
+
+        $action->execute($this->formVersion, $classification);
+
+        session()->flash('message', 'Clasificación eliminada.');
     }
 
     public function addCriterion(): void
@@ -222,14 +383,25 @@ class FormBuilder extends Component
         $target->update(['orden' => $currentOrder]);
     }
 
-    public function publish(PublishFormVersionAction $action): void
-    {
+    public function publish(
+        PublishFormVersionAction $action,
+        FindQueueConfigurationsAffectedByPublicationAction $affectedQueues,
+    ): void {
         Gate::authorize('publish', $this->record);
 
-        $version = $action->execute($this->formVersion, (int) auth()->id());
+        $affectedCount = $affectedQueues->execute($this->formVersion)->count();
+        $version = $action->execute(
+            $this->formVersion,
+            (int) auth()->id(),
+            reassignQueueConfigurations: true,
+        );
 
         $this->formVersion = $version->refresh();
-        session()->flash('message', "Versión {$version->version} publicada. El formulario ya no es editable.");
+        $queueMessage = $affectedCount > 0
+            ? " {$affectedCount} configuración(es) de cola reasignadas a esta versión."
+            : '';
+
+        session()->flash('message', "Versión {$version->version} publicada. El formulario ya no es editable.{$queueMessage}");
     }
 
     public function render()
@@ -248,12 +420,25 @@ class FormBuilder extends Component
             ->where('form_version_id', $this->formVersion->id)
             ->get();
 
+        $classifications = $this->formVersion->classifications()->orderBy('min_score')->get();
+        $classificationPreview = $this->classificationPreviewScore !== null
+            ? app(DetermineClassificationAction::class)
+                ->execute($classifications, $this->classificationPreviewScore)
+                ?->label
+            : null;
+
+        $affectedQueueConfigurations = app(FindQueueConfigurationsAffectedByPublicationAction::class)
+            ->execute($this->formVersion);
+
         return view('quality::livewire.forms.builder', [
             'sections' => $sections,
             'availableCriteria' => $availableCriteria,
             'queueConfigurations' => $queueConfigurations,
+            'affectedQueueConfigurations' => $affectedQueueConfigurations,
             'versions' => $this->record->versions()->orderByDesc('version')->get(),
-            'totalClassifications' => $this->formVersion->classifications()->count(),
+            'classifications' => $classifications,
+            'classificationPreview' => $classificationPreview,
+            'totalClassifications' => $classifications->count(),
             'availableRedFlags' => RedFlagCriteria::where('is_active', true)->orderBy('criterio_text')->get(),
         ])->layout('layouts.app', ['title' => 'Editor de Formulario']);
     }

@@ -40,7 +40,7 @@ class FormIndex extends Component
 
         Gate::authorize('publish', $version->form);
 
-        $action->execute($version, (int) auth()->id());
+        $action->execute($version, (int) auth()->id(), reassignQueueConfigurations: true);
 
         session()->flash('message', "Versión {$version->version} publicada correctamente.");
     }

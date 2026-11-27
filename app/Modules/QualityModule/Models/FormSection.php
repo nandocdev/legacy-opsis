@@ -37,4 +37,9 @@ class FormSection extends BaseModel
     {
         return $this->hasMany(FormCriterion::class, 'form_section_id')->orderBy('orden');
     }
+
+    public function effectiveWeight(): int
+    {
+        return max(1, (int) ($this->weight ?? 1));
+    }
 }

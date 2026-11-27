@@ -109,6 +109,17 @@
                     <div class="flex justify-between"><span class="text-slate-500">Revisión</span><span>{{ $evaluation->review_status->label() }}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Feedback</span><span>{{ $evaluation->feedback_status->label() }}</span></div>
                     <div class="flex justify-between"><span class="text-slate-500">Calibración</span><span>{{ $evaluation->calibration_status->label() }}</span></div>
+                    @if($result['min_score'] !== null)
+                        <div class="flex justify-between"><span class="text-slate-500">Mínimo aprobatorio</span><span>{{ $result['min_score'] }}</span></div>
+                        @if($result['passed'] !== null)
+                            <div class="flex justify-between">
+                                <span class="text-slate-500">Resultado</span>
+                                <flux:badge size="sm" color="{{ $result['passed'] ? 'green' : 'red' }}">
+                                    {{ $result['passed'] ? 'Aprobado' : 'No aprobado' }}
+                                </flux:badge>
+                            </div>
+                        @endif
+                    @endif
                 </div>
             </x-wfm.section>
 

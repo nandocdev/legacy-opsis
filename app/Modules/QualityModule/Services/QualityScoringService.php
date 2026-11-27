@@ -8,6 +8,7 @@ use App\Modules\QualityModule\DTOs\CriterionScoreInput;
 use App\Modules\QualityModule\DTOs\FindingInput;
 use App\Modules\QualityModule\DTOs\ScoringResult;
 use App\Modules\QualityModule\Enums\FindingImpact;
+use InvalidArgumentException;
 
 final class QualityScoringService
 {
@@ -17,11 +18,22 @@ final class QualityScoringService
      * score_base = (puntos obtenidos / peso aplicable) * 100
      * score_final = aplicar reglas de hallazgos sobre score_base
      *
+     * El peso efectivo de cada criterio es su peso por el peso de su sección.
+     * Una sección sin peso explícito equivale a peso 1 y conserva el cálculo
+     * histórico del módulo.
+     *
      * @param  array<int, CriterionScoreInput>  $scores
      * @param  array<int, FindingInput>  $findings
      */
-    public function calculate(array $scores, array $findings = []): ScoringResult
-    {
+    public function calculate(
+        array $scores,
+        array $findings = [],
+        ?int $partialCreditPercentage = null,
+    ): ScoringResult {
+        if ($partialCreditPercentage !== null && ($partialCreditPercentage < 0 || $partialCreditPercentage > 100)) {
+            throw new InvalidArgumentException('El crédito parcial debe estar entre 0 y 100.');
+        }
+
         $applicableWeight = 0;
         $earnedPoints = 0.0;
 
@@ -30,8 +42,10 @@ final class QualityScoringService
                 continue;
             }
 
-            $applicableWeight += $score->weight;
-            $earnedPoints += $score->weight * $score->answer->factor();
+            $effectiveWeight = $score->weight * $score->sectionWeight;
+
+            $applicableWeight += $effectiveWeight;
+            $earnedPoints += $effectiveWeight * $score->answer->factor($partialCreditPercentage);
         }
 
         $scoreBase = $applicableWeight > 0
