@@ -12,6 +12,8 @@ use App\Modules\PersonnelModule\Livewire\EditTeam;
 use App\Modules\PersonnelModule\Livewire\ImportEmployees;
 use App\Modules\PersonnelModule\Livewire\ListEmployees;
 use App\Modules\PersonnelModule\Livewire\ListTeams;
+use App\Modules\PersonnelModule\Livewire\ManageOrganizationalAssignments;
+use App\Modules\PersonnelModule\Livewire\ManageSupervision;
 use App\Modules\PersonnelModule\Livewire\ManageTeamAssignments;
 use App\Modules\PersonnelModule\Livewire\ManageTeamMembers;
 use App\Modules\PersonnelModule\Livewire\ShowTeam;
@@ -27,8 +29,14 @@ use App\Modules\PersonnelModule\Policies\EmploymentStatusPolicy;
 use App\Modules\PersonnelModule\Policies\TeamPolicy;
 use App\Modules\PersonnelModule\Repositories\EloquentEmployeeLookupRepository;
 use App\Modules\PersonnelModule\Repositories\EloquentEmployeeRepository;
+use App\Modules\PersonnelModule\Services\EmployeeDirectoryQueryService;
+use App\Modules\PersonnelModule\Services\EmployeeOrganizationalAssignmentQueryService;
+use App\Modules\PersonnelModule\Services\EmployeeSupervisorQueryService;
+use App\Shared\Contracts\Employees\EmployeeDirectoryQueryInterface;
 use App\Shared\Contracts\Employees\EmployeeLookupRepositoryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
@@ -46,6 +54,21 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton(
             EmployeeRepositoryInterface::class,
             EloquentEmployeeRepository::class
+        );
+
+        $this->app->bind(
+            EmployeeDirectoryQueryInterface::class,
+            EmployeeDirectoryQueryService::class
+        );
+
+        $this->app->bind(
+            EmployeeSupervisorQueryInterface::class,
+            EmployeeSupervisorQueryService::class
+        );
+
+        $this->app->bind(
+            EmployeeOrganizationalAssignmentQueryInterface::class,
+            EmployeeOrganizationalAssignmentQueryService::class
         );
     }
 
@@ -76,6 +99,8 @@ class ModuleServiceProvider extends ServiceProvider
         Livewire::component('personnel.create-employee', CreateEmployee::class);
         Livewire::component('personnel.edit-employee', EditEmployee::class);
         Livewire::component('personnel.manage-team-assignments', ManageTeamAssignments::class);
+        Livewire::component('personnel.manage-organizational-assignments', ManageOrganizationalAssignments::class);
+        Livewire::component('personnel.manage-supervision', ManageSupervision::class);
         Livewire::component('personnel.import-employees', ImportEmployees::class);
 
         Livewire::component('personnel.list-teams', ListTeams::class);

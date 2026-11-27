@@ -64,7 +64,7 @@ class AssignEmployeesToTeamAction
         $processed = 0;
 
         foreach (array_chunk($dto->employeeIds, 100) as $chunk) {
-            DB::transaction(function () use ($dto, $chunk, &$processed) {
+            DB::transaction(function () use ($dto, $chunk, $joinedAt, &$processed) {
                 $transfer = app(TransferEmployeeToTeamAction::class);
 
                 foreach ($chunk as $employeeId) {

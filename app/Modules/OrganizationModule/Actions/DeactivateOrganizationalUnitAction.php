@@ -7,10 +7,15 @@ namespace App\Modules\OrganizationModule\Actions;
 use App\Modules\OrganizationModule\Events\OrganizationalUnitDeactivated;
 use App\Modules\OrganizationModule\Exceptions\OrganizationalUnitHierarchyException;
 use App\Modules\OrganizationModule\Models\OrganizationalUnit;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class DeactivateOrganizationalUnitAction
 {
+    public function __construct(
+        private readonly EmployeeOrganizationalAssignmentQueryInterface $assignmentQuery,
+    ) {}
+
     public function execute(int $unitId): OrganizationalUnit
     {
         $deactivated = false;
@@ -25,6 +30,10 @@ class DeactivateOrganizationalUnitAction
 
             if ($hasActiveChildren) {
                 throw OrganizationalUnitHierarchyException::hasActiveChildren((int) $unit->id);
+            }
+
+            if ($this->assignmentQuery->hasActiveEmployeesInUnit((int) $unit->id)) {
+                throw OrganizationalUnitHierarchyException::hasActiveEmployees((int) $unit->id);
             }
 
             if (! $unit->is_active) {

@@ -7,6 +7,8 @@ use App\Modules\PersonnelModule\Http\Controllers\EmployeeExportController;
 use App\Modules\PersonnelModule\Livewire\CreateTeam;
 use App\Modules\PersonnelModule\Livewire\EditTeam;
 use App\Modules\PersonnelModule\Livewire\ListTeams;
+use App\Modules\PersonnelModule\Livewire\ManageOrganizationalAssignments;
+use App\Modules\PersonnelModule\Livewire\ManageSupervision;
 use App\Modules\PersonnelModule\Livewire\ManageTeamAssignments;
 use App\Modules\PersonnelModule\Livewire\ManageTeamMembers;
 use App\Modules\PersonnelModule\Livewire\ShowTeam;
@@ -51,5 +53,13 @@ Route::group(['prefix' => 'personnel', 'as' => 'personnel.'], function () {
 
     Route::get('/reports/staffing', StaffingSummary::class)
         ->name('staffing-summary')
+        ->can('viewAny', Employee::class);
+
+    Route::get('/organizational-assignments', ManageOrganizationalAssignments::class)
+        ->name('organizational-assignments')
+        ->can('viewAny', Employee::class);
+
+    Route::get('/supervision', ManageSupervision::class)
+        ->name('supervision')
         ->can('viewAny', Employee::class);
 });

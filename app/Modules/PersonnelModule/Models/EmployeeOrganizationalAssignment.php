@@ -1,0 +1,39 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\PersonnelModule\Models;
+
+use App\Modules\CoreModule\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+class EmployeeOrganizationalAssignment extends Model
+{
+    use Auditable;
+
+    protected $fillable = [
+        'employee_id',
+        'organizational_unit_id',
+        'valid_from',
+        'valid_until',
+        'assigned_by',
+        'reason',
+    ];
+
+    protected $casts = [
+        'valid_from' => 'date',
+        'valid_until' => 'date',
+    ];
+
+    public function employee(): BelongsTo
+    {
+        return $this->belongsTo(Employee::class);
+    }
+
+    public function scopeCurrent(Builder $query): Builder
+    {
+        return $query->whereNull('valid_until');
+    }
+}
