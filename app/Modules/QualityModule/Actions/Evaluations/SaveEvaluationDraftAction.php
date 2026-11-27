@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions\Evaluations;
 
+use App\Modules\QualityModule\Actions\Forms\DetermineClassificationAction;
 use App\Modules\QualityModule\DTOs\CriterionScoreInput;
 use App\Modules\QualityModule\DTOs\FindingInput;
 use App\Modules\QualityModule\Enums\EvaluationAnswer;
@@ -11,13 +12,11 @@ use App\Modules\QualityModule\Enums\FindingImpact;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationRedFlag;
 use App\Modules\QualityModule\Models\EvaluationScore;
-use App\Modules\QualityModule\Models\FormClassification;
 use App\Modules\QualityModule\Models\FormCriterion;
 use App\Modules\QualityModule\Models\FormVersion;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Modules\QualityModule\Services\QualityScoringService;
 use DomainException;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -26,6 +25,7 @@ final class SaveEvaluationDraftAction
 {
     public function __construct(
         private readonly QualityScoringService $scoring,
+        private readonly DetermineClassificationAction $classify,
     ) {}
 
     /**
@@ -40,20 +40,27 @@ final class SaveEvaluationDraftAction
         bool $requireComplete = false,
     ): Evaluation {
         return DB::transaction(function () use ($evaluation, $answers, $redFlagIds, $callobs, $requireComplete) {
-            $locked = Evaluation::lockForUpdate()->findOrFail($evaluation->id);
+            $locked = Evaluation::withTrashed()->lockForUpdate()->findOrFail($evaluation->id);
 
-            if (! $locked->status->isEditable()) {
+            if ($locked->trashed() || ! $locked->status->isEditable()) {
                 throw new DomainException('La evaluación no está en un estado editable.');
             }
 
             $formVersion = FormVersion::with(['sections.criteria.criteriaVersion', 'classifications', 'redFlags'])
                 ->findOrFail($locked->form_version_id);
 
-            if (! $formVersion->isPublished()) {
-                throw new InvalidArgumentException('La versión del formulario no está publicada.');
+            if (! $formVersion->isValidForExistingEvaluations()) {
+                throw new InvalidArgumentException('La versión del formulario no es válida para una evaluación existente.');
             }
 
+            $formVersion->freezePartialCreditPercentage();
+
             $criteria = $formVersion->sections->flatMap->criteria->keyBy('criteria_version_id');
+            $sectionWeights = $formVersion->sections
+                ->flatMap(fn ($section) => $section->criteria->mapWithKeys(
+                    fn (FormCriterion $criterion) => [$criterion->criteria_version_id => $section->effectiveWeight()],
+                ))
+                ->all();
 
             if ($criteria->isEmpty()) {
                 throw new InvalidArgumentException('El formulario no tiene criterios.');
@@ -80,6 +87,8 @@ final class SaveEvaluationDraftAction
 
                 $answer = EvaluationAnswer::from($answerData['respuesta']);
                 $weight = $criterion->effectiveWeight();
+                $sectionWeight = $sectionWeights[$criterion->criteria_version_id] ?? 1;
+                $partialCreditPercentage = $formVersion->effectivePartialCreditPercentage();
 
                 if ($answer === EvaluationAnswer::NoAplica && ! $criterion->allow_no_aplica) {
                     throw new InvalidArgumentException('Este criterio no permite No aplica.');
@@ -96,7 +105,7 @@ final class SaveEvaluationDraftAction
                     throw new InvalidArgumentException("El criterio {$criterion->criteriaVersion?->criterio_text} requiere evidencia.");
                 }
 
-                $scoreInputs[] = new CriterionScoreInput($weight, $answer);
+                $scoreInputs[] = new CriterionScoreInput($weight, $answer, $sectionWeight);
                 $scoreRows[] = [
                     'id' => (string) Str::ulid(),
                     'evaluation_id' => $locked->id,
@@ -105,7 +114,7 @@ final class SaveEvaluationDraftAction
                     'respuesta' => $answer->value,
                     'peso' => $weight,
                     'es_aplicable' => $answer->isApplicable(),
-                    'puntaje_obtenido' => (int) round($weight * $answer->factor()),
+                    'puntaje_obtenido' => (int) round($weight * $answer->factor($partialCreditPercentage)),
                     'comentario' => $comment,
                     'evidencia' => $evidence,
                 ];
@@ -142,14 +151,20 @@ final class SaveEvaluationDraftAction
                 ];
             }
 
-            $result = $this->scoring->calculate($scoreInputs, $findingInputs);
+            $result = $this->scoring->calculate(
+                $scoreInputs,
+                $findingInputs,
+                $formVersion->effectivePartialCreditPercentage(),
+            );
 
             $locked->update([
                 'score' => $result->scoreFinal,
                 'score_base' => $result->scoreBase,
                 'score_final' => $result->scoreFinal,
                 'max_score_applicable' => $result->maxScoreApplicable,
-                'classification' => $this->classify($formVersion->classifications, $result->scoreFinal),
+                'classification' => $this->classify
+                    ->execute($formVersion->classifications, $result->scoreFinal)
+                    ?->label,
                 'callobs' => $callobs,
                 'has_redflag' => $findingRows !== [],
             ]);
@@ -167,16 +182,5 @@ final class SaveEvaluationDraftAction
 
             return $locked->refresh();
         });
-    }
-
-    /**
-     * @param  Collection<int, FormClassification>  $classifications
-     */
-    private function classify(Collection $classifications, int $score): ?string
-    {
-        return $classifications
-            ->first(fn (FormClassification $classification) => $score >= $classification->min_score
-                && $score <= $classification->max_score)
-            ?->label;
     }
 }

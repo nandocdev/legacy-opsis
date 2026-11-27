@@ -8,10 +8,13 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\Channel;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\DeleteEvaluationAction;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Throwable;
 
 class EvaluationIndex extends Component
 {
@@ -72,6 +75,19 @@ class EvaluationIndex extends Component
         } else {
             $this->sortField = $field;
             $this->sortDirection = 'asc';
+        }
+    }
+
+    public function voidEvaluation(string $evaluationId, DeleteEvaluationAction $action): void
+    {
+        $evaluation = Evaluation::findOrFail($evaluationId);
+        Gate::authorize('delete', $evaluation);
+
+        try {
+            $action->execute($evaluationId);
+            session()->flash('message', 'Evaluación anulada. La interacción quedó liberada para muestreo.');
+        } catch (Throwable $exception) {
+            session()->flash('error', $exception->getMessage());
         }
     }
 

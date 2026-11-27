@@ -126,6 +126,9 @@
                             @can('create', [App\Modules\QualityModule\Models\Feedback::class, $evaluation])
                                 <flux:menu.item icon="chat-bubble-left-right" href="{{ route('quality.feedback.create', $evaluation->id) }}" wire:navigate>Dar feedback</flux:menu.item>
                             @endcan
+                            @can('delete', $evaluation)
+                                <flux:menu.item icon="trash" variant="danger" wire:click="voidEvaluation('{{ $evaluation->id }}')" wire:confirm="¿Anular esta evaluación? La interacción volverá a estar disponible si cumple elegibilidad.">Anular</flux:menu.item>
+                            @endcan
                         </flux:menu>
                     </flux:dropdown>
                 </flux:table.cell>

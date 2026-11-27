@@ -18,6 +18,106 @@
         </x-slot:filters>
     </x-wfm.page-header>
 
+    @if($errorMessage)
+        <flux:callout color="red" icon="exclamation-triangle">{{ $errorMessage }}</flux:callout>
+    @endif
+
+    @if($statusMessage)
+        <flux:callout color="blue" icon="information-circle">{{ $statusMessage }}</flux:callout>
+    @endif
+
+    @if($resolution !== null)
+        <flux:card class="space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <flux:heading size="sm">Estrategia de muestreo</flux:heading>
+                    @if($resolution->isContradictory)
+                        <flux:badge color="red">Configuración contradictoria</flux:badge>
+                    @elseif($resolution->strategy !== null)
+                        <flux:badge color="{{ $resolution->isSupported ? 'blue' : 'amber' }}">
+                            {{ $resolution->strategy->label() }}{{ $resolution->isSupported ? '' : ' (No disponible)' }}
+                        </flux:badge>
+                    @else
+                        <flux:badge color="zinc">Sin configuración</flux:badge>
+                    @endif
+                </div>
+
+                @if($resolution->isSupported && $resolution->strategy?->value === 'random')
+                    <div class="flex items-center gap-2">
+                        <flux:input
+                            type="number"
+                            min="1"
+                            wire:model="randomCount"
+                            placeholder="Pendientes ({{ $compliance['pending_to_start'] ?? 0 }})"
+                            class="!w-36"
+                        />
+                        <flux:button
+                            wire:click="executeRandom"
+                            wire:loading.attr="disabled"
+                            wire:target="executeRandom"
+                            variant="primary"
+                            icon="sparkles"
+                        >
+                            Ejecutar muestreo aleatorio
+                        </flux:button>
+                    </div>
+                @endif
+            </div>
+
+            @if($resolution->isContradictory)
+                <flux:callout color="red" icon="exclamation-triangle">
+                    La configuración de muestreo de esta cola presenta estrategias contradictorias entre la configuración de cola y la meta activa. Resuelva el conflicto antes de iniciar evaluaciones.
+                </flux:callout>
+            @elseif(! $resolution->isValid)
+                <flux:callout color="amber" icon="exclamation-triangle">
+                    La cola no cuenta con una configuración de calidad activa y vigente para ejecutar muestreo.
+                </flux:callout>
+            @elseif(! $resolution->isSupported)
+                <flux:callout color="amber" icon="exclamation-triangle">
+                    La estrategia <strong>{{ $resolution->strategy?->label() }}</strong> aún no está disponible para ejecución. Utilice una cola con estrategia Manual o Aleatorio.
+                </flux:callout>
+            @endif
+
+            @if($compliance !== null)
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+                    <x-wfm.kpi label="Meta del período" :value="$compliance['target']" />
+                    <x-wfm.kpi label="Completadas" :value="$compliance['completed']" color="success" />
+                    <x-wfm.kpi label="En progreso" :value="$compliance['in_progress']" color="info" />
+                    <x-wfm.kpi label="Pendientes por iniciar" :value="$compliance['pending_to_start']" color="warning" />
+                    <x-wfm.kpi label="Disponibles" :value="$compliance['available']" />
+                </div>
+            @endif
+        </flux:card>
+    @endif
+
+    @if($myActiveEvaluations->isNotEmpty())
+        <flux:card class="space-y-3">
+            <div class="flex items-center justify-between">
+                <flux:heading size="sm">Tus evaluaciones en progreso</flux:heading>
+                <flux:badge size="sm" color="sky">{{ $myActiveEvaluations->count() }} activas</flux:badge>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
+                @foreach($myActiveEvaluations as $activeEval)
+                    <div class="flex items-center justify-between gap-2 rounded-md border border-slate-200 px-3 py-2 text-xs">
+                        <div>
+                            <div class="font-medium text-slate-800">{{ $activeEval->employee?->full_name ?? 'Agente' }}</div>
+                            <div class="text-slate-500">
+                                {{ $activeEval->queue?->name ?? '—' }} · {{ $activeEval->call_record_id ? '#'.$activeEval->call_record_id : 'Manual' }}
+                            </div>
+                        </div>
+                        <flux:button href="{{ route('quality.evaluations.show', $activeEval->id) }}" size="xs" variant="ghost" icon="play" wire:navigate>
+                            Continuar
+                        </flux:button>
+                    </div>
+                @endforeach
+            </div>
+        </flux:card>
+    @endif
+
+    @php
+        $manualBlocked = $resolution !== null && (! $resolution->isSupported || $resolution->strategy?->value !== 'manual');
+    @endphp
+
     <x-wfm.table :headers="[
         ['label' => 'Interacción'],
         ['label' => 'Fecha'],
@@ -43,16 +143,20 @@
                     <flux:badge size="sm" color="zinc">{{ $call->quality_form_name ?? '—' }}</flux:badge>
                 </flux:table.cell>
                 <flux:table.cell class="text-right">
-                    <flux:button
-                        wire:click="start({{ $call->id }})"
-                        wire:loading.attr="disabled"
-                        wire:target="start"
-                        size="sm"
-                        variant="primary"
-                        icon="play"
-                    >
-                        Evaluar
-                    </flux:button>
+                    @if(! $manualBlocked)
+                        <flux:button
+                            wire:click="start({{ $call->id }})"
+                            wire:loading.attr="disabled"
+                            wire:target="start"
+                            size="sm"
+                            variant="primary"
+                            icon="play"
+                        >
+                            Evaluar
+                        </flux:button>
+                    @else
+                        <flux:badge size="sm" color="zinc">No manual</flux:badge>
+                    @endif
                 </flux:table.cell>
             </flux:table.row>
         @empty
