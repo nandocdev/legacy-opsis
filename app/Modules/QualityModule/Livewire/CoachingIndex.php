@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Livewire;
 
 use App\Modules\ConnectModule\Models\CallQueue;
-use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\QualityModule\Actions\Coaching\FindCoachingOwnersAction;
 use App\Modules\QualityModule\Enums\CoachingStatus;
 use App\Modules\QualityModule\Enums\CommitmentStatus;
 use App\Modules\QualityModule\Enums\ImprovementPlanStatus;
@@ -65,7 +65,7 @@ class CoachingIndex extends Component
         $this->resetPage();
     }
 
-    public function render(CoachingRepository $repository)
+    public function render(CoachingRepository $repository, FindCoachingOwnersAction $ownersAction)
     {
         $filters = array_filter([
             'search' => $this->search,
@@ -91,9 +91,7 @@ class CoachingIndex extends Component
             'records' => $records,
             'counts' => $repository->counts($viewer),
             'employees' => Employee::orderBy('first_name')->get(),
-            'owners' => User::whereHas('roles', fn ($query) => $query->whereIn('name', [
-                'supervisor', 'coordinator', 'quality-supervisor', 'quality-coordinator', 'quality-admin', 'admin',
-            ]))->orderBy('name')->get(),
+            'owners' => $ownersAction->execute(),
             'teams' => Team::orderBy('name')->get(),
             'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
             'sessionStatuses' => CoachingStatus::cases(),

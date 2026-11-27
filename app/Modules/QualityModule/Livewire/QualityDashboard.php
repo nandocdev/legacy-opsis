@@ -4,12 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
-use App\Modules\ConnectModule\Models\CallQueue;
-use App\Modules\ConnectModule\Models\Channel;
-use App\Modules\CoreModule\Models\User;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Actions\Dashboard\BuildQualityDashboardAction;
-use App\Modules\QualityModule\Models\Evaluation;
 use Livewire\Component;
 
 class QualityDashboard extends Component
@@ -40,6 +35,8 @@ class QualityDashboard extends Component
 
     public function render(BuildQualityDashboardAction $action)
     {
+        $viewer = auth()->user();
+
         $data = $action->execute(array_filter([
             'date_from' => $this->dateFrom,
             'date_to' => $this->dateTo,
@@ -48,7 +45,9 @@ class QualityDashboard extends Component
             'employee_id' => $this->employeeFilter,
             'evaluator_id' => $this->evaluatorFilter,
             'channel_id' => $this->channelFilter,
-        ], fn ($value) => $value !== null && $value !== ''));
+        ], fn ($value) => $value !== null && $value !== ''), $viewer);
+
+        $options = $action->filterOptions($viewer);
 
         $trendOptions = [
             'chart' => ['type' => 'line', 'height' => 260, 'toolbar' => ['show' => false]],
@@ -77,10 +76,10 @@ class QualityDashboard extends Component
             'data' => $data,
             'trendOptions' => $trendOptions,
             'queueOptions' => $queueOptions,
-            'queues' => CallQueue::qualityEvaluable()->orderBy('name')->get(),
-            'teams' => Team::orderBy('name')->get(),
-            'evaluators' => User::whereIn('id', Evaluation::query()->operational()->select('evaluator_id')->distinct())->orderBy('name')->get(),
-            'channels' => Channel::orderBy('name')->get(),
+            'queues' => $options['queues'],
+            'teams' => $options['teams'],
+            'evaluators' => $options['evaluators'],
+            'channels' => $options['channels'],
         ])->layout('layouts.app', ['title' => 'Panel de Calidad']);
     }
 }

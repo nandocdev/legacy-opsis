@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\QualityModule\Enums\ImprovementPlanStatus;
 use App\Modules\QualityModule\Models\ImprovementPlan;
 use App\Modules\QualityModule\Services\QualityAccessService;
 
@@ -48,27 +49,27 @@ class ImprovementPlanPolicy
 
     public function update(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status->isOpen();
     }
 
     public function activate(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status === ImprovementPlanStatus::Draft;
     }
 
     public function complete(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status === ImprovementPlanStatus::Active;
     }
 
     public function fail(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status === ImprovementPlanStatus::Active;
     }
 
     public function cancel(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status->isOpen();
     }
 
     public function recordFollowUp(User $user, ImprovementPlan $plan): bool
@@ -78,7 +79,7 @@ class ImprovementPlanPolicy
 
     public function verify(User $user, ImprovementPlan $plan): bool
     {
-        return $this->manage($user, $plan);
+        return $this->manage($user, $plan) && $plan->status === ImprovementPlanStatus::Active;
     }
 
     private function manage(User $user, ImprovementPlan $plan): bool

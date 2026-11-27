@@ -20,7 +20,11 @@ final class RecordCommitmentProgressAction
         ?CommitmentStatus $newStatus = null,
     ): CoachingCommitment {
         return DB::transaction(function () use ($commitment, $userId, $progress, $evidence, $newStatus) {
-            $locked = CoachingCommitment::lockForUpdate()->findOrFail($commitment->id);
+            $locked = CoachingCommitment::with('session')->lockForUpdate()->findOrFail($commitment->id);
+
+            if ($locked->session !== null && ! $locked->session->status->isOpen()) {
+                throw new InvalidArgumentException('No se puede registrar progreso en una sesión de coaching cerrada o cancelada.');
+            }
 
             if ($locked->status->isOpen() === false) {
                 throw new InvalidArgumentException('El compromiso ya está cerrado.');

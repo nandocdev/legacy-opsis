@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Models;
 use App\Modules\CoreModule\Models\User;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use LogicException;
 
 class CalibrationResult extends BaseModel
 {
@@ -48,5 +49,20 @@ class CalibrationResult extends BaseModel
     public function isFrozen(): bool
     {
         return $this->frozen_at !== null;
+    }
+
+    protected static function booted(): void
+    {
+        static::updating(function (self $result): void {
+            if ($result->getOriginal('frozen_at') !== null) {
+                throw new LogicException('El resultado congelado de una calibración cerrada es inmutable.');
+            }
+        });
+
+        static::deleting(function (self $result): void {
+            if ($result->getOriginal('frozen_at') !== null) {
+                throw new LogicException('No se puede eliminar un resultado de calibración congelado.');
+            }
+        });
     }
 }

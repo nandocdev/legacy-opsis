@@ -19,7 +19,11 @@ final class UpdateImprovementActionStatusAction
         ?string $notes = null,
     ): ImprovementPlanAction {
         return DB::transaction(function () use ($action, $status, $notes) {
-            $locked = ImprovementPlanAction::lockForUpdate()->findOrFail($action->id);
+            $locked = ImprovementPlanAction::with('plan')->lockForUpdate()->findOrFail($action->id);
+
+            if ($locked->plan !== null && ! $locked->plan->status->isOpen()) {
+                throw new InvalidArgumentException('No se pueden modificar acciones de un plan cerrado o cancelado.');
+            }
 
             if (! $locked->status->canTransitionTo($status)) {
                 throw new InvalidArgumentException('Transición de estado no permitida para la acción.');
