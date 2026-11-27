@@ -86,6 +86,38 @@ it('construye y publica una version desde el builder', function () {
         ->and($version->fresh()->sections->first()->criteria)->toHaveCount(1);
 });
 
+it('configura scoring secciones y clasificaciones desde el builder', function () {
+    $admin = qualityAdmin();
+
+    $form = app(CreateFormAction::class)->execute(['code' => 'QA-SCORE-'.uniqid(), 'name' => 'Scoring Builder']);
+    $version = app(CreateFormVersionAction::class)->execute($form->id);
+
+    $component = Livewire::actingAs($admin)
+        ->test(FormBuilder::class, ['form' => $form, 'version' => $version->id])
+        ->set('sectionName', 'General')
+        ->set('sectionWeight', 2)
+        ->call('addSection')
+        ->assertHasNoErrors()
+        ->set('minScore', 80)
+        ->set('partialCreditPercentage', 25)
+        ->call('saveScoringConfiguration')
+        ->assertHasNoErrors()
+        ->set('classificationLabel', 'Aprobado')
+        ->set('classificationMinScore', 60)
+        ->set('classificationMaxScore', 100)
+        ->call('saveClassification')
+        ->assertHasNoErrors();
+
+    $version->refresh();
+
+    expect($version->sections()->firstOrFail()->weight)->toBe(2)
+        ->and($version->min_score)->toBe(80)
+        ->and($version->partial_credit_percentage)->toBe(25)
+        ->and($version->classifications()->count())->toBe(1);
+
+    $component->set('classificationPreviewScore', 75)->assertSee('Aprobado');
+});
+
 it('administra hallazgos criticos desde livewire', function () {
     $admin = qualityAdmin();
 
