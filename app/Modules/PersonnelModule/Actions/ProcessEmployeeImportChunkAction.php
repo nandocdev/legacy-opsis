@@ -82,6 +82,23 @@ class ProcessEmployeeImportChunkAction
 
                     $departmentId = $this->resolveDepartmentId($normalized, $positionId);
 
+                    $unitId = $this->toNullableInt(Arr::get($normalized, 'organizational_unit_id'));
+                    if ($unitId === null) {
+                        $unitId = Position::where('id', $positionId)->value('organizational_unit_id');
+                    }
+                    if ($unitId === null && $departmentId !== null) {
+                        $resolvedUnitId = DB::table('organizational_units')
+                            ->whereNull('deleted_at')
+                            ->whereRaw("metadata->>'legacy_table' = 'departments'")
+                            ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$departmentId])
+                            ->value('id');
+                        $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
+                    }
+
+                    if ($unitId === null) {
+                        throw new \RuntimeException('organizational_unit_id requerido: fila sin unidad organizacional resoluble');
+                    }
+
                     $employee = Employee::query()->create([
                         'employee_number' => $normalized['employee_number'],
                         'username' => $normalized['username'],
@@ -115,29 +132,14 @@ class ProcessEmployeeImportChunkAction
                         'is_active' => true,
                     ]);
 
-                    $unitId = $this->toNullableInt(Arr::get($normalized, 'organizational_unit_id'));
-                    if ($unitId === null) {
-                        $unitId = Position::where('id', $positionId)->value('organizational_unit_id');
-                    }
-                    if ($unitId === null && $departmentId !== null) {
-                        $resolvedUnitId = DB::table('organizational_units')
-                            ->whereNull('deleted_at')
-                            ->whereRaw("metadata->>'legacy_table' = 'departments'")
-                            ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$departmentId])
-                            ->value('id');
-                        $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
-                    }
-
-                    if ($unitId !== null) {
-                        app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
-                            AssignEmployeeToOrganizationalUnitDTO::fromArray([
-                                'employee_id' => $employee->id,
-                                'organizational_unit_id' => (int) $unitId,
-                                'valid_from' => Arr::get($normalized, 'hire_date') ?: now()->toDateString(),
-                                'reason' => 'Importación masiva de empleados',
-                            ])
-                        );
-                    }
+                    app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+                        AssignEmployeeToOrganizationalUnitDTO::fromArray([
+                            'employee_id' => $employee->id,
+                            'organizational_unit_id' => (int) $unitId,
+                            'valid_from' => Arr::get($normalized, 'hire_date') ?: now()->toDateString(),
+                            'reason' => 'Importación masiva de empleados',
+                        ])
+                    );
 
                     $imported++;
                     DB::statement("RELEASE SAVEPOINT {$savepoint}");

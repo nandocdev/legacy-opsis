@@ -8,6 +8,7 @@ use App\Modules\PersonnelModule\DTOs\AssignEmployeeSupervisorDTO;
 use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\DTOs\CreateEmployeeDTO;
 use App\Modules\PersonnelModule\Events\EmployeeCreated;
+use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Models\Employee;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -37,6 +38,22 @@ class CreateEmployeeAction
     public function execute(CreateEmployeeDTO $dto): Employee
     {
         return DB::transaction(function () use ($dto) {
+            $validFrom = $dto->hire_date ?? now()->toDateString();
+
+            $unitId = $dto->organizational_unit_id;
+            if ($unitId === null && $dto->department_id !== null) {
+                $resolvedUnitId = DB::table('organizational_units')
+                    ->whereNull('deleted_at')
+                    ->whereRaw("metadata->>'legacy_table' = 'departments'")
+                    ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dto->department_id])
+                    ->value('id');
+                $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
+            }
+
+            if ($unitId === null) {
+                throw PersonnelDomainException::organizationalUnitRequired();
+            }
+
             $employee = Employee::create([
                 'employee_number' => $dto->employee_number,
                 'username' => $dto->username,
@@ -61,29 +78,15 @@ class CreateEmployeeAction
                 'metadata' => $dto->metadata,
             ]);
 
-            $validFrom = $dto->hire_date ?? now()->toDateString();
-
-            $unitId = $dto->organizational_unit_id;
-            if ($unitId === null && $dto->department_id !== null) {
-                $resolvedUnitId = DB::table('organizational_units')
-                    ->whereNull('deleted_at')
-                    ->whereRaw("metadata->>'legacy_table' = 'departments'")
-                    ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dto->department_id])
-                    ->value('id');
-                $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
-            }
-
-            if ($unitId !== null) {
-                app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
-                    AssignEmployeeToOrganizationalUnitDTO::fromArray([
-                        'employee_id' => $employee->id,
-                        'organizational_unit_id' => $unitId,
-                        'valid_from' => $validFrom,
-                        'assigned_by' => Auth::id(),
-                        'reason' => 'Asignación inicial en alta de empleado',
-                    ])
-                );
-            }
+            app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+                AssignEmployeeToOrganizationalUnitDTO::fromArray([
+                    'employee_id' => $employee->id,
+                    'organizational_unit_id' => $unitId,
+                    'valid_from' => $validFrom,
+                    'assigned_by' => Auth::id(),
+                    'reason' => 'Asignación inicial en alta de empleado',
+                ])
+            );
 
             if ($dto->parent_id !== null) {
                 app(AssignEmployeeSupervisorAction::class)->execute(
@@ -97,6 +100,10 @@ class CreateEmployeeAction
             }
 
             event(new EmployeeCreated($employee));
+
+            // El observer `created` cachea relaciones antes de la adscripción;
+            // invalidar para que el modelo retornado refleje la integridad real.
+            $employee->unsetRelation('currentOrganizationalAssignment')->unsetRelation('currentSupervisor');
 
             return $employee;
         });

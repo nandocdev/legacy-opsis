@@ -18,6 +18,11 @@ class PersonnelDomainException extends DomainException
         return new self("La unidad organizacional #{$unitId} está inactiva y no admite nuevas asignaciones.");
     }
 
+    public static function organizationalUnitRequired(): self
+    {
+        return new self('El alta de empleado exige una unidad organizacional válida (organizational_unit_id).');
+    }
+
     public static function invalidDateRange(string $from, string $until): self
     {
         return new self("El rango de fechas es inválido: {$until} es anterior a {$from}.");

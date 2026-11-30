@@ -13,6 +13,7 @@ use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Actions\CreateEmployeeAction;
 use App\Modules\PersonnelModule\DTOs\CreateEmployeeDTO;
+use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Livewire\Forms\EmployeeForm;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
@@ -95,7 +96,14 @@ class CreateEmployee extends Component
         );
 
         $action = app(CreateEmployeeAction::class);
-        $employee = $action->execute($dto);
+
+        try {
+            $employee = $action->execute($dto);
+        } catch (PersonnelDomainException $e) {
+            $this->addError('form.organizational_unit_id', $e->getMessage());
+
+            return;
+        }
 
         toast('Empleado creado correctamente.');
         $this->redirect(route('employees.show', $employee), navigate: true);
