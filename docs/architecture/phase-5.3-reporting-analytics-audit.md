@@ -196,3 +196,13 @@ Pint passed · `git diff --check` limpio · migración `2026_11_29_000010` sigue
 - **D5** agregados: `teamId` actual como filtro operativo (documentado en etiquetas UI pendiente); `by_team`/`team_distribution` conservados a propósito.
 - Residuales nuevos: señales de riesgo (`DetectQualityRiskSignalsAction`) aún no consideran `by_unit`; UI de Quality sin filtro de unidad (DTO lo soporta); permiso de ruta para explorer/DataExplorer agregado.
 
+### Adenda F5.3.1-F — Autorización de ruta de DataExplorer (2026-11-30)
+
+**Hallazgo verificado:** la ruta `GET /operations/explorer` solo exigía `web+auth`; ningún `can:`/`Gate`/`Policy` (el resto de Operations tampoco usa middleware `can:`; Quality sí, como precedente). El scope por filas de F5.3.1-D2 seguía intacto, pero la pantalla carecía de puerta de permiso.
+
+**Corrección mínima (mecanismos F5.2 existentes, sin permiso nuevo):** `->middleware('can:analytics.view')` en `OperationsModule/Routes/web.php` (permiso ya sembrado; roles admin/wfm/coordinator/chief/director lo poseen). Las acciones Livewire (`livewire/update`) no pasan por el middleware de la ruta: siguen cubiertas por la negación por scope de D2 (`abort(403)` en `exportCsv`, `1 = 0` en consultas). Sin cambios en `buildQuery()`/`exportCsv()`, migraciones ni datos. Nota: el rol `supervisor` no posee `analytics.view` (concesión por administradores si requiere acceso; coherente con Quality, que exige `quality.dashboard.view` + scope).
+
+**Tests:** `tests/Feature/Modules/OperationsModule/F53DataExplorerRouteTest.php` — 3 tests: sin permiso → 403 (con y sin scope); scope + `analytics.view` → 200; admin global → 200. PostgreSQL. Verde.
+
+**Regresión:** Operations 67 passed + flake conocido (`RealtimeMonitoring`, pasa aislado). D2 component-level intacto (usa `Livewire::test`, no afectado por middleware). Pint passed. Commit `5a9c6b5`.
+
