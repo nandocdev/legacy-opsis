@@ -14,5 +14,6 @@ readonly class PositionCatalogDTO
         public ?string $description,
         public ?string $salary,
         public bool $isActive,
+        public ?int $organizationalUnitId = null,
     ) {}
 }

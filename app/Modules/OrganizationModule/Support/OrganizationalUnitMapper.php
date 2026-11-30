@@ -43,6 +43,7 @@ class OrganizationalUnitMapper
             description: $position->description,
             salary: $position->salary !== null ? (string) $position->salary : null,
             isActive: (bool) $position->is_active,
+            organizationalUnitId: $position->organizational_unit_id !== null ? (int) $position->organizational_unit_id : null,
         );
     }
 }
