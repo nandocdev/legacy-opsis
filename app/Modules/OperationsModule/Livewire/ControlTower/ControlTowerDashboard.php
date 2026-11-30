@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire\ControlTower;
 
 use App\Modules\ConnectModule\Models\CallRecord;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use Livewire\Component;
@@ -99,12 +100,14 @@ class ControlTowerDashboard extends Component
             default => 'Buenas noches',
         };
 
-        $teams = [];
-        if (in_array($role, ['wfm', 'chief'])) {
-            $teams = Team::where('is_active', true)
-                ->orderBy('name')
-                ->get(['id', 'name']);
-        }
+        $scopedTeamIds = $user
+            ? app(OperationsOrganizationalScopeService::class)->resolveOperationalTeamIds((int) $user->id, $employee?->id)
+            : [];
+
+        $teams = Team::where('is_active', true)
+            ->whereIn('id', $scopedTeamIds === [] ? [0] : $scopedTeamIds)
+            ->orderBy('name')
+            ->get(['id', 'name']);
 
         return view('operations::livewire.control-tower.control-tower-dashboard', [
             'greeting' => $greeting,
@@ -124,13 +127,23 @@ class ControlTowerDashboard extends Component
 
     protected function resolveEmployeeIds(): array
     {
-        if ($this->scope === 'team' && $this->teamId) {
-            return Employee::where('team_id', $this->teamId)
-                ->where('is_active', true)
-                ->pluck('id')
-                ->toArray();
+        $user = auth()->user();
+        if (! $user) {
+            return [];
         }
 
-        return Employee::where('is_active', true)->pluck('id')->toArray();
+        $visibleIds = app(OperationsOrganizationalScopeService::class)
+            ->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, null, $this->selectedDate ?: now()->toDateString());
+
+        $baseQuery = Employee::where('is_active', true);
+        if ($visibleIds !== null) {
+            $baseQuery->whereIn('id', $visibleIds === [] ? [0] : $visibleIds);
+        }
+
+        if ($this->scope === 'team' && $this->teamId) {
+            $baseQuery->whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $this->teamId)->where('is_active', true));
+        }
+
+        return $baseQuery->pluck('id')->toArray();
     }
 }

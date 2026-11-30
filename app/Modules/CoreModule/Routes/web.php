@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\CoreModule\Livewire\Admin\ManageOrganizationalScopes;
 use App\Modules\CoreModule\Livewire\Admin\NotificationAdmin;
 use App\Modules\CoreModule\Livewire\Roles\ListRoles;
 use App\Modules\CoreModule\Livewire\Shared\NotificationHistory;
@@ -9,6 +10,7 @@ use App\Modules\CoreModule\Livewire\SystemMaintenance;
 use App\Modules\CoreModule\Livewire\Users\CreateUser;
 use App\Modules\CoreModule\Livewire\Users\EditUser;
 use App\Modules\CoreModule\Livewire\Users\ListUsers;
+use App\Modules\CoreModule\Models\UserOrganizationalScope;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -29,6 +31,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Gestión de Roles
     Route::get('admin/roles', ListRoles::class)->name('roles.index')->can('roles.view');
+
+    // Ámbitos Organizacionales de Acceso
+    Route::get('admin/organizational-scopes', ManageOrganizationalScopes::class)
+        ->name('admin.organizational-scopes')
+        ->can('viewAny', UserOrganizationalScope::class);
 
     // Configuración del Sistema
     Route::get('admin/system/maintenance', SystemMaintenance::class)

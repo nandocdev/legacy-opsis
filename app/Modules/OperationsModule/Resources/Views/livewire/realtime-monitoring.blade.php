@@ -67,8 +67,8 @@
                 <flux:input wire:model.live.debounce.300ms="search" placeholder="Buscar por nombre o identificador…" icon="magnifying-glass" aria-label="Buscar colaboradores" />
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 lg:flex gap-2">
-                <flux:select wire:model.live="teamId" aria-label="Equipo" class="lg:w-40">
-                    <option value="">Equipos</option>
+                <flux:select wire:model.live="teamId" aria-label="Unidad organizacional" class="lg:w-44">
+                    <option value="">Unidades</option>
                     @foreach($teams as $team)
                         <option value="{{ $team->id }}">{{ $team->name }}</option>
                     @endforeach
@@ -167,7 +167,7 @@
                                 </td>
                                 <td class="px-3 {{ $rowPad }}">
                                     <p class="text-[11px] text-slate-700">{{ $agent->position_name ?? '—' }}</p>
-                                    <p class="text-[10px] text-slate-500">{{ $agent->team_name ?? 'Sin equipo' }}</p>
+                                    <p class="text-[10px] text-slate-500">{{ $agent->team_name ?? 'Sin unidad' }}</p>
                                 </td>
                                 <td class="px-3 {{ $rowPad }}">
                                     <p class="text-[11px] text-slate-500 flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background-color: {{ $agent->expected_state['color'] ?? '#6b7280' }}"></span>{{ $agent->expected_state['label'] ?? '—' }}</p>

@@ -6,6 +6,7 @@ namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\OperationsModule\Actions\GetStandardizedPerformanceAction;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Shared\Contracts\Employees\EmployeeInterface;
@@ -127,11 +128,14 @@ class PerformanceScorecard extends Component
             );
 
             if (! $isPowerUser) {
-                $managedTeamIds = $me?->getManagedTeamIds() ?? [];
-                $employeesList = array_values(array_filter(
-                    $employeesList,
-                    fn (EmployeeInterface $e) => in_array($e->getTeamId(), $managedTeamIds, true),
-                ));
+                $visibleIds = app(OperationsOrganizationalScopeService::class)
+                    ->resolveVisibleEmployeeIds((int) $user->id, $me?->getId(), null, $carbonDate->toDateString());
+                if ($visibleIds !== null) {
+                    $employeesList = array_values(array_filter(
+                        $employeesList,
+                        fn (EmployeeInterface $e) => in_array((int) $e->getId(), $visibleIds, true),
+                    ));
+                }
             }
 
             foreach ($employeesList as $employee) {
@@ -173,11 +177,14 @@ class PerformanceScorecard extends Component
         $employee = $employees->findByUser($user->id);
         $isPowerUser = $this->isPowerUser();
 
-        $managedTeamIds = $employee?->getManagedTeamIds() ?? [];
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $managedTeamIds = $isPowerUser
+            ? null
+            : $scopeService->resolveOperationalTeamIds((int) $user->id, $employee?->getId());
 
-        $teams = $isPowerUser
+        $teams = $managedTeamIds === null
             ? Team::all()
-            : Team::whereIn('id', $managedTeamIds)->get();
+            : Team::whereIn('id', $managedTeamIds === [] ? [0] : $managedTeamIds)->get();
 
         $employeesList = collect($employees->findAgentsByPositions(self::POSITION_IDS, $this->teamId));
         $selectedEmployee = $this->employeeId ? $employees->find($this->employeeId) : null;

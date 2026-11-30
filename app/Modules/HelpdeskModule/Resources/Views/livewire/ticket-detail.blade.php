@@ -107,7 +107,7 @@
         {{-- Comentarios --}}
         @foreach($comments as $comment)
             @php
-                $isAuthorMe = $comment->author_id === auth()->user()->employee?->id;
+                $isAuthorMe = (int) $comment->author_id === (int) auth()->id();
                 $isSupportAgent = $comment->author_id === $ticket->assigned_agent_id;
             @endphp
 

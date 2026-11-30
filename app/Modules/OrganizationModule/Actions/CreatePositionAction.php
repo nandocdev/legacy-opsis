@@ -6,6 +6,7 @@ namespace App\Modules\OrganizationModule\Actions;
 
 use App\Modules\OrganizationModule\DTOs\PositionDTO;
 use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;
@@ -29,12 +30,26 @@ class CreatePositionAction
      */
     public function execute(PositionDTO $dto): Position
     {
-        // Validar que el departamento existe
-        Department::findOrFail($dto->department_id);
+        $organizationalUnitId = $dto->organizational_unit_id;
+        if ($organizationalUnitId !== null) {
+            OrganizationalUnit::findOrFail($organizationalUnitId);
+        }
 
-        return DB::transaction(function () use ($dto) {
+        if ($dto->department_id !== null) {
+            Department::findOrFail($dto->department_id);
+
+            if ($organizationalUnitId === null) {
+                $organizationalUnitId = OrganizationalUnit::query()
+                    ->whereRaw("metadata->>'legacy_table' = 'departments'")
+                    ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dto->department_id])
+                    ->value('id');
+            }
+        }
+
+        return DB::transaction(function () use ($dto, $organizationalUnitId) {
             return Position::create([
                 'department_id' => $dto->department_id,
+                'organizational_unit_id' => $organizationalUnitId,
                 'name' => $dto->name,
                 'position_code' => $dto->position_code,
                 'description' => $dto->description,

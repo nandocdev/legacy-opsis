@@ -1,45 +1,44 @@
-<div class="container mx-auto px-4 py-8 max-w-2xl">
-    <div class="bg-white rounded-md shadow-sm border border-slate-200">
-        <div class="p-4 border-b border-slate-200">
-            <div class="flex items-center space-x-4">
-                <flux:link href="{{ route('organization.positions.index') }}" variant="ghost">
-                    ← Volver
-                </flux:link>
-                <h1 class="text-3xl font-bold text-slate-900">Crear Posición</h1>
-            </div>
-        </div>
+<div class="space-y-4">
+    <x-wfm.page-header title="Crear Posición" description="Registra un nuevo cargo dentro de la estructura organizacional.">
+        <x-slot:actions>
+            <flux:button href="{{ route('organization.positions.index') }}" variant="ghost" size="sm" icon="arrow-left" wire:navigate>
+                Volver
+            </flux:button>
+        </x-slot:actions>
+    </x-wfm.page-header>
 
-        <form wire:submit="save" class="p-4 space-y-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <flux:field>
-                    <flux:input wire:model="form.name" label="Nombre *" placeholder="Ingresa el nombre de la posición" required />
-                    <flux:error name="form.name" />
-                </flux:field>
+    <div class="max-w-3xl">
+        <x-wfm.section title="Datos de la Posición">
+            <form wire:submit="save" class="space-y-4">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <flux:field>
+                        <flux:input wire:model="form.name" label="Nombre *" placeholder="Ingresa el nombre de la posición" required />
+                        <flux:error name="form.name" />
+                    </flux:field>
 
-                <flux:field>
-                    <flux:input wire:model="form.position_code" label="Código de Posición *" placeholder="Ej. OP-001" required />
-                    <flux:error name="form.position_code" />
-                </flux:field>
+                    <flux:field>
+                        <flux:input wire:model="form.position_code" label="Código de Posición *" placeholder="Ej. OP-001" required />
+                        <flux:error name="form.position_code" />
+                    </flux:field>
 
-                <flux:field>
-                    <flux:select wire:model="form.department_id" label="Departamento *" required>
-                        <option value="">Selecciona un departamento</option>
-                        @foreach($this->departments as $department)
-                            <option value="{{ $department->id }}">
-                                {{ $department->name }} ({{ $department->directorate->name }})
-                            </option>
-                        @endforeach
-                    </flux:select>
-                    <flux:error name="form.department_id" />
-                </flux:field>
+                    <flux:field>
+                        <flux:select wire:model="form.organizational_unit_id" label="Unidad Organizacional *" required>
+                            <option value="">Selecciona una unidad organizacional</option>
+                            @foreach($this->organizationalUnits as $unit)
+                                <option value="{{ $unit->id }}">
+                                    {{ $unit->name }} ({{ $unit->code }})
+                                </option>
+                            @endforeach
+                        </flux:select>
+                        <flux:error name="form.organizational_unit_id" />
+                    </flux:field>
 
-                <flux:field>
-                    <flux:input wire:model="form.salary" label="Salario" placeholder="Ej. 1500.00" type="number" step="0.01" min="0" />
-                    <flux:error name="form.salary" />
-                </flux:field>
-            </div>
+                    <flux:field>
+                        <flux:input wire:model="form.salary" label="Salario" placeholder="Ej. 1500.00" type="number" step="0.01" min="0" />
+                        <flux:error name="form.salary" />
+                    </flux:field>
+                </div>
 
-            <div class="grid grid-cols-1 gap-4">
                 <flux:field>
                     <flux:textarea wire:model="form.description" label="Descripción"
                         placeholder="Describe las responsabilidades de la posición" rows="4" />
@@ -50,17 +49,17 @@
                     <flux:checkbox wire:model="form.is_active" label="Posición activa" />
                     <flux:error name="form.is_active" />
                 </flux:field>
-            </div>
 
-            <div class="flex justify-end space-x-4 pt-8 border-t border-slate-200">
-                <flux:link href="{{ route('organization.positions.index') }}" variant="ghost">
-                    Cancelar
-                </flux:link>
-                <flux:button type="submit" variant="primary">
-                    Crear Posición
-                </flux:button>
-            </div>
-        </form>
+                <div class="flex justify-end gap-2 border-t border-wfm-hairline pt-4">
+                    <flux:button href="{{ route('organization.positions.index') }}" variant="ghost" size="sm" wire:navigate>
+                        Cancelar
+                    </flux:button>
+                    <flux:button type="submit" variant="primary" size="sm">
+                        Crear Posición
+                    </flux:button>
+                </div>
+            </form>
+        </x-wfm.section>
     </div>
 
     @push('scripts')

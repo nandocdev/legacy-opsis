@@ -132,7 +132,7 @@
                 </flux:card>
 
                 <!-- Reporta a -->
-                @if($employee->manager)
+                @if($currentSupervisor)
                     <flux:card class="space-y-4">
                         <div>
                             <flux:heading size="md">Reporta a</flux:heading>
@@ -142,12 +142,12 @@
                             <div class="flex items-center gap-4">
                                 <div class="w-12 h-12 bg-slate-200 rounded-full flex items-center justify-center">
                                     <span class="text-sm font-medium text-slate-600">
-                                        {{ substr($employee->manager->first_name, 0, 1) }}{{ substr($employee->manager->last_name, 0, 1) }}
+                                        {{ substr($currentSupervisor->first_name, 0, 1) }}{{ substr($currentSupervisor->last_name, 0, 1) }}
                                     </span>
                                 </div>
                                 <div>
-                                    <div class="text-sm font-medium text-slate-900">{{ $employee->manager->full_name }}</div>
-                                    <div class="text-sm text-slate-600">{{ $employee->manager->position?->name }}</div>
+                                    <div class="text-sm font-medium text-slate-900">{{ $currentSupervisor->full_name }}</div>
+                                    <div class="text-sm text-slate-600">{{ $currentSupervisor->position?->name }}</div>
                                 </div>
                             </div>
                         </div>
@@ -155,15 +155,15 @@
                 @endif
 
                 <!-- Subordinados -->
-                @if($employee->subordinates->count() > 0)
+                @if($subordinates->count() > 0)
                     <flux:card class="space-y-4">
                         <div>
-                            <flux:heading size="md">Subordinados ({{ $employee->subordinates->count() }})</flux:heading>
+                            <flux:heading size="md">Subordinados ({{ $subordinates->count() }})</flux:heading>
                         </div>
 
                         <div>
                             <div class="space-y-3">
-                                @foreach($employee->subordinates as $subordinate)
+                                @foreach($subordinates as $subordinate)
                                     <div class="flex items-center gap-4">
                                         <div class="w-8 h-8 bg-slate-200 rounded-full flex items-center justify-center">
                                             <span class="text-xs font-medium text-slate-600">

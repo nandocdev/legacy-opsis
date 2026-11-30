@@ -7,9 +7,9 @@ use App\Modules\PersonnelModule\Models\Team;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
-    $this->user->givePermissionTo('employees.view');
+    $this->user->givePermissionTo(['employees.view', 'teams.viewAny']);
 
-    Team::create(['name' => 'Team Alpha', 'description' => 'Equipo principal', 'is_active' => true]);
+    Team::create(['name' => 'Team Alpha', 'description' => 'Equipo principal', 'is_active' => true, 'supervisor_id' => $this->user->id]);
     Team::create(['name' => 'Team Beta', 'description' => 'Equipo secundario', 'is_active' => false]);
     Team::create(['name' => 'Team Gamma', 'description' => 'Equipo de prueba', 'is_active' => true]);
     Team::create(['name' => 'Alpha Team', 'description' => 'Otro alpha', 'is_active' => false]);

@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\OrganizationModule\Actions\CreateOrganizationalUnitAction;
+use App\Modules\OrganizationModule\DTOs\CreateOrganizationalUnitDTO;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Directorate;
 use App\Modules\OrganizationModule\Models\Position;
@@ -20,6 +22,11 @@ beforeEach(function () {
     $this->position = Position::create(['department_id' => $this->department->id, 'name' => 'Pos Test', 'position_code' => 'PT-001']);
     $this->status = EmploymentStatus::create(['name' => 'Activo', 'code' => 'ACT']);
     $this->user = User::factory()->create();
+    $this->unit = app(CreateOrganizationalUnitAction::class)->execute(CreateOrganizationalUnitDTO::fromArray([
+        'code' => 'EMP-ACT-U',
+        'name' => 'Unidad Altas',
+        'type' => 'unit',
+    ]));
 });
 
 test('crea un empleado exitosamente', function () {
@@ -33,6 +40,7 @@ test('crea un empleado exitosamente', function () {
             birth_date: '1990-01-01',
             gender: 'M',
             department_id: $this->department->id,
+            organizational_unit_id: $this->unit->id,
             position_id: $this->position->id,
             employment_status_id: $this->status->id,
             user_id: $this->user->id,
@@ -58,6 +66,7 @@ test('actualiza un empleado exitosamente', function () {
             birth_date: '1985-05-15',
             gender: 'F',
             department_id: $this->department->id,
+            organizational_unit_id: $this->unit->id,
             position_id: $this->position->id,
             employment_status_id: $this->status->id,
             user_id: $this->user->id,
@@ -94,6 +103,7 @@ test('elimina un empleado con soft delete', function () {
             birth_date: '1992-03-20',
             gender: 'M',
             department_id: $this->department->id,
+            organizational_unit_id: $this->unit->id,
             position_id: $this->position->id,
             employment_status_id: $this->status->id,
             user_id: $this->user->id,

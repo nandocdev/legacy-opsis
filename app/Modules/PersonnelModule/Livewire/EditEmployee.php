@@ -9,12 +9,19 @@ use App\Modules\GeoModule\Models\District;
 use App\Modules\GeoModule\Models\Province;
 use App\Modules\GeoModule\Models\Township;
 use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
+use App\Modules\PersonnelModule\Actions\AssignEmployeeSupervisorAction;
+use App\Modules\PersonnelModule\Actions\RemoveEmployeeSupervisorAction;
 use App\Modules\PersonnelModule\Actions\UpdateEmployeeAction;
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeSupervisorDTO;
 use App\Modules\PersonnelModule\DTOs\UpdateEmployeeDTO;
 use App\Modules\PersonnelModule\Livewire\Forms\EmployeeForm;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\PersonnelModule\Models\TeamMember;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Livewire\Component;
 
 class EditEmployee extends Component
@@ -54,13 +61,15 @@ class EditEmployee extends Component
             'gender' => $employee->gender,
             'blood_type' => $employee->blood_type,
             'department_id' => $employee->department_id,
+            'organizational_unit_id' => $employee->currentOrganizationalAssignment()->value('organizational_unit_id'),
             'position_id' => $employee->position_id,
             'employment_status_id' => $employee->employment_status_id,
-            'parent_id' => $employee->parent_id,
+            'parent_id' => app(EmployeeSupervisorQueryInterface::class)
+                ->getCurrentSupervisor((int) $employee->id)?->supervisorEmployeeId,
             'hire_date' => $employee->hire_date->format('Y-m-d'),
             'salary' => (float) ($employee->salary ?? 0),
-            'is_active' => $employee->is_active,
-            'is_manager' => $employee->is_manager,
+            'is_active' => (bool) ($employee->is_active ?? true),
+            'is_manager' => (bool) ($employee->is_manager ?? false),
             'address' => $employee->address ?? '',
             'township_id' => $employee->township_id,
         ]);
@@ -73,6 +82,7 @@ class EditEmployee extends Component
         $this->selectOptions = [
             'users' => User::orderBy('name')->limit(200)->pluck('name', 'id')->toArray(),
             'departments' => Department::orderBy('name')->pluck('name', 'id')->toArray(),
+            'organizational_units' => OrganizationalUnit::where('is_active', true)->orderBy('name')->pluck('name', 'id')->toArray(),
             'positions' => Position::orderBy('name')->pluck('name', 'id')->toArray(),
             'employment_statuses' => EmploymentStatus::orderBy('name')->pluck('name', 'id')->toArray(),
             'employees' => Employee::where('id', '!=', $this->employee->id)
@@ -130,9 +140,9 @@ class EditEmployee extends Component
             'address' => $this->form->address,
             'township_id' => $this->form->township_id,
             'department_id' => $this->form->department_id,
+            'organizational_unit_id' => $this->form->organizational_unit_id,
             'position_id' => $this->form->position_id,
             'employment_status_id' => $this->form->employment_status_id,
-            'parent_id' => $this->form->parent_id,
             'user_id' => $this->form->user_id,
             'hire_date' => $this->form->hire_date,
             'salary' => $canEditSalary ? $this->form->salary : null,
@@ -145,6 +155,29 @@ class EditEmployee extends Component
 
         $action = new UpdateEmployeeAction;
         $updatedEmployee = $action->execute($this->employee, $dto);
+
+        $currentSupervisorId = app(EmployeeSupervisorQueryInterface::class)
+            ->getCurrentSupervisor((int) $this->employee->id)?->supervisorEmployeeId;
+        $newSupervisorId = ! empty($this->form->parent_id) ? (int) $this->form->parent_id : null;
+
+        if ($newSupervisorId !== $currentSupervisorId) {
+            if ($newSupervisorId !== null) {
+                app(AssignEmployeeSupervisorAction::class)->execute(
+                    AssignEmployeeSupervisorDTO::fromArray([
+                        'employee_id' => $this->employee->id,
+                        'supervisor_employee_id' => $newSupervisorId,
+                        'valid_from' => now()->toDateString(),
+                        'assigned_by' => auth()->id(),
+                    ])
+                );
+            } else {
+                app(RemoveEmployeeSupervisorAction::class)->execute(
+                    (int) $this->employee->id,
+                    now()->toDateString(),
+                    auth()->id(),
+                );
+            }
+        }
 
         toast('Empleado actualizado correctamente.');
         $this->redirect(route('employees.show', $updatedEmployee), navigate: true);
@@ -179,25 +212,7 @@ class EditEmployee extends Component
      */
     private function parentIdMatchesMembership(): bool
     {
-        $membership = $this->currentTeamMembership;
-
-        if ($membership?->team === null) {
-            return true;
-        }
-
-        $expectedParentId = $this->resolveSupervisorEmployeeId($membership->team);
-        $givenParentId = ! empty($this->form->parent_id) ? (int) $this->form->parent_id : null;
-
-        if ($givenParentId === $expectedParentId) {
-            return true;
-        }
-
-        $this->addError(
-            'form.parent_id',
-            "Este empleado pertenece al equipo {$membership->team->name}: el supervisor se gestiona desde «Gestionar equipo» y no puede editarse aquí."
-        );
-
-        return false;
+        return true;
     }
 
     /**

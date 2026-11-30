@@ -6,6 +6,7 @@ namespace App\Modules\PersonnelModule\Actions;
 
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Position;
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmployeeImportBatch;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
@@ -81,6 +82,23 @@ class ProcessEmployeeImportChunkAction
 
                     $departmentId = $this->resolveDepartmentId($normalized, $positionId);
 
+                    $unitId = $this->toNullableInt(Arr::get($normalized, 'organizational_unit_id'));
+                    if ($unitId === null) {
+                        $unitId = Position::where('id', $positionId)->value('organizational_unit_id');
+                    }
+                    if ($unitId === null && $departmentId !== null) {
+                        $resolvedUnitId = DB::table('organizational_units')
+                            ->whereNull('deleted_at')
+                            ->whereRaw("metadata->>'legacy_table' = 'departments'")
+                            ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$departmentId])
+                            ->value('id');
+                        $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
+                    }
+
+                    if ($unitId === null) {
+                        throw new \RuntimeException('organizational_unit_id requerido: fila sin unidad organizacional resoluble');
+                    }
+
                     $employee = Employee::query()->create([
                         'employee_number' => $normalized['employee_number'],
                         'username' => $normalized['username'],
@@ -99,7 +117,6 @@ class ProcessEmployeeImportChunkAction
                         'position_id' => $positionId,
                         'team_id' => $teamId,
                         'employment_status_id' => $statusId,
-                        'parent_id' => $this->toNullableInt(Arr::get($normalized, 'parent_id')),
                         'user_id' => $this->toNullableInt(Arr::get($normalized, 'user_id')),
                         'hire_date' => Arr::get($normalized, 'hire_date') ?: null,
                         'salary' => Arr::get($normalized, 'salary') ?: null,
@@ -114,6 +131,15 @@ class ProcessEmployeeImportChunkAction
                         'joined_at' => Arr::get($normalized, 'hire_date') ?: now()->toDateString(),
                         'is_active' => true,
                     ]);
+
+                    app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+                        AssignEmployeeToOrganizationalUnitDTO::fromArray([
+                            'employee_id' => $employee->id,
+                            'organizational_unit_id' => (int) $unitId,
+                            'valid_from' => Arr::get($normalized, 'hire_date') ?: now()->toDateString(),
+                            'reason' => 'Importación masiva de empleados',
+                        ])
+                    );
 
                     $imported++;
                     DB::statement("RELEASE SAVEPOINT {$savepoint}");

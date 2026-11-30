@@ -17,6 +17,8 @@ class QualityDashboard extends Component
 
     public ?int $teamFilter = null;
 
+    public ?int $organizationalUnitFilter = null;
+
     public ?int $employeeFilter = null;
 
     public ?int $evaluatorFilter = null;
@@ -28,6 +30,7 @@ class QualityDashboard extends Component
         'dateTo' => ['except' => null],
         'queueFilter' => ['except' => null],
         'teamFilter' => ['except' => null],
+        'organizationalUnitFilter' => ['except' => null],
         'employeeFilter' => ['except' => null],
         'evaluatorFilter' => ['except' => null],
         'channelFilter' => ['except' => null],
@@ -42,6 +45,7 @@ class QualityDashboard extends Component
             'date_to' => $this->dateTo,
             'queue_id' => $this->queueFilter,
             'team_id' => $this->teamFilter,
+            'organizational_unit_id' => $this->organizationalUnitFilter,
             'employee_id' => $this->employeeFilter,
             'evaluator_id' => $this->evaluatorFilter,
             'channel_id' => $this->channelFilter,

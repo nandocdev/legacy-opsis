@@ -32,6 +32,7 @@ readonly class CreateEmployeeDTO
         public bool $is_active = true,
         public bool $is_manager = false,
         public ?array $metadata = null,
+        public ?int $organizational_unit_id = null,
     ) {}
 
     /**
@@ -62,6 +63,7 @@ readonly class CreateEmployeeDTO
             is_active: $data['is_active'] ?? true,
             is_manager: $data['is_manager'] ?? false,
             metadata: $data['metadata'] ?? null,
+            organizational_unit_id: isset($data['organizational_unit_id']) && $data['organizational_unit_id'] !== '' ? (int) $data['organizational_unit_id'] : null,
         );
     }
 }

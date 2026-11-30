@@ -7,6 +7,9 @@ namespace App\Modules\ConnectModule\Actions;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\ConnectModule\Services\CallCenterAnalyticsService;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Support\Carbon;
 
 class GetGeneralDashboardDataAction
@@ -67,10 +70,22 @@ class GetGeneralDashboardDataAction
             return null;
         }
 
-        $subordinateIds = $employee->getAllSubordinateIds();
-        $subordinateIds[] = $employee->id;
+        $context = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id);
+        if ($context->allowsAll()) {
+            return null;
+        }
 
-        return $subordinateIds;
+        $allowedIds = app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds((int) $employee->id);
+        $allowedIds[] = (int) $employee->id;
+
+        if ($context->accessibleUnitIds !== []) {
+            $assignmentQuery = app(EmployeeOrganizationalAssignmentQueryInterface::class);
+            foreach ($context->accessibleUnitIds as $unitId) {
+                array_push($allowedIds, ...$assignmentQuery->getEmployeeIdsByUnit((int) $unitId, true));
+            }
+        }
+
+        return array_values(array_unique(array_map('intval', $allowedIds)));
     }
 
     private function resolveBoundaries(string $dateRange): array

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ReportingModule\Actions;
 
+use App\Modules\ReportingModule\Actions\Concerns\AuthorizesReportExport;
 use App\Modules\ReportingModule\DTOs\AttendanceSummaryRowDTO;
 use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\Enums\ReportFormatEnum;
@@ -12,6 +13,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class ExportAttendanceSummaryAction
 {
+    use AuthorizesReportExport;
+
     public function __construct(
         private readonly EloquentReportDataRepository $repository,
         private readonly GeneratePdfReportAction $pdfAction,
@@ -20,6 +23,8 @@ final class ExportAttendanceSummaryAction
 
     public function execute(ReportFilterDTO $filters): StreamedResponse
     {
+        $filters = $this->scopedFilters($filters);
+
         $rows = $this->repository->getAttendanceSummaryData($filters);
 
         $data = [

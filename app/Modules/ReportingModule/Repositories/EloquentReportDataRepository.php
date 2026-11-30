@@ -25,6 +25,7 @@ use App\Modules\ReportingModule\DTOs\TeamPerformanceRowDTO;
 use App\Modules\ReportingModule\DTOs\VacationRowDTO;
 use App\Modules\ReportingModule\DTOs\VolumeIntervalRowDTO;
 use App\Modules\ReportingModule\DTOs\VolumeRowDTO;
+use App\Modules\ReportingModule\Policies\ReportPolicy;
 use App\Modules\WfmModule\Models\AbsenceReasonCode;
 use App\Modules\WfmModule\Models\DailyOperatorReport;
 use App\Modules\WfmModule\Models\IntradayActivity;
@@ -49,6 +50,8 @@ final class EloquentReportDataRepository
 
     public function getRawAbsenteeismData(ReportFilterDTO $filters): Collection
     {
+        $filters = $this->resolveScopedFilters($filters);
+
         $rows = DB::table('weekly_schedule_assignments', 'wsa')
             ->join('weekly_schedules AS ws', 'ws.id', '=', 'wsa.weekly_schedule_id')
             ->join('employees AS e', 'e.id', '=', 'wsa.employee_id')
@@ -86,6 +89,8 @@ final class EloquentReportDataRepository
         if ($filters->employeeId !== null) {
             $rows->where('e.id', $filters->employeeId);
         }
+
+        $this->applyOrganizationalScope($rows, $filters, 'e.id', '(ws.week_start_date + (wsa.day_of_week - 1)::int)');
 
         $result = $rows
             ->select([
@@ -260,12 +265,16 @@ final class EloquentReportDataRepository
 
     public function getAttendanceSummaryData(ReportFilterDTO $filters): Collection
     {
-        $employees = Employee::query()
+        $filters = $this->resolveScopedFilters($filters);
+
+        $employeesQuery = Employee::query()
             ->select(['id', 'first_name', 'last_name', 'team_id'])
             ->when($filters->teamId, fn (Builder $query) => $query->where('team_id', $filters->teamId))
             ->when($filters->employeeId, fn (Builder $query) => $query->where('id', $filters->employeeId))
-            ->with('team:id,name')
-            ->get();
+            ->with('team:id,name');
+
+        $this->applyOrganizationalScope($employeesQuery, $filters, 'employees.id', '?::date', [$filters->dateTo]);
+        $employees = $employeesQuery->get();
 
         $scheduledDays = $this->scheduledDaysByEmployee($filters);
         $absenceDays = $this->exceptionDaysByEmployee($filters, isExcused: false, excludeLateness: true);
@@ -375,6 +384,8 @@ final class EloquentReportDataRepository
             $query->where('employees.team_id', $filters->teamId);
         }
 
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
+
         return $query->orderBy('start_time')->orderBy('employee_name')->get()
             ->map(fn (object $row): IntradayActivityRowDTO => new IntradayActivityRowDTO(
                 employeeId: (int) $row->employee_id,
@@ -421,6 +432,8 @@ final class EloquentReportDataRepository
         if ($filters->teamId !== null) {
             $query->where('employees.team_id', $filters->teamId);
         }
+
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
 
         return $query->get()->map(fn (object $row): PeriodActivityRowDTO => new PeriodActivityRowDTO(
             entityName: $row->entity_name,
@@ -655,6 +668,7 @@ final class EloquentReportDataRepository
 
     public function getAgentPerformanceData(ReportFilterDTO $filters): Collection
     {
+        $filters = $this->resolveScopedFilters($filters);
         $occupancyWeight = $this->occupancyWeightExpression();
 
         $query = DailyOperatorReport::query()
@@ -681,9 +695,13 @@ final class EloquentReportDataRepository
             $query->where('daily_operator_reports.employee_id', $filters->employeeId);
         }
 
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
+
         if ($filters->teamId !== null) {
             $query->where('employees.team_id', $filters->teamId);
         }
+
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
 
         return $query->get()->map(fn (object $row): AgentPerformanceRowDTO => new AgentPerformanceRowDTO(
             employeeId: (int) $row->employee_id,
@@ -701,6 +719,7 @@ final class EloquentReportDataRepository
 
     public function getTeamPerformanceData(ReportFilterDTO $filters): Collection
     {
+        $filters = $this->resolveScopedFilters($filters);
         $occupancyWeight = $this->occupancyWeightExpression();
         $scheduledSeconds = $this->scheduledSecondsExpression();
 
@@ -724,9 +743,13 @@ final class EloquentReportDataRepository
             $query->where('employees.team_id', $filters->teamId);
         }
 
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
+
         if ($filters->employeeId !== null) {
             $query->where('daily_operator_reports.employee_id', $filters->employeeId);
         }
+
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
 
         return $query->get()->map(fn (object $row): TeamPerformanceRowDTO => new TeamPerformanceRowDTO(
             teamName: $row->team_name,
@@ -740,6 +763,7 @@ final class EloquentReportDataRepository
 
     public function getRankingData(ReportFilterDTO $filters): Collection
     {
+        $filters = $this->resolveScopedFilters($filters);
         $occupancyWeight = $this->occupancyWeightExpression();
         $scheduledSeconds = $this->scheduledSecondsExpression();
 
@@ -765,9 +789,13 @@ final class EloquentReportDataRepository
             $query->where('employees.team_id', $filters->teamId);
         }
 
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
+
         if ($filters->employeeId !== null) {
             $query->where('daily_operator_reports.employee_id', $filters->employeeId);
         }
+
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
 
         $rows = $query->get();
 
@@ -867,6 +895,8 @@ final class EloquentReportDataRepository
         if ($filters->teamId !== null) {
             $query->where('employees.team_id', $filters->teamId);
         }
+
+        $this->applyOrganizationalScope($query, $filters, 'daily_operator_reports.employee_id', 'daily_operator_reports.report_date');
 
         if ($filters->employeeId !== null) {
             $query->where('employees.id', $filters->employeeId);
@@ -1062,5 +1092,55 @@ final class EloquentReportDataRepository
                 THEN EXTRACT(EPOCH FROM daily_operator_reports.scheduled_end - daily_operator_reports.scheduled_start + interval '24 hours')
             ELSE 0
         END)";
+    }
+
+    private function resolveScopedFilters(ReportFilterDTO $filters): ReportFilterDTO
+    {
+        if (auth()->check() && $filters->accessibleUnitIds === null && $filters->allowedEmployeeIds === null) {
+            return app(ReportPolicy::class)->scopeFilters(auth()->user(), $filters);
+        }
+
+        return $filters;
+    }
+
+    /**
+     * Aplica filtro organizacional histórico vigente en la fecha del evento/reporte.
+     *
+     * @param  array<int, mixed>  $dateBindings
+     */
+    private function applyOrganizationalScope(mixed $query, ReportFilterDTO $filters, string $employeeColumn, string $dateExpr, array $dateBindings = []): void
+    {
+        $targetUnitIds = $filters->organizationalUnitId !== null
+            ? [$filters->organizationalUnitId]
+            : $filters->accessibleUnitIds;
+
+        if ($targetUnitIds === null && $filters->allowedEmployeeIds === null) {
+            return;
+        }
+
+        $unitIds = array_values(array_unique(array_map('intval', $targetUnitIds ?? [])));
+        $allowedEmpIds = $filters->organizationalUnitId === null
+            ? array_values(array_unique(array_map('intval', $filters->allowedEmployeeIds ?? [])))
+            : [];
+
+        if ($unitIds === [] && $allowedEmpIds === []) {
+            $query->whereRaw('1 = 0');
+
+            return;
+        }
+
+        $query->where(static function ($scopeQuery) use ($unitIds, $allowedEmpIds, $employeeColumn, $dateExpr, $dateBindings): void {
+            if ($unitIds !== []) {
+                $placeholders = implode(', ', array_fill(0, count($unitIds), '?'));
+                $scopeQuery->whereRaw(
+                    "EXISTS (SELECT 1 FROM employee_organizational_assignments eoa WHERE eoa.employee_id = {$employeeColumn} AND eoa.valid_from <= ({$dateExpr})::date AND (eoa.valid_until IS NULL OR eoa.valid_until > ({$dateExpr})::date) AND eoa.organizational_unit_id IN ({$placeholders}))",
+                    array_merge($dateBindings, $dateBindings, $unitIds)
+                );
+            }
+
+            if ($allowedEmpIds !== []) {
+                $scopeQuery->orWhereIn($employeeColumn, $allowedEmpIds);
+            }
+        });
     }
 }

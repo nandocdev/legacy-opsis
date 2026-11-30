@@ -9,9 +9,11 @@ use App\Modules\GeoModule\Models\District;
 use App\Modules\GeoModule\Models\Province;
 use App\Modules\GeoModule\Models\Township;
 use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Actions\CreateEmployeeAction;
 use App\Modules\PersonnelModule\DTOs\CreateEmployeeDTO;
+use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Livewire\Forms\EmployeeForm;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
@@ -47,6 +49,7 @@ class CreateEmployee extends Component
                 ? Township::where('district_id', $this->district_id)->orderBy('name')->pluck('name', 'id')
                 : collect(),
             'departments' => Department::orderBy('name')->pluck('name', 'id'),
+            'organizational_units' => OrganizationalUnit::where('is_active', true)->orderBy('name')->pluck('name', 'id'),
             'positions' => Position::orderBy('name')->pluck('name', 'id'),
             'employment_statuses' => EmploymentStatus::orderBy('name')->pluck('name', 'id'),
             'employees' => Employee::where('is_manager', true)
@@ -89,10 +92,18 @@ class CreateEmployee extends Component
             is_active: $this->form->is_active,
             is_manager: $this->form->is_manager,
             metadata: null,
+            organizational_unit_id: $this->form->organizational_unit_id,
         );
 
         $action = app(CreateEmployeeAction::class);
-        $employee = $action->execute($dto);
+
+        try {
+            $employee = $action->execute($dto);
+        } catch (PersonnelDomainException $e) {
+            $this->addError('form.organizational_unit_id', $e->getMessage());
+
+            return;
+        }
 
         toast('Empleado creado correctamente.');
         $this->redirect(route('employees.show', $employee), navigate: true);

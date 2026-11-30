@@ -1,89 +1,84 @@
-<div class="container mx-auto px-4 py-8">
-    <div class="bg-white rounded-md shadow-sm border border-slate-200">
-        <div class="p-4 border-b border-slate-200">
-            <div class="flex items-center justify-between">
-                <div class="flex items-center space-x-4">
-                    <flux:link href="{{ route('organization.positions.index') }}" variant="ghost">
-                        ← Volver
-                    </flux:link>
-                    <h1 class="text-3xl font-bold text-slate-900">{{ $position->name }}</h1>
-                </div>
-                <div class="flex space-x-2">
-                    <flux:link href="{{ route('organization.positions.edit', $position) }}" variant="outline" size="sm">
-                        Editar
-                    </flux:link>
-                    <flux:button wire:click="toggleStatus"
-                        variant="{{ $position->is_active ? 'destructive' : 'primary' }}" size="sm">
-                        {{ $position->is_active ? 'Desactivar' : 'Activar' }}
-                    </flux:button>
-                </div>
-            </div>
+<div class="space-y-4">
+    <x-wfm.page-header :title="$position->name" :description="'Código: '.$position->position_code">
+        <x-slot:actions>
+            <flux:button href="{{ route('organization.positions.index') }}" variant="ghost" size="sm" icon="arrow-left" wire:navigate>
+                Volver
+            </flux:button>
+            <flux:button href="{{ route('organization.positions.edit', $position) }}" variant="outline" size="sm" icon="pencil-square" wire:navigate>
+                Editar
+            </flux:button>
+            <flux:button wire:click="toggleStatus"
+                variant="{{ $position->is_active ? 'danger' : 'primary' }}" size="sm">
+                {{ $position->is_active ? 'Desactivar' : 'Activar' }}
+            </flux:button>
+        </x-slot:actions>
+    </x-wfm.page-header>
+
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div class="lg:col-span-2">
+            <x-wfm.section title="Información General">
+                <dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 text-sm">
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Nombre</dt>
+                        <dd class="mt-1 font-medium text-slate-900">{{ $position->name }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Código</dt>
+                        <dd class="mt-1 tabular-nums text-slate-900">{{ $position->position_code }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Departamento</dt>
+                        <dd class="mt-1">
+                            <flux:link href="{{ route('organization.departments.show', $position->department) }}"
+                                variant="link" class="text-wfm-operational hover:underline" wire:navigate>
+                                {{ $position->department->name }}
+                            </flux:link>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Dirección</dt>
+                        <dd class="mt-1">
+                            <flux:link href="{{ route('organization.directorates.show', $position->department->directorate) }}"
+                                variant="link" class="text-wfm-operational hover:underline" wire:navigate>
+                                {{ $position->department->directorate->name }}
+                            </flux:link>
+                        </dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Salario</dt>
+                        <dd class="mt-1 tabular-nums text-slate-900">{{ $position->salary ? '$ '.number_format((float) $position->salary, 2) : 'No especificado' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Estado</dt>
+                        <dd class="mt-1">
+                            <x-wfm.agent-status
+                                :status="$position->is_active ? 'available' : 'offline'"
+                                :label="$position->is_active ? 'Activa' : 'Inactiva'"
+                                size="xs"
+                            />
+                        </dd>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <dt class="type-label-caps text-slate-500">Descripción</dt>
+                        <dd class="mt-1 text-slate-700">{{ $position->description ?: 'Sin descripción' }}</dd>
+                    </div>
+                </dl>
+            </x-wfm.section>
         </div>
 
-        <div class="p-4">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                    <h3 class="text-xl font-semibold text-slate-900 mb-4">Información General</h3>
-                    <dl class="space-y-3">
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Nombre</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->name }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Código</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->position_code }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Departamento</dt>
-                            <dd class="text-sm text-slate-900">
-                                <flux:link href="{{ route('organization.departments.show', $position->department) }}"
-                                    variant="link" class="text-blue-600 hover:text-blue-800">
-                                    {{ $position->department->name }}
-                                </flux:link>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Dirección</dt>
-                            <dd class="text-sm text-slate-900">
-                                <flux:link href="{{ route('organization.directorates.show', $position->department->directorate) }}"
-                                    variant="link" class="text-blue-600 hover:text-blue-800">
-                                    {{ $position->department->directorate->name }}
-                                </flux:link>
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Descripción</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->description ?: 'Sin descripción' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Salario</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->salary ? '$ '.number_format((float) $position->salary, 2) : 'No especificado' }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Estado</dt>
-                            <dd class="text-sm">
-                                @if($position->is_active)
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-green-50 border border-green-200 text-green-600">
-                                        Activa
-                                    </span>
-                                @else
-                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-red-50 border border-red-200 text-red-600">
-                                        Inactiva
-                                    </span>
-                                @endif
-                            </dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Fecha de creación</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->created_at->format('d/m/Y H:i') }}</dd>
-                        </div>
-                        <div>
-                            <dt class="text-sm font-medium text-slate-500">Última actualización</dt>
-                            <dd class="text-sm text-slate-900">{{ $position->updated_at->format('d/m/Y H:i') }}</dd>
-                        </div>
-                    </dl>
-                </div>
-            </div>
+        <div>
+            <x-wfm.section title="Trazabilidad">
+                <dl class="space-y-3 text-sm">
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Fecha de creación</dt>
+                        <dd class="mt-1 tabular-nums text-slate-700">{{ $position->created_at->format('d/m/Y H:i') }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-500">Última actualización</dt>
+                        <dd class="mt-1 tabular-nums text-slate-700">{{ $position->updated_at->format('d/m/Y H:i') }}</dd>
+                    </div>
+                </dl>
+            </x-wfm.section>
         </div>
     </div>
 </div>

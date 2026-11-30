@@ -22,6 +22,7 @@ class EmployeeSnapshot extends BaseModel
         'is_current',
         'team_id',
         'department_id',
+        'organizational_unit_id',
         'position_id',
         'supervisor_id',
         'employment_status_id',

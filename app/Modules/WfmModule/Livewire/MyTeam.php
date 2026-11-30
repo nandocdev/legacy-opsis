@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\DeleteScheduleExceptionAction;
 use App\Modules\WfmModule\Actions\SaveScheduleExceptionAction;
 use App\Modules\WfmModule\Exports\TeamIncidentsExport;
@@ -17,6 +16,8 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
+use App\Shared\Contracts\Organization\OrganizationalUnitLookupInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
@@ -67,17 +68,18 @@ class MyTeam extends Component
             abort(403, 'No tienes un perfil de empleado asociado.');
         }
 
-        $isPowerUser = Auth::user()->hasAnyRole(['admin', 'wfm', 'superuser', 'chief']);
+        $isPowerUser = (bool) (Auth::user()?->can('schedules.view_all') ?? false);
+        $scopeService = app(WfmOrganizationalScopeService::class);
 
         if ($this->selectedTeam && ! $isPowerUser) {
-            $managedTeamIds = $employee->getManagedTeamIds();
-            if (! in_array($this->selectedTeam, $managedTeamIds)) {
+            $managedUnitIds = $scopeService->resolveVisibleUnitIds((int) Auth::id(), (int) $employee->id);
+            if (! in_array((int) $this->selectedTeam, $managedUnitIds, true)) {
                 $this->selectedTeam = null;
             }
         }
 
-        if ($this->selectedTeam === null && $employee->team_id && ! $isPowerUser) {
-            $this->selectedTeam = $employee->team_id;
+        if ($this->selectedTeam === null && ! $isPowerUser) {
+            $this->selectedTeam = $scopeService->resolveDefaultUnitId((int) Auth::id(), (int) $employee->id);
         }
     }
 
@@ -172,8 +174,11 @@ class MyTeam extends Component
     {
         $weekStart = Carbon::parse($this->weekStart);
         $weekEnd = Carbon::parse($this->weekEnd);
+        $unitEmployeeIds = $this->selectedTeam
+            ? app(WfmOrganizationalScopeService::class)->resolveUnitEmployeeIds((int) $this->selectedTeam, true)
+            : null;
         $members = Employee::query()->active()
-            ->when($this->selectedTeam, fn ($q) => $q->where('team_id', $this->selectedTeam))
+            ->when($unitEmployeeIds !== null, fn ($q) => $q->whereIn('id', $unitEmployeeIds))
             ->orderBy('first_name')
             ->get();
 
@@ -195,8 +200,11 @@ class MyTeam extends Component
     {
         $weekStart = Carbon::parse($this->weekStart);
         $weekEnd = Carbon::parse($this->weekEnd);
+        $unitEmployeeIds = $this->selectedTeam
+            ? app(WfmOrganizationalScopeService::class)->resolveUnitEmployeeIds((int) $this->selectedTeam, true)
+            : null;
         $memberIds = Employee::query()->active()
-            ->when($this->selectedTeam, fn ($q) => $q->where('team_id', $this->selectedTeam))
+            ->when($unitEmployeeIds !== null, fn ($q) => $q->whereIn('id', $unitEmployeeIds))
             ->pluck('id')
             ->toArray();
 
@@ -210,10 +218,12 @@ class MyTeam extends Component
             ->get()
             ->groupBy('employee_id');
 
-        $teamName = $this->selectedTeam ? (Team::find($this->selectedTeam)?->name ?? 'Mi Equipo') : 'Mi Equipo';
+        $unitName = $this->selectedTeam
+            ? (app(OrganizationalUnitLookupInterface::class)->findById((int) $this->selectedTeam)?->name ?? 'Mi Equipo')
+            : 'Mi Equipo';
         $periodLabel = $weekStart->format('d/m').' – '.$weekEnd->format('d/m/Y');
 
-        return $export->toXls($exceptions, $teamName, $periodLabel);
+        return $export->toXls($exceptions, $unitName, $periodLabel);
     }
 
     public function render()
@@ -222,29 +232,34 @@ class MyTeam extends Component
         $weekEnd = Carbon::parse($this->weekEnd);
         $employee = Auth::user()->employee;
         $user = Auth::user();
-        $isPowerUser = $user->hasAnyRole(['admin', 'wfm', 'superuser', 'chief']);
+        $isPowerUser = (bool) ($user?->can('schedules.view_all') ?? false);
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $globalPerm = $isPowerUser ? 'schedules.view_all' : null;
 
-        $availableTeams = $isPowerUser
-            ? Team::with('supervisor')->active()->get()
-            : Team::with('supervisor')->whereIn('id', $employee->getManagedTeamIds())->get();
+        $visibleUnits = $scopeService->resolveVisibleUnits((int) $user->id, $employee?->id, $globalPerm);
+        $availableTeams = collect($visibleUnits)->map(static fn ($unit): object => (object) [
+            'id' => $unit->id,
+            'name' => "{$unit->code} · {$unit->name}",
+            'supervisor' => null,
+        ]);
 
-        $subordinateIds = $isPowerUser ? [] : $employee->getAllSubordinateIds();
+        $visibleEmployeeIds = $isPowerUser
+            ? []
+            : $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
 
         $query = Employee::query()->active();
 
         if ($this->selectedTeam) {
-            $team = Team::find($this->selectedTeam);
-            $teamMemberIds = $team->users()->pluck('employees.id')->toArray();
+            $unitMemberIds = $scopeService->resolveUnitEmployeeIds((int) $this->selectedTeam, true);
+            $visibleUnitIds = array_map(static fn ($u): int => $u->id, $visibleUnits);
 
-            if ($isPowerUser || $employee->hasCoordinatorRights() || $team->supervisor_id === $employee->id) {
-                $query->whereIn('id', $teamMemberIds);
+            if ($isPowerUser || in_array((int) $this->selectedTeam, $visibleUnitIds, true)) {
+                $query->whereIn('id', $unitMemberIds);
             } else {
-                $query->whereIn('id', array_intersect($teamMemberIds, $subordinateIds));
+                $query->whereIn('id', array_intersect($unitMemberIds, $visibleEmployeeIds));
             }
         } elseif (! $isPowerUser) {
-            $managedTeamMemberIds = Employee::whereIn('team_id', $employee->getManagedTeamIds())->pluck('id')->toArray();
-            $allVisibleIds = array_unique(array_merge($subordinateIds, $managedTeamMemberIds));
-            $query->whereIn('id', $allVisibleIds);
+            $query->whereIn('id', $visibleEmployeeIds);
         }
 
         $members = $query->with(['position', 'team.supervisor'])

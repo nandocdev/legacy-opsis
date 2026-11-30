@@ -9,10 +9,15 @@ use App\Modules\QualityModule\DTOs\Intelligence\AnalyticalContextDTO;
 use App\Modules\QualityModule\DTOs\Intelligence\ComparabilityAssessmentDTO;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Queries\HistoricalUnitAttributionQuery;
 use Illuminate\Database\Eloquent\Builder;
 
 final class BuildAnalyticalBaseQueryAction
 {
+    public function __construct(
+        private readonly HistoricalUnitAttributionQuery $historicalUnits,
+    ) {}
+
     /**
      * Construye la consulta analítica canónica de evaluaciones operativas completadas.
      *
@@ -37,6 +42,7 @@ final class BuildAnalyticalBaseQueryAction
             ->when($context->queueId !== null, fn (Builder $query) => $query->where('queue_id', $context->queueId))
             ->when($context->employeeId !== null, fn (Builder $query) => $query->where('employee_id', $context->employeeId))
             ->when($context->teamId !== null, fn (Builder $query) => $query->whereHas('employee', fn (Builder $emp) => $emp->where('team_id', $context->teamId)))
+            ->when($context->unitId !== null, fn (Builder $query) => $this->historicalUnits->applyEvaluationInUnit($query, $context->unitId))
             ->when($context->channelId !== null, fn (Builder $query) => $query->whereHas('queue', fn (Builder $q) => $q->where('channel_id', $context->channelId)));
     }
 

@@ -6,6 +6,8 @@ namespace App\Modules\ConnectModule\Policies;
 
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 class CallRecordPolicy
@@ -47,8 +49,16 @@ class CallRecordPolicy
             return true;
         }
 
-        return $user->employee?->id === $callRecord->employee_id
-            || $user->hasAnyRole(['wfm', 'director', 'coordinator']);
+        if ($user->employee?->id === $callRecord->employee_id) {
+            return true;
+        }
+
+        $unitId = app(EmployeeOrganizationalAssignmentQueryInterface::class)
+            ->getCurrentAssignment((int) $callRecord->employee_id)
+            ?->organizationalUnitId;
+
+        return $unitId !== null
+            && app(OrganizationalScopeQueryInterface::class)->hasAccessToUnit((int) $user->id, (int) $unitId);
     }
 
     private function hasPermission(User $user, string $permissionName): bool

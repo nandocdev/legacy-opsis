@@ -17,6 +17,7 @@ final readonly class AnalyticalContextDTO
         public int $minSampleSize = 5,
         public ?int $queueId = null,
         public ?int $teamId = null,
+        public ?int $unitId = null,
         public ?int $employeeId = null,
         public ?string $channelId = null,
         public ?int $viewerId = null,
@@ -35,7 +36,7 @@ final readonly class AnalyticalContextDTO
     }
 
     /**
-     * @param  array{date_from?: string|null, date_to?: string|null, baseline_from?: string|null, baseline_to?: string|null, min_sample_size?: int|null, queue_id?: int|null, team_id?: int|null, employee_id?: int|null, channel_id?: string|null}  $filters
+     * @param  array{date_from?: string|null, date_to?: string|null, baseline_from?: string|null, baseline_to?: string|null, min_sample_size?: int|null, queue_id?: int|null, team_id?: int|null, unit_id?: int|null, organizational_unit_id?: int|null, employee_id?: int|null, channel_id?: string|null}  $filters
      */
     public static function fromFilters(array $filters, ?int $viewerId = null): self
     {
@@ -65,6 +66,9 @@ final readonly class AnalyticalContextDTO
             minSampleSize: isset($filters['min_sample_size']) ? (int) $filters['min_sample_size'] : 5,
             queueId: isset($filters['queue_id']) && $filters['queue_id'] !== '' ? (int) $filters['queue_id'] : null,
             teamId: isset($filters['team_id']) && $filters['team_id'] !== '' ? (int) $filters['team_id'] : null,
+            unitId: isset($filters['unit_id']) && $filters['unit_id'] !== ''
+                ? (int) $filters['unit_id']
+                : (isset($filters['organizational_unit_id']) && $filters['organizational_unit_id'] !== '' ? (int) $filters['organizational_unit_id'] : null),
             employeeId: isset($filters['employee_id']) && $filters['employee_id'] !== '' ? (int) $filters['employee_id'] : null,
             channelId: isset($filters['channel_id']) && $filters['channel_id'] !== '' ? (string) $filters['channel_id'] : null,
             viewerId: $viewerId,

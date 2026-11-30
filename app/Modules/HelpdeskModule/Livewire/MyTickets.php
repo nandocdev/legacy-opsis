@@ -63,11 +63,11 @@ class MyTickets extends Component
 
     public function render()
     {
-        $employee = Auth::user()->employee;
+        $userId = Auth::id();
 
-        $tickets = $employee
+        $tickets = $userId
             ? HelpdeskTicket::with(['category', 'assignedAgent'])
-                ->where('creator_id', $employee->id)
+                ->where('creator_id', $userId)
                 ->orderByRaw("CASE WHEN status IN ('resolved', 'closed') THEN 1 ELSE 0 END")
                 ->orderBy('created_at', 'desc')
                 ->paginate(10)

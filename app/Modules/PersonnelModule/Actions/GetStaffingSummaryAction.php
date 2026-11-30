@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Modules\PersonnelModule\Actions;
 
-use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\Organization\PositionCatalogQueryInterface;
+use Illuminate\Support\Facades\DB;
 
 class GetStaffingSummaryAction
 {
+    public function __construct(
+        private readonly ?PositionCatalogQueryInterface $positionCatalog = null,
+    ) {}
+
     public function execute(): array
     {
         return [
@@ -42,17 +47,28 @@ class GetStaffingSummaryAction
 
     private function getByPosition(): array
     {
-        $activeEmployees = Employee::query()
-            ->selectRaw('count(*)')
-            ->whereColumn('employees.position_id', 'positions.id')
-            ->where('employees.is_active', true);
+        $catalog = $this->positionCatalog ?? app(PositionCatalogQueryInterface::class);
+        $counts = DB::table('employees')
+            ->where('is_active', true)
+            ->whereNull('deleted_at')
+            ->whereNotNull('position_id')
+            ->selectRaw('position_id, COUNT(*) AS employees_count')
+            ->groupBy('position_id')
+            ->pluck('employees_count', 'position_id');
 
-        return Position::query()
-            ->select(['id', 'name', 'position_code'])
-            ->selectSub($activeEmployees, 'employees_count')
-            ->orderByDesc('employees_count')
-            ->get()
-            ->toArray();
+        $rows = [];
+        foreach ($catalog->getAll(false) as $position) {
+            $rows[] = [
+                'id' => $position->id,
+                'name' => $position->name,
+                'position_code' => $position->positionCode,
+                'employees_count' => (int) ($counts[$position->id] ?? 0),
+            ];
+        }
+
+        usort($rows, static fn (array $a, array $b): int => $b['employees_count'] <=> $a['employees_count']);
+
+        return $rows;
     }
 
     private function getByStatus(): array

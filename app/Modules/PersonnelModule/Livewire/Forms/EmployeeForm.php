@@ -36,6 +36,8 @@ class EmployeeForm extends Form
 
     public ?int $department_id = null;
 
+    public ?int $organizational_unit_id = null;
+
     public ?int $position_id = null;
 
     public ?int $employment_status_id = null;
@@ -70,6 +72,7 @@ class EmployeeForm extends Form
             'address' => ['nullable', 'string', 'max:500'],
             'township_id' => ['required', 'integer', 'exists:townships,id'],
             'department_id' => ['nullable', 'integer', 'exists:departments,id'],
+            'organizational_unit_id' => ['nullable', 'integer', 'exists:organizational_units,id'],
             'position_id' => ['required', 'integer', 'exists:positions,id'],
             'employment_status_id' => ['required', 'integer', 'exists:employment_statuses,id'],
             'parent_id' => ['nullable', 'integer', 'exists:employees,id'],
@@ -93,6 +96,7 @@ class EmployeeForm extends Form
             'hire_date' => 'fecha de contratación',
             'township_id' => 'corregimiento',
             'department_id' => 'departamento',
+            'organizational_unit_id' => 'unidad organizacional',
             'position_id' => 'cargo',
             'employment_status_id' => 'estado laboral',
             'parent_id' => 'jefe directo',

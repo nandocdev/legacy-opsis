@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\RejectLeaveRequestAction;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Modules\WorkflowsModule\Actions\ApproveWorkflowAction;
 use App\Modules\WorkflowsModule\Actions\RejectWorkflowAction;
 use App\Modules\WorkflowsModule\Models\WorkflowRequest;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -88,15 +90,22 @@ class RequestManager extends Component
 
     public function canReviewLeaves(): bool
     {
-        $manager = Auth::user()->employee;
+        $user = Auth::user();
+        $manager = $user?->employee;
 
-        if (! $manager) {
+        if (! $user || ! $manager) {
             return false;
         }
 
-        return $manager->hasCoordinatorRights()
-            || filled($manager->getAllSubordinateIds())
-            || filled($manager->getManagedTeamIds());
+        $visibleIds = array_diff(
+            app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) $user->id, (int) $manager->id, 'reports.requests'),
+            [(int) $manager->id]
+        );
+
+        return $visibleIds !== []
+            || filled(app(EmployeeSupervisorQueryInterface::class)->getSubordinateIds((int) $manager->id))
+            || filled(app(OrganizationalUnitResponsibilityQueryInterface::class)->getUnitsByResponsibleEmployee((int) $manager->id));
     }
 
     public function canSeeGlobal(): bool
@@ -113,12 +122,10 @@ class RequestManager extends Component
             return $query->where('employee_id', $manager?->id ?? 0);
         }
 
-        $subordinateIds = $manager->getAllSubordinateIds();
-        $managedTeamIds = $manager->getManagedTeamIds();
+        $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id);
 
-        return $query->where(fn ($q) => $q
-            ->whereIn('employee_id', $subordinateIds)
-            ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds)));
+        return $query->whereIn('employee_id', $visibleEmployeeIds);
     }
 
     private function leaveFollowScope()
@@ -135,12 +142,10 @@ class RequestManager extends Component
         }
 
         if ($this->canReviewLeaves()) {
-            $subordinateIds = array_merge([$manager->id], $manager->getAllSubordinateIds());
-            $managedTeamIds = $manager->getManagedTeamIds();
+            $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests');
 
-            return $query->where(fn ($q) => $q
-                ->whereIn('employee_id', $subordinateIds)
-                ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds)));
+            return $query->whereIn('employee_id', $visibleEmployeeIds);
         }
 
         return $query->where('employee_id', $manager->id);
@@ -161,9 +166,10 @@ class RequestManager extends Component
 
         $userIds = [$manager->user_id];
         if ($this->canReviewLeaves()) {
-            $subordinates = Employee::whereIn('id', $manager->getAllSubordinateIds())->pluck('user_id')->filter()->all();
-            $teamMembers = Employee::whereIn('team_id', $manager->getManagedTeamIds())->pluck('user_id')->filter()->all();
-            $userIds = array_unique(array_merge($userIds, $subordinates, $teamMembers));
+            $scopedEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests');
+            $subordinates = Employee::whereIn('id', $scopedEmployeeIds)->pluck('user_id')->filter()->all();
+            $userIds = array_unique(array_merge($userIds, $subordinates));
         }
 
         return $query->where(fn ($q) => $q->whereIn('requester_id', $userIds)->orWhereIn('recipient_id', $userIds));
@@ -171,14 +177,14 @@ class RequestManager extends Component
 
     private function workflowTaskScope()
     {
-        $employee = Auth::user()->employee;
+        $userId = Auth::id();
         $query = WorkflowRequest::with(['requester', 'approvals']);
 
-        if (! $employee) {
+        if (! $userId) {
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->forApprover($employee->id);
+        return $query->forApprover((int) $userId);
     }
 
     private function applyCommonFilters($query, string $dateColumn)
@@ -200,8 +206,9 @@ class RequestManager extends Component
         }
 
         if (filled($this->teamFilter)) {
-            $teamId = (int) $this->teamFilter;
-            $query->whereHas('employee', fn ($sq) => $sq->where('team_id', $teamId));
+            $unitEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveUnitEmployeeIds((int) $this->teamFilter, true);
+            $query->whereHas('employee', fn ($sq) => $sq->whereIn('id', $unitEmployeeIds));
         }
 
         if (filled($this->fromDate)) {
@@ -217,19 +224,16 @@ class RequestManager extends Component
 
     private function teamsForFilter()
     {
-        if ($this->canSeeGlobal()) {
-            return Team::active()->orderBy('name')->get(['id', 'name']);
-        }
+        $user = Auth::user();
+        $manager = $user->employee;
+        $globalPerm = $this->canSeeGlobal() ? 'schedules.view_all' : null;
+        $units = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleUnits((int) $user->id, $manager?->id, $globalPerm);
 
-        $manager = Auth::user()->employee;
-
-        if ($manager && $this->canReviewLeaves()) {
-            return Team::whereIn('id', $manager->getManagedTeamIds())->active()->orderBy('name')->get(['id', 'name']);
-        }
-
-        $team = $manager?->team;
-
-        return $team ? collect([$team]) : collect();
+        return collect($units)->map(static fn ($unit): object => (object) [
+            'id' => $unit->id,
+            'name' => "{$unit->code} · {$unit->name}",
+        ]);
     }
 
     // ── Bandejas ─────────────────────────────────────────────
@@ -262,7 +266,7 @@ class RequestManager extends Component
 
         if ($this->typeFilter === '' || $this->typeFilter === 'workflow') {
             $workflows = WorkflowRequest::with(['requester', 'approvals'])
-                ->forApprover(Auth::user()->employee?->id ?? 0);
+                ->forApprover((int) (Auth::id() ?? 0));
 
             if (filled($this->search)) {
                 $term = '%'.strtolower(trim($this->search)).'%';
@@ -404,10 +408,11 @@ class RequestManager extends Component
 
         $byTeam = [];
         if ($this->canSeeGlobal() || $this->canReviewLeaves()) {
-            $teamScope = $this->canSeeGlobal() ? null : Auth::user()->employee->getManagedTeamIds();
             $teamQuery = LeaveRequest::query();
-            if ($teamScope !== null) {
-                $teamQuery->whereHas('employee', fn ($sq) => $sq->whereIn('team_id', $teamScope));
+            if (! $this->canSeeGlobal()) {
+                $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+                    ->resolveVisibleEmployeeIds((int) Auth::id(), Auth::user()->employee?->id, 'reports.requests');
+                $teamQuery->whereIn('leave_requests.employee_id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds);
             }
             if (filled($this->fromDate)) {
                 $teamQuery->whereDate('leave_requests.created_at', '>=', $this->fromDate);
@@ -416,10 +421,13 @@ class RequestManager extends Component
                 $teamQuery->whereDate('leave_requests.created_at', '<=', $this->toDate);
             }
             $byTeam = $teamQuery
-                ->join('employees', 'employees.id', '=', 'leave_requests.employee_id')
-                ->join('teams', 'teams.id', '=', 'employees.team_id')
-                ->selectRaw('teams.name as team, COUNT(*) as total')
-                ->groupBy('teams.name')
+                ->join('employee_organizational_assignments as eoa', function ($join): void {
+                    $join->on('eoa.employee_id', '=', 'leave_requests.employee_id')
+                        ->whereNull('eoa.valid_until');
+                })
+                ->join('organizational_units as ou', 'ou.id', '=', 'eoa.organizational_unit_id')
+                ->selectRaw('ou.name as team, COUNT(*) as total')
+                ->groupBy('ou.name')
                 ->orderByDesc('total')
                 ->take(6)
                 ->get()
@@ -624,11 +632,12 @@ class RequestManager extends Component
 
                 $this->authorize($this->decisionAction === 'reject' ? 'reject' : 'approve', $workflow);
 
+                $actorUserId = (int) Auth::id();
                 if ($this->decisionAction === 'reject') {
-                    $rejectWorkflow->execute($workflow, $manager->id, $this->decisionComment);
+                    $rejectWorkflow->execute($workflow, $actorUserId, $this->decisionComment);
                     \Flux::toast('Solicitud rechazada.');
                 } else {
-                    $approveWorkflow->execute($workflow, $manager->id, $this->decisionComment ?: null);
+                    $approveWorkflow->execute($workflow, $actorUserId, $this->decisionComment ?: null);
                     \Flux::toast('Solicitud aprobada correctamente.', variant: 'success');
                 }
             }
@@ -653,7 +662,7 @@ class RequestManager extends Component
         $cutoff = filled($this->fromDate) ? Carbon::parse($this->fromDate)->startOfDay() : now()->subDays(7)->startOfDay();
 
         $pendingLeaves = $manager ? (clone $this->leaveReviewScope())->where('status', 'pending')->count() : 0;
-        $pendingTasks = $manager ? WorkflowRequest::forApprover($manager->id)->count() : 0;
+        $pendingTasks = Auth::id() ? WorkflowRequest::forApprover((int) Auth::id())->count() : 0;
         $resolved = $manager ? (clone $this->leaveFollowScope())->whereIn('status', ['approved', 'rejected'])->where('updated_at', '>=', $cutoff)->count() : 0;
         $following = $manager ? (clone $this->leaveFollowScope())->where('status', 'pending')->count() : 0;
 

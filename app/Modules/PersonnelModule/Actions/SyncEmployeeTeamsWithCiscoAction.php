@@ -44,18 +44,21 @@ class SyncEmployeeTeamsWithCiscoAction
                         return; // Empleado no encontrado localmente
                     }
 
-                    // 2. Buscar equipo por cisco_team_id
+                    // 2. Buscar equipo por cisco_team_id (no reactivar ni asignar a equipos desactivados)
                     $team = Team::where('cisco_team_id', $userData['teamId'])->first();
 
-                    if (! $team) {
-                        Log::warning("SyncEmployeeTeams: Team not found for Cisco ID {$userData['teamId']}");
+                    if (! $team || ! $team->is_active) {
+                        Log::warning("SyncEmployeeTeams: Active team not found for Cisco ID {$userData['teamId']}");
 
                         return;
                     }
 
-                    // 3. Verificar si el equipo ha cambiado
-                    if ($employee->team_id !== $team->id) {
-                        // Inactivar membresía actual
+                    // 3. Verificar membresía activa en team_members (idempotente, sin modificar unidad ni supervisión)
+                    $activeMembership = TeamMember::where('employee_id', $employee->id)
+                        ->where('is_active', true)
+                        ->first();
+
+                    if ((int) ($activeMembership?->team_id ?? 0) !== (int) $team->id) {
                         TeamMember::where('employee_id', $employee->id)
                             ->where('is_active', true)
                             ->update([
@@ -63,24 +66,20 @@ class SyncEmployeeTeamsWithCiscoAction
                                 'left_at' => now(),
                             ]);
 
-                        // Crear nueva membresía
-                        TeamMember::create([
-                            'team_id' => $team->id,
-                            'employee_id' => $employee->id,
-                            'joined_at' => now(),
-                            'is_active' => true,
-                        ]);
-
-                        // Actualizar relación principal en empleado
-                        $supervisorEmployeeId = $team->supervisor_id
-                            ? (int) (Employee::where('user_id', $team->supervisor_id)->value('id') ?? 0)
-                            : 0;
+                        TeamMember::updateOrCreate(
+                            [
+                                'team_id' => $team->id,
+                                'employee_id' => $employee->id,
+                                'joined_at' => now()->toDateString(),
+                            ],
+                            [
+                                'left_at' => null,
+                                'is_active' => true,
+                            ]
+                        );
 
                         $employee->update([
                             'team_id' => $team->id,
-                            'parent_id' => ($supervisorEmployeeId && (int) $employee->id !== $supervisorEmployeeId)
-                                ? $supervisorEmployeeId
-                                : $employee->parent_id,
                         ]);
 
                         $results['transfers']++;

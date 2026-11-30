@@ -8,6 +8,8 @@ use App\Modules\CoreModule\Models\User;
 use App\Modules\GeoModule\Models\District;
 use App\Modules\GeoModule\Models\Province;
 use App\Modules\GeoModule\Models\Township;
+use App\Modules\OrganizationModule\Actions\CreateOrganizationalUnitAction;
+use App\Modules\OrganizationModule\DTOs\CreateOrganizationalUnitDTO;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Directorate;
 use App\Modules\OrganizationModule\Models\Position;
@@ -28,6 +30,11 @@ beforeEach(function () {
     $this->province = Province::create(['name' => 'Panamá']);
     $this->district = District::create(['name' => 'Distrito Central', 'province_id' => $this->province->id]);
     $this->township = Township::create(['name' => 'Ciudad', 'district_id' => $this->district->id]);
+    $this->unit = app(CreateOrganizationalUnitAction::class)->execute(CreateOrganizationalUnitDTO::fromArray([
+        'code' => 'CEU-001',
+        'name' => 'Unidad Altas UI',
+        'type' => 'unit',
+    ]));
 });
 
 it('renders the create employee form', function () {
@@ -57,6 +64,7 @@ it('creates an employee with valid data', function () {
         ->set('form.user_id', $this->user->id)
         ->set('form.hire_date', now()->toDateString())
         ->set('form.department_id', $this->department->id)
+        ->set('form.organizational_unit_id', $this->unit->id)
         ->set('form.position_id', $this->position->id)
         ->set('form.employment_status_id', $this->employmentStatus->id)
         ->set('form.township_id', $this->township->id)
@@ -68,6 +76,27 @@ it('creates an employee with valid data', function () {
         'employee_number' => 'EMP001',
         'first_name' => 'John',
         'last_name' => 'Doe',
+    ]);
+});
+
+it('rechaza el alta sin unidad organizacional con error de formulario', function () {
+    Livewire::test(CreateEmployee::class)
+        ->set('form.employee_number', 'EMP002')
+        ->set('form.username', 'jdoe2')
+        ->set('form.first_name', 'Jane')
+        ->set('form.last_name', 'Doe')
+        ->set('form.email', 'jane@example.com')
+        ->set('form.birth_date', '1990-01-01')
+        ->set('form.user_id', $this->user->id)
+        ->set('form.hire_date', now()->toDateString())
+        ->set('form.position_id', $this->position->id)
+        ->set('form.employment_status_id', $this->employmentStatus->id)
+        ->set('form.township_id', $this->township->id)
+        ->call('save')
+        ->assertHasErrors(['form.organizational_unit_id']);
+
+    $this->assertDatabaseMissing('employees', [
+        'employee_number' => 'EMP002',
     ]);
 });
 
@@ -97,6 +126,7 @@ it('validates unique employee_number', function () {
         ->set('form.user_id', $this->user->id)
         ->set('form.hire_date', now()->toDateString())
         ->set('form.department_id', $this->department->id)
+        ->set('form.organizational_unit_id', $this->unit->id)
         ->set('form.position_id', $this->position->id)
         ->set('form.employment_status_id', $this->employmentStatus->id)
         ->set('form.township_id', $this->township->id)

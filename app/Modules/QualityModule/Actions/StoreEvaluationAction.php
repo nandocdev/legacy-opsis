@@ -218,7 +218,7 @@ final class StoreEvaluationAction
                 EvaluationRedFlag::insert($findingRows);
             }
 
-            EvaluationCreated::dispatch($evaluation);
+            DB::afterCommit(static fn () => EvaluationCreated::dispatch($evaluation));
 
             return $evaluation;
         });

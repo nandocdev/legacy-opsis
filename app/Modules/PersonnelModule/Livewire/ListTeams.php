@@ -38,6 +38,11 @@ class ListTeams extends Component
         'activeFilter' => ['except' => null],
     ];
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Team::class);
+    }
+
     /**
      * Alterna la columna de ordenamiento.
      */
@@ -117,7 +122,7 @@ class ListTeams extends Component
     public function render()
     {
         $teams = $this->getTeamsQuery()
-            ->with(['supervisor'])
+            ->with(['supervisor.employee'])
             ->withCount('users')
             ->paginate($this->perPage);
 

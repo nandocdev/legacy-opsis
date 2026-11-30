@@ -8,12 +8,12 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Enums\CalibrationStatus;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Enums\ReviewStatus;
+use App\Modules\QualityModule\Services\QualityAccessService;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -178,26 +178,22 @@ class Evaluation extends BaseModel
 
     public function scopeVisibleTo($query, User $user)
     {
-        if ($user->hasAnyRole(['admin', 'wfm', 'director', 'quality-admin', 'quality-coordinator', 'auditor'])) {
+        $accessService = app(QualityAccessService::class);
+        if ($accessService->hasGlobalScope($user)) {
             return $query;
         }
 
-        $teamIds = Team::where('supervisor_id', $user->id)->pluck('id');
-        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
+        $visibleEmployeeIds = $accessService->employeesVisibleTo($user)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if ($ownTeamId !== null && $user->hasAnyRole(['coordinator', 'quality-supervisor', 'supervisor'])) {
-            $teamIds->push($ownTeamId);
-        }
-
-        return $query->where(function ($q) use ($user, $teamIds) {
+        return $query->where(function ($q) use ($user, $visibleEmployeeIds) {
             $q->where('assigned_to', $user->id)
                 ->orWhere(function ($unassignedQuery) use ($user) {
                     $unassignedQuery->whereNull('assigned_to')
                         ->where('evaluator_id', $user->id);
                 });
 
-            if ($teamIds->isNotEmpty()) {
-                $q->orWhereHas('employee', fn ($employeeQuery) => $employeeQuery->whereIn('team_id', $teamIds));
+            if ($visibleEmployeeIds !== []) {
+                $q->orWhereIn('employee_id', $visibleEmployeeIds);
             }
 
             // El agente solo ve sus propias evaluaciones completadas.

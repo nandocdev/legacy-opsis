@@ -6,6 +6,7 @@ namespace App\Modules\CommunicationsModule\Livewire;
 
 use App\Modules\CommunicationsModule\Actions\CreateShoutoutAction;
 use App\Modules\CommunicationsModule\Livewire\Forms\ShoutoutForm;
+use App\Modules\CommunicationsModule\Models\Shoutout;
 use App\Modules\PersonnelModule\Models\Employee;
 use Livewire\Component;
 use Livewire\WithFileUploads;

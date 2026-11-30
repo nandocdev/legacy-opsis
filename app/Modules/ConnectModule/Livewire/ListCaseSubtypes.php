@@ -34,6 +34,16 @@ class ListCaseSubtypes extends Component
         return 'Tipo de consulta';
     }
 
+    public function mount(): void
+    {
+        Gate::authorize('viewAny', CaseSubtype::class);
+    }
+
+    protected function authorizeIfNeeded($record): void
+    {
+        Gate::authorize('delete', $record);
+    }
+
     public function create(): void
     {
         $this->editing = null;

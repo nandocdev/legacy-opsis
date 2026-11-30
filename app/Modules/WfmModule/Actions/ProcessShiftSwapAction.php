@@ -8,6 +8,8 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\TemporalAssignment;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Shared\Contracts\Employees\EmployeeDirectoryQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -149,12 +151,16 @@ class ProcessShiftSwapAction
             return;
         }
 
-        // Supervisor actual de cada operador: team.supervisor_id (users.id)
-        // con fallback al parent_id del empleado resuelto también a users.id.
-        $requesterSupervisorId = $requester->team?->supervisor_id
-            ?? Employee::where('id', $requester->parent_id)->value('user_id');
-        $recipientSupervisorId = $recipient->team?->supervisor_id
-            ?? Employee::where('id', $recipient->parent_id)->value('user_id');
+        $supQuery = app(EmployeeSupervisorQueryInterface::class);
+        $dirQuery = app(EmployeeDirectoryQueryInterface::class);
+
+        $reqSup = $supQuery->getCurrentSupervisor((int) $requester->id);
+        $recSup = $supQuery->getCurrentSupervisor((int) $recipient->id);
+
+        $requesterSupervisorId = ($reqSup ? $dirQuery->findById($reqSup->supervisorEmployeeId)?->userId : null)
+            ?? $requester->team?->supervisor_id;
+        $recipientSupervisorId = ($recSup ? $dirQuery->findById($recSup->supervisorEmployeeId)?->userId : null)
+            ?? $recipient->team?->supervisor_id;
 
         // Solo crear asignaciones si ambos tienen supervisor definido
         // y son distintos (swap cruzado real)

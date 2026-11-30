@@ -6,6 +6,7 @@ namespace App\Modules\PersonnelModule\Actions;
 
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Shared\Infrastructure\Cisco\CiscoFinesseClient;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -101,11 +102,27 @@ class SyncEmployeeDataWithCiscoAction
             if ($teamIdFromCisco) {
                 $mappedTeam = $teamsCache->get($teamIdFromCisco);
 
-                if ($mappedTeam) {
-                    if ($employee->team_id !== $mappedTeam->id) {
+                if ($mappedTeam && $mappedTeam->is_active) {
+                    $activeMembership = TeamMember::where('employee_id', $employee->id)
+                        ->where('is_active', true)
+                        ->first();
+
+                    if ($activeMembership?->team_id !== $mappedTeam->id) {
+                        if ($activeMembership) {
+                            $activeMembership->update([
+                                'is_active' => false,
+                                'left_at' => now()->toDateString(),
+                            ]);
+                        }
+
+                        TeamMember::create([
+                            'employee_id' => $employee->id,
+                            'team_id' => $mappedTeam->id,
+                            'joined_at' => now()->toDateString(),
+                            'is_active' => true,
+                        ]);
+
                         $employee->team_id = $mappedTeam->id;
-                        // supervisor_id es users.id; parent_id es employees.id.
-                        $employee->parent_id = Employee::where('user_id', $mappedTeam->supervisor_id)->value('id');
                         $updated = true;
                         $stats['team_mismatches']++;
                     }

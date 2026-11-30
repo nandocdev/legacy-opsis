@@ -18,6 +18,9 @@
                     @else
                         <flux:badge size="sm" variant="subtle">Borrador</flux:badge>
                     @endif
+                    @if(!empty($selectedUnitResponsible))
+                        <flux:badge size="sm" color="zinc">Responsable: {{ $selectedUnitResponsible->employeeFullName }}</flux:badge>
+                    @endif
                     @if(!empty($validation))
                         @if($staleValidation)
                             <flux:badge size="sm" color="amber">Validación desactualizada</flux:badge>

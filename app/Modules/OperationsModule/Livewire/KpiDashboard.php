@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\AnalyticsModule\Models\DailyKpi;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use Carbon\Carbon;
@@ -38,14 +39,23 @@ class KpiDashboard extends Component
         $employees = collect();
         $rows = collect();
 
-        if ($this->granularity === 'global') {
-            $kpi = DailyKpi::where('evaluation_date', $this->date)
-                ->where('granularity', 'global')
-                ->first();
-        } elseif ($this->granularity === 'team') {
-            $teams = Team::orderBy('name')->get(['id', 'name']);
+        $user = auth()->user();
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $visibleEmployeeIds = $user
+            ? $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, null, $this->date)
+            : [];
+        $scopedTeamIds = $user
+            ? $scopeService->resolveOperationalTeamIds((int) $user->id, $user->employee?->id)
+            : [];
 
-            if ($this->teamId) {
+        if ($this->granularity === 'global') {
+            $kpi = ($visibleEmployeeIds === null)
+                ? DailyKpi::where('evaluation_date', $this->date)->where('granularity', 'global')->first()
+                : null;
+        } elseif ($this->granularity === 'team') {
+            $teams = Team::whereIn('id', $scopedTeamIds === [] ? [0] : $scopedTeamIds)->orderBy('name')->get(['id', 'name']);
+
+            if ($this->teamId && in_array((int) $this->teamId, $scopedTeamIds, true)) {
                 $kpi = DailyKpi::where('evaluation_date', $this->date)
                     ->where('granularity', 'team')
                     ->where('dim_team_id', $this->teamId)
@@ -54,14 +64,15 @@ class KpiDashboard extends Component
 
             $rows = DailyKpi::where('evaluation_date', $this->date)
                 ->where('granularity', 'team')
-                ->whereNotNull('dim_team_id')
+                ->whereIn('dim_team_id', $scopedTeamIds === [] ? [0] : $scopedTeamIds)
                 ->get();
         } elseif ($this->granularity === 'employee') {
             $employees = Employee::where('is_active', true)
+                ->when($visibleEmployeeIds !== null, fn ($q) => $q->whereIn('id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds))
                 ->orderBy('first_name')
-                ->get(['id', 'first_name', 'last_name', 'team_id']);
+                ->get(['id', 'first_name', 'last_name']);
 
-            if ($this->employeeId) {
+            if ($this->employeeId && ($visibleEmployeeIds === null || in_array((int) $this->employeeId, $visibleEmployeeIds, true))) {
                 $kpi = DailyKpi::where('evaluation_date', $this->date)
                     ->where('granularity', 'employee')
                     ->where('dim_employee_id', $this->employeeId)

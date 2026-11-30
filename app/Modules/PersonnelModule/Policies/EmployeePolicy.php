@@ -6,6 +6,8 @@ namespace App\Modules\PersonnelModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -50,6 +52,10 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.view.others');
         }
 
+        if ($user->hasPermissionTo('employees.view.others')) {
+            return $this->hasOrganizationalScopeAccess($user, $employee, 'employees.view.all');
+        }
+
         return false;
     }
 
@@ -79,6 +85,10 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.edit.others');
         }
 
+        if ($user->hasPermissionTo('employees.edit.others')) {
+            return $this->hasOrganizationalScopeAccess($user, $employee, 'employees.edit.all');
+        }
+
         return false;
     }
 
@@ -96,7 +106,7 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.delete');
         }
 
-        if ($this->isInSameTeam($user, $employee)) {
+        if ($this->hasOrganizationalScopeAccess($user, $employee, 'employees.delete.all')) {
             return $user->hasPermissionTo('employees.delete.others');
         }
 
@@ -116,7 +126,7 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.force_delete');
         }
 
-        if ($this->isInSameTeam($user, $employee)) {
+        if ($this->hasOrganizationalScopeAccess($user, $employee, 'employees.force_delete.all')) {
             return $user->hasPermissionTo('employees.force_delete.others');
         }
 
@@ -124,30 +134,47 @@ class EmployeePolicy
     }
 
     /**
-     * Aplica scoping a la consulta para limitar resultados por jerarquía.
+     * Aplica scoping a la consulta para limitar resultados por ámbito organizacional y supervisión.
      */
     public function scopeForUser(User $user, Builder $query): Builder
     {
-        // 1. Acceso Total: admin, wfm o permisos globales específicos
-        if ($user->hasRole(['admin', 'wfm']) ||
-            $user->hasPermissionTo('employees.view.all') ||
-            $user->hasPermissionTo('employees.edit.all')) {
+        $context = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id, 'employees.view.all');
+
+        if (! $context->isActiveUser) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        // 1. Acceso Total explícito (admin o permiso global de lectura)
+        if ($context->allowsAll()) {
             return $query;
         }
 
-        // 2. Acceso Jerárquico: El supervisor ve a sus subalternos (recursivo)
         $user->loadMissing('employee');
-        if ($user->employee) {
-            $subordinateIds = $user->employee->getAllSubordinateIds();
+        $ownEmployeeId = $user->employee?->id;
+        $subordinateIds = $ownEmployeeId !== null
+            ? app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds((int) $ownEmployeeId)
+            : [];
+        $unitIds = $context->accessibleUnitIds;
 
-            return $query->where(function ($q) use ($user, $subordinateIds) {
-                $q->where('id', $user->employee->id) // Ver su propio perfil
-                    ->orWhereIn('id', $subordinateIds); // Ver sus subordinados
-            });
+        if ($ownEmployeeId === null && $subordinateIds === [] && $unitIds === []) {
+            return $query->whereRaw('1 = 0');
         }
 
-        // 3. Fallback: No tiene empleado asociado, no ve a nadie
-        return $query->whereRaw('1 = 0');
+        return $query->where(function (Builder $q) use ($ownEmployeeId, $subordinateIds, $unitIds): void {
+            if ($ownEmployeeId !== null) {
+                $q->where('id', $ownEmployeeId);
+            }
+
+            if ($subordinateIds !== []) {
+                $q->orWhereIn('id', $subordinateIds);
+            }
+
+            if ($unitIds !== []) {
+                $q->orWhereHas('currentOrganizationalAssignment', static function (Builder $sub) use ($unitIds): void {
+                    $sub->whereIn('organizational_unit_id', $unitIds);
+                });
+            }
+        });
     }
 
     /**
@@ -168,6 +195,20 @@ class EmployeePolicy
     private function isOwn(User $user, Employee $employee): bool
     {
         return (int) ($user->employee?->id ?? 0) === (int) $employee->id;
+    }
+
+    private function hasOrganizationalScopeAccess(User $user, Employee $employee, string $globalPermission): bool
+    {
+        $unitId = $employee->currentOrganizationalAssignment()->value('organizational_unit_id');
+        if ($unitId === null) {
+            return false;
+        }
+
+        return app(OrganizationalScopeQueryInterface::class)->hasAccessToUnit(
+            (int) $user->id,
+            (int) $unitId,
+            $globalPermission
+        );
     }
 
     /**
@@ -203,11 +244,16 @@ class EmployeePolicy
             return true;
         }
 
-        if ($employee && $this->isOwn($user, $employee) && $user->hasPermissionTo('employees.salary.view')) {
+        if (! $user->hasPermissionTo('employees.salary.view')) {
+            return false;
+        }
+
+        if ($employee === null) {
             return true;
         }
 
-        return $user->hasPermissionTo('employees.salary.view');
+        return $this->isOwn($user, $employee)
+            || $this->hasOrganizationalScopeAccess($user, $employee, 'employees.salary.view.all');
     }
 
     /**
@@ -219,7 +265,16 @@ class EmployeePolicy
             return true;
         }
 
-        return $user->hasPermissionTo('employees.salary.edit');
+        if (! $user->hasPermissionTo('employees.salary.edit')) {
+            return false;
+        }
+
+        if ($employee === null) {
+            return true;
+        }
+
+        return $this->isOwn($user, $employee)
+            || $this->hasOrganizationalScopeAccess($user, $employee, 'employees.salary.edit.all');
     }
 
     /**
@@ -274,28 +329,29 @@ class EmployeePolicy
 
     /**
      * Determina si el usuario puede ver el desempeño de un empleado específico.
+     *
+     * El acceso combina permiso RBAC y ámbito organizacional vigente; el rol
+     * o el equipo operativo por sí solos no autorizan.
      */
     public function viewPerformance(User $user, ?Employee $employee = null): bool
     {
-        if ($user->hasRole(['admin', 'wfm', 'director', 'chief'])) {
+        if ($user->hasPermissionTo('employees.view.all')) {
             return true;
         }
 
         if ($employee === null) {
-            return $user->hasRole(['chief', 'coordinator', 'supervisor']) || $user->employee !== null;
+            return $user->hasPermissionTo('employees.view')
+                || $user->hasPermissionTo('employees.view.others');
         }
 
         if ($this->isOwn($user, $employee)) {
-            return true;
+            return $user->hasPermissionTo('employees.view');
         }
 
-        if (($user->hasRole(['chief', 'coordinator', 'supervisor']) || $user->employee?->hasCoordinatorRights()) && $user->employee) {
-            $managedTeamIds = $user->employee->getManagedTeamIds();
-
-            return $user->employee->isSupervisorOf($employee->id)
-                || in_array($employee->team_id, $managedTeamIds);
+        if (! $user->hasPermissionTo('employees.view.others')) {
+            return false;
         }
 
-        return false;
+        return $this->hasOrganizationalScopeAccess($user, $employee, 'employees.view.all');
     }
 }

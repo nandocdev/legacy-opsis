@@ -13,6 +13,8 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Services\ScheduleValidationService;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -98,21 +100,47 @@ class PlanningWorkspace extends Component
         $this->tab = 'colaboradores';
     }
 
-    private function scopedTeamIds()
+    private function scopedTeamIds(): array
     {
         $user = Auth::user();
         $employee = $user->employee;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
 
-        if ($user->hasRole(['admin', 'wfm', 'director'])) {
-            return Team::active()->pluck('id')->toArray();
+        if ($context->allowsAll()) {
+            return Team::active()->pluck('id')->map(fn ($id) => (int) $id)->toArray();
         }
 
-        return $employee ? $employee->getManagedTeamIds() : [];
+        $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id, 'schedules.view_all');
+
+        if ($visibleEmployeeIds === []) {
+            return [];
+        }
+
+        return Team::active()
+            ->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->toArray();
     }
 
     private function scopedEmployees()
     {
-        return Employee::query()->active()->whereIn('team_id', $this->scopedTeamIds());
+        $user = Auth::user();
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+
+        if ($context->allowsAll()) {
+            return Employee::query()->active();
+        }
+
+        $scopedIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+
+        if ($scopedIds === []) {
+            return Employee::query()->whereRaw('1 = 0');
+        }
+
+        return Employee::query()->active()->whereIn('id', $scopedIds);
     }
 
     public function kpis(): array
@@ -362,7 +390,17 @@ class PlanningWorkspace extends Component
 
         $employees = collect();
         if ($this->teamId) {
-            $employees = Employee::active()->where('team_id', $this->teamId)->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
+            $employees = Employee::active()
+                ->whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $this->teamId)->where('is_active', true))
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name']);
+        }
+
+        $selectedTeam = $this->teamId ? Team::find($this->teamId) : null;
+        $selectedUnitResponsible = null;
+        if ($selectedTeam && $selectedTeam->organizational_unit_id && $week) {
+            $selectedUnitResponsible = app(OrganizationalUnitResponsibilityQueryInterface::class)
+                ->getCurrentResponsible((int) $selectedTeam->organizational_unit_id, $week->week_start_date->toDateString());
         }
 
         return view('wfm::livewire.planning-workspace', [
@@ -370,7 +408,8 @@ class PlanningWorkspace extends Component
             'weeks' => $weeks,
             'teams' => $teams,
             'employees' => $employees,
-            'selectedTeam' => $this->teamId ? Team::find($this->teamId) : null,
+            'selectedTeam' => $selectedTeam,
+            'selectedUnitResponsible' => $selectedUnitResponsible,
             'selectedEmployee' => $this->employeeId ? Employee::find($this->employeeId) : null,
             'kpis' => $this->kpis(),
             'summary' => $this->publishSummary(),

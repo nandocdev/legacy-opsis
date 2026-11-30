@@ -43,7 +43,7 @@ final class CreateCriteriaVersionAction
                 'valid_to' => null,
             ]);
 
-            CriteriaVersionCreated::dispatch($version);
+            DB::afterCommit(static fn () => CriteriaVersionCreated::dispatch($version));
 
             return $version;
         });

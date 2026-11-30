@@ -25,6 +25,8 @@ use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\Enums\ReportFormatEnum;
 use App\Modules\ReportingModule\Livewire\Forms\ReportGeneratorForm;
 use App\Modules\ReportingModule\Policies\ReportPolicy;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -152,23 +154,37 @@ class ReportGenerator extends Component
 
     private function applyTeamScope(User $user): void
     {
-        $scope = $this->policy()->teamScopeId($user);
-
-        abort_if($scope === 0, 403);
-
-        if ($scope === null) {
+        $unitIds = $this->policy()->accessibleOrganizationalUnitIds($user);
+        if ($unitIds === null) {
             return;
         }
 
-        $this->form->teamId = $scope;
+        $scope = $this->policy()->teamScopeId($user);
+
+        abort_if($unitIds === [] && $scope === 0, 403);
+
+        if ($scope > 0) {
+            $this->form->teamId = $scope;
+        }
 
         if ($this->form->employeeId !== null) {
-            $belongsToScope = Employee::query()
+            $belongsToTeam = $scope > 0 && Employee::query()
                 ->whereKey($this->form->employeeId)
                 ->where('team_id', $scope)
                 ->exists();
 
-            abort_unless($belongsToScope, 403);
+            $belongsToUnit = false;
+            if (! $belongsToTeam && $unitIds !== []) {
+                $assignmentQuery = app(EmployeeOrganizationalAssignmentQueryInterface::class);
+                foreach ($unitIds as $unitId) {
+                    if (in_array((int) $this->form->employeeId, $assignmentQuery->getEmployeeIdsByUnit((int) $unitId, false), true)) {
+                        $belongsToUnit = true;
+                        break;
+                    }
+                }
+            }
+
+            abort_unless($belongsToTeam || $belongsToUnit, 403);
         }
     }
 
@@ -176,14 +192,32 @@ class ReportGenerator extends Component
     {
         $user = $this->authorizedUser();
         $teamId = $this->form->teamId ?? $this->policy()->teamScopeId($user);
+        $unitIds = $this->policy()->accessibleOrganizationalUnitIds($user);
 
-        if (! $teamId) {
+        if ($teamId) {
+            $query = Employee::where('team_id', $teamId);
+        } elseif ($unitIds !== null && $unitIds !== []) {
+            $assignmentQuery = app(EmployeeOrganizationalAssignmentQueryInterface::class);
+            $scopedEmployeeIds = [];
+            foreach ($unitIds as $unitId) {
+                $scopedEmployeeIds = array_merge($scopedEmployeeIds, $assignmentQuery->getEmployeeIdsByUnit((int) $unitId, true));
+            }
+            $scopedEmployeeIds = array_values(array_unique($scopedEmployeeIds));
+
+            if ($scopedEmployeeIds === []) {
+                $this->employeeOptions = [];
+
+                return;
+            }
+
+            $query = Employee::whereIn('id', $scopedEmployeeIds);
+        } else {
             $this->employeeOptions = [];
 
             return;
         }
 
-        $this->employeeOptions = Employee::where('team_id', $teamId)
+        $this->employeeOptions = $query
             ->active()
             ->orderBy('first_name')
             ->get(['id', 'first_name', 'last_name'])
@@ -303,6 +337,33 @@ class ReportGenerator extends Component
     }
 
     #[Computed]
+    public function organizationalUnits(): array
+    {
+        $allowed = $this->policy()->accessibleOrganizationalUnitIds($this->authorizedUser());
+        $tree = app(OrganizationalStructureQueryInterface::class)->getTree(true);
+
+        $items = [];
+        $walk = static function (array $nodes) use (&$walk, &$items, $allowed): void {
+            foreach ($nodes as $node) {
+                if ($allowed === null || in_array($node->unit->id, $allowed, true)) {
+                    $items[] = [
+                        'id' => $node->unit->id,
+                        'code' => $node->unit->code,
+                        'name' => $node->unit->name,
+                        'type' => $node->unit->type,
+                    ];
+                }
+                if ($node->children !== []) {
+                    $walk($node->children);
+                }
+            }
+        };
+        $walk($tree->roots);
+
+        return $items;
+    }
+
+    #[Computed]
     public function canViewCurrentReport(): bool
     {
         return $this->policy()->canViewSubReport($this->authorizedUser(), $this->category, $this->subReport);
@@ -398,7 +459,7 @@ class ReportGenerator extends Component
 
     private function buildFilters(ReportFormatEnum $format): ReportFilterDTO
     {
-        return new ReportFilterDTO(
+        $dto = new ReportFilterDTO(
             dateFrom: $this->form->dateFrom,
             dateTo: $this->form->dateTo,
             format: $format,
@@ -407,6 +468,8 @@ class ReportGenerator extends Component
             queueId: $this->form->queueId,
             interval: $this->form->interval,
         );
+
+        return $this->policy()->scopeFilters($this->authorizedUser(), $dto);
     }
 
     private function filtersSignature(): string

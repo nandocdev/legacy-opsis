@@ -122,10 +122,12 @@ final class EloquentAgentPerformanceRepository implements AgentPerformanceReposi
 
     public function getTeamCallRecords(array $teamIds, CarbonInterface $start, CarbonInterface $end): Collection
     {
-        return AgentCallPerformance::join('employees', 'agent_call_performances.employee_id', '=', 'employees.id')
-            ->whereIn('employees.team_id', $teamIds)
+        return AgentCallPerformance::join('team_members', 'agent_call_performance.employee_id', '=', 'team_members.employee_id')
+            ->where('team_members.is_active', true)
+            ->whereIn('team_members.team_id', $teamIds)
             ->whereBetween('start_time', [$start->toDateString(), $end->toDateString()])
-            ->select('agent_call_performances.*')
+            ->select('agent_call_performance.*')
+            ->distinct()
             ->get()
             ->map(fn (AgentCallPerformance $record): AgentCallRecordDTO => new AgentCallRecordDTO(
                 employee_id: $record->employee_id,

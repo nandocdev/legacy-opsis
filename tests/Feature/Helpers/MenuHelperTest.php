@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\CoreModule\Models\Permission;
 use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
 use App\Shared\Helpers\MenuHelper;
@@ -105,7 +106,7 @@ it('oculta items sin el permiso requerido dentro de un grupo visible', function 
     expect($teamGroup)->not->toBeNull();
 
     $subLabels = collect($teamGroup['submenu'])->pluck('label')->all();
-    expect($subLabels)->toContain('Dashboard del Equipo', 'Mi Equipo', 'Excepciones');
+    expect($subLabels)->toContain('Dashboard del Equipo', 'Integrantes y Asistencia', 'Excepciones');
     expect($subLabels)->not->toContain('Aprobar Permisos');
 });
 
@@ -162,10 +163,12 @@ it('el administrador ve las nuevas entradas del menú', function () {
 
     expect($flatLabels)->toContain('Solicitudes y Aprobaciones');
     expect($flatLabels)->toContain('Administrar Artículos');
-    expect($flatLabels)->toContain('Asignaciones de Equipos');
+    expect($flatLabels)->toContain('Asignaciones Organizacionales');
+    expect($flatLabels)->toContain('Inteligencia de Calidad');
+    expect($flatLabels)->toContain('Comunicaciones');
 });
 
-it('la base de conocimiento es un grupo propio de primer nivel con todo el workflow', function () {
+it('la base de conocimiento es un grupo propio de primer nivel sin entrada CRUD redundante', function () {
     $items = MenuHelper::getSidebarItems($this->admin);
 
     $group = collect($items)->firstWhere('label', 'Base de Conocimiento');
@@ -174,7 +177,7 @@ it('la base de conocimiento es un grupo propio de primer nivel con todo el workf
     expect($group['submenu'])->not->toBeNull();
 
     $subLabels = collect($group['submenu'])->pluck('label')->all();
-    expect($subLabels)->toBe(['Buscar Artículos', 'Nuevo Artículo', 'Administrar Artículos']);
+    expect($subLabels)->toBe(['Buscar Artículos', 'Administrar Artículos']);
 
     // Ya no vive dentro de Soporte
     $soporte = collect($items)->firstWhere('label', 'Soporte');
@@ -298,4 +301,45 @@ it('el evaluador QA ve la bandeja de calibración', function () {
 
     expect($quality)->not->toBeNull()
         ->and(collect($quality['submenu'])->pluck('label')->all())->toContain('Calibración');
+});
+
+it('todos los permisos referenciados en MenuHelper existen en la base de datos', function () {
+    $permissions = [];
+    $collectPermissions = function (array $items) use (&$collectPermissions, &$permissions): void {
+        foreach ($items as $item) {
+            if (isset($item['permission'])) {
+                foreach ((array) $item['permission'] as $perm) {
+                    $permissions[] = $perm;
+                }
+            }
+            if (isset($item['submenu'])) {
+                $collectPermissions($item['submenu']);
+            }
+        }
+    };
+
+    $collectPermissions(menuHelperBuildItems());
+
+    foreach (array_unique($permissions) as $permission) {
+        expect(Permission::where('name', $permission)->exists())
+            ->toBeTrue("El permiso [{$permission}] referenciado en MenuHelper no existe.");
+    }
+});
+
+it('el coordinador ve Planificación Semanal y Actividades Intradía en el menú', function () {
+    $coordinator = User::factory()->create();
+    $coordinator->assignRole(Role::findByName('coordinator', 'web'));
+
+    $items = MenuHelper::getSidebarItems($coordinator);
+    $planning = collect($items)->firstWhere('label', 'Planificación');
+
+    expect($planning)->not->toBeNull();
+    expect(collect($planning['submenu'])->pluck('label')->all())
+        ->toContain('Planificación Semanal', 'Actividades Intradía');
+});
+
+it('las rutas de OrganizationModule están protegidas por middleware auth', function () {
+    $this->get(route('organization.directorates.index'))->assertRedirect(route('login'));
+    $this->get(route('organization.departments.index'))->assertRedirect(route('login'));
+    $this->get(route('organization.positions.index'))->assertRedirect(route('login'));
 });

@@ -8,9 +8,12 @@ use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Models\WeeklyTeamAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Shared\Events\ScheduleAssignmentUpdated;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class AssignTeamWeeklyScheduleAction
 {
@@ -19,10 +22,26 @@ class AssignTeamWeeklyScheduleAction
      */
     public function execute(int $weeklyScheduleId, int $teamId, int $scheduleId, ?string $lunchStart = null, ?string $breakStart = null, ?string $startTime = null, ?string $endTime = null): void
     {
+        if (Auth::check()) {
+            Gate::authorize('schedules.manage');
+        }
+
         DB::transaction(function () use ($weeklyScheduleId, $teamId, $scheduleId, $lunchStart, $breakStart, $startTime, $endTime) {
             $schedule = Schedule::findOrFail($scheduleId);
             $team = Team::findOrFail($teamId);
             $employeeIds = $team->users()->pluck('employees.id');
+
+            if (Auth::check()) {
+                $user = Auth::user();
+                $scopeService = app(WfmOrganizationalScopeService::class);
+                $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+                if (! $context->allowsAll()) {
+                    $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+                    $memberAllowed = $employeeIds->intersect($visibleEmployeeIds)->isNotEmpty();
+
+                    abort_unless($memberAllowed, 403);
+                }
+            }
 
             // Colección para evitar duplicados en notificaciones masivas
             $affectedAssignments = [];

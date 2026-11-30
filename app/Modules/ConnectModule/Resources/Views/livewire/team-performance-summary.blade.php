@@ -188,7 +188,7 @@
 
                         <flux:table.cell align="end" class="py-2">
                             <flux:button size="xs" variant="ghost" icon="chart-bar"
-                                href="{{ route('contact-center.performance.scorecard', ['employeeId' => $row['employee']['id'], 'selectedDate' => $selectedDate]) }}"
+                                href="{{ route('operations.agent-performance', ['employee' => $row['employee']['id']]) }}"
                                 wire:navigate />
                         </flux:table.cell>
                     </flux:table.row>

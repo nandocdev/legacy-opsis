@@ -7,7 +7,7 @@ namespace App\Modules\OrganizationModule\Livewire;
 use App\Modules\OrganizationModule\Actions\UpdatePositionAction;
 use App\Modules\OrganizationModule\DTOs\PositionDTO;
 use App\Modules\OrganizationModule\Livewire\Forms\PositionForm;
-use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use Livewire\Component;
 
@@ -23,9 +23,11 @@ class EditPosition extends Component
         $this->position = $position;
 
         $this->form->fill([
+            'positionId' => $position->id,
             'name' => $position->name,
             'position_code' => $position->position_code,
             'description' => $position->description,
+            'organizational_unit_id' => $position->organizational_unit_id,
             'department_id' => $position->department_id,
             'is_active' => (bool) $position->is_active,
             'salary' => $position->salary,
@@ -39,6 +41,7 @@ class EditPosition extends Component
         $this->form->validate();
 
         $dto = PositionDTO::fromArray([
+            'organizational_unit_id' => $this->form->organizational_unit_id,
             'department_id' => $this->form->department_id,
             'name' => $this->form->name,
             'position_code' => $this->form->position_code,
@@ -57,9 +60,9 @@ class EditPosition extends Component
         return $this->redirect(route('organization.positions.show', $this->position));
     }
 
-    public function getDepartmentsProperty()
+    public function getOrganizationalUnitsProperty()
     {
-        return Department::with('directorate')->orderBy('name')->get();
+        return OrganizationalUnit::query()->where('is_active', true)->orderBy('name')->get();
     }
 
     public function render()

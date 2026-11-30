@@ -81,10 +81,11 @@ class EmployeeObserver
             ->first();
 
         $validFrom = now()->startOfDay();
+        $unitId = $employee->currentOrganizationalAssignment?->organizational_unit_id;
 
         if ($existing) {
             // Actualizar snapshot existente: setear valid_to a ayer y crear uno nuevo
-            $existing->valid_to = $validFrom->subDay();
+            $existing->valid_to = $validFrom->copy()->subDay();
             $existing->is_current = false;
             $existing->save();
 
@@ -96,8 +97,9 @@ class EmployeeObserver
                 'is_current' => true,
                 'team_id' => $employee->team_id,
                 'department_id' => $employee->department_id,
+                'organizational_unit_id' => $unitId,
                 'position_id' => $employee->position_id,
-                'supervisor_id' => $employee->parent_id,
+                'supervisor_id' => $employee->currentSupervisor?->supervisor_employee_id,
                 'employment_status_id' => $employee->employment_status_id,
                 'is_active' => $employee->is_active ?? true,
                 'metadata' => [
@@ -114,8 +116,9 @@ class EmployeeObserver
                 'is_current' => true,
                 'team_id' => $employee->team_id,
                 'department_id' => $employee->department_id,
+                'organizational_unit_id' => $unitId,
                 'position_id' => $employee->position_id,
-                'supervisor_id' => $employee->parent_id,
+                'supervisor_id' => $employee->currentSupervisor?->supervisor_employee_id,
                 'employment_status_id' => $employee->employment_status_id,
                 'is_active' => $employee->is_active ?? true,
                 'metadata' => [

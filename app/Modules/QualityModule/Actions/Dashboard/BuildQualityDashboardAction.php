@@ -16,8 +16,11 @@ use App\Modules\QualityModule\Enums\FeedbackStatus;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationScore;
 use App\Modules\QualityModule\Models\SamplingTarget;
+use App\Modules\QualityModule\Queries\HistoricalUnitAttributionQuery;
 use App\Modules\QualityModule\Services\QualityAccessService;
+use App\Shared\Contracts\Organization\OrganizationalUnitLookupInterface;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 
 final class BuildQualityDashboardAction
 {
@@ -25,6 +28,8 @@ final class BuildQualityDashboardAction
         private readonly CalculateSamplingComplianceAction $sampling,
         private readonly FindEligibleCallRecordsAction $findEligible,
         private readonly QualityAccessService $access,
+        private readonly HistoricalUnitAttributionQuery $historicalUnits,
+        private readonly OrganizationalUnitLookupInterface $unitLookup,
     ) {}
 
     /**
@@ -36,6 +41,18 @@ final class BuildQualityDashboardAction
         $from = $filters['date_from'] ?? CarbonImmutable::now()->startOfMonth()->toDateString();
         $to = $filters['date_to'] ?? CarbonImmutable::now()->toDateString();
 
+        // Filtro histórico: la unidad se resuelve por adscripción vigente en
+        // la fecha de cada evento, no por la adscripción actual del empleado.
+        $unitId = isset($filters['organizational_unit_id']) && $filters['organizational_unit_id'] !== ''
+            ? (int) $filters['organizational_unit_id']
+            : null;
+
+        // Solo para consultas sin fecha de evento (pendientes, vencidas,
+        // elegibilidad): miembros de la unidad en algún momento del período.
+        $unitEmployeeIds = $unitId !== null
+            ? $this->historicalUnits->employeeIdsInUnitRange($unitId, $from, $to)
+            : null;
+
         $base = Evaluation::query()
             ->operational()
             ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
@@ -44,6 +61,7 @@ final class BuildQualityDashboardAction
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
             ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
             ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($unitId !== null, fn ($query) => $this->historicalUnits->applyEvaluationInUnit($query, $unitId))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)));
 
@@ -91,6 +109,12 @@ final class BuildQualityDashboardAction
             ->sortByDesc('total')
             ->values();
 
+        // Distribución por unidad organizacional histórica (aditiva): cada
+        // evaluación se atribuye a la unidad vigente en su `dteval`. Sin
+        // adscripción válida queda como «Sin adscripción», sin inferencias.
+        // `team_distribution` se conserva como dimensión operativa actual.
+        $unitDistribution = $this->unitDistribution(clone $base);
+
         $evaluationIds = (clone $base)->pluck('id');
 
         $topFailedCriteria = EvaluationScore::query()
@@ -123,16 +147,23 @@ final class BuildQualityDashboardAction
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
             ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
             ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($unitId !== null, fn ($query) => $this->historicalUnits->applyEvaluationInUnit($query, $unitId))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)))
             ->count();
 
-        $available = $this->findEligible->buildQuery(array_filter([
+        $availableQuery = $this->findEligible->buildQuery(array_filter([
             'queue_id' => $filters['queue_id'] ?? null,
             'employee_id' => $filters['employee_id'] ?? null,
             'date_from' => $from,
             'date_to' => $to,
-        ], fn ($value) => $value !== null && $value !== ''), $viewer?->id)->count();
+        ], fn ($value) => $value !== null && $value !== ''), $viewer?->id);
+
+        if ($unitEmployeeIds !== null) {
+            $availableQuery->whereIn('employee_id', $unitEmployeeIds === [] ? [0] : $unitEmployeeIds);
+        }
+
+        $available = $availableQuery->count();
 
         $pendingToComplete = max(0, $planned - $completed);
         $pendingToStart = max(0, $planned - $completed - $inProgress);
@@ -143,6 +174,7 @@ final class BuildQualityDashboardAction
             ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
             ->where('status', EvaluationStatus::Pending->value)
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds === [] ? [0] : $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->count();
 
@@ -153,6 +185,7 @@ final class BuildQualityDashboardAction
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds === [] ? [0] : $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->count();
 
@@ -175,10 +208,43 @@ final class BuildQualityDashboardAction
             'feedback_pending' => $feedbackPending,
             'queue_distribution' => $queueDistribution,
             'team_distribution' => $teamDistribution,
+            'unit_distribution' => $unitDistribution,
             'top_failed_criteria' => $topFailedCriteria,
             'trend' => $trend,
-            'alerts' => $this->alerts($filters, $viewer),
+            'alerts' => $this->alerts($filters, $viewer, $unitId, $unitEmployeeIds, $from, $to),
         ];
+    }
+
+    /**
+     * Distribución de evaluaciones por unidad organizacional histórica.
+     *
+     * @return Collection<int, array{label: string, unit_id: int|null, total: int, average: float}>
+     */
+    private function unitDistribution(mixed $base): Collection
+    {
+        $rows = (clone $base)
+            ->select('quality_evaluations.id', 'quality_evaluations.employee_id', 'quality_evaluations.dteval')
+            ->selectRaw('coalesce(quality_evaluations.score_final, quality_evaluations.score) as avg_score')
+            ->get();
+
+        $unitMap = $this->historicalUnits->unitMapForEvaluations($rows);
+
+        $unitIds = collect($unitMap)->filter(fn ($unit) => $unit !== null)->unique()->values();
+        $unitNames = [];
+        foreach ($unitIds as $id) {
+            $unitNames[$id] = $this->unitLookup->findById((int) $id)?->name ?? "Unidad #{$id}";
+        }
+
+        return $rows
+            ->groupBy(fn ($row) => $unitMap[(string) $row->id] ?? 'none')
+            ->map(fn ($items, $key) => [
+                'label' => $key === 'none' ? 'Sin adscripción' : (string) ($unitNames[$key] ?? '—'),
+                'unit_id' => $key === 'none' ? null : (int) $key,
+                'total' => $items->count(),
+                'average' => round((float) $items->avg('avg_score'), 1),
+            ])
+            ->sortByDesc('total')
+            ->values();
     }
 
     /**
@@ -255,9 +321,11 @@ final class BuildQualityDashboardAction
      * @param  array<string, mixed>  $filters
      * @return array<int, array{label: string, value: string, level: string}>
      */
-    private function alerts(array $filters, ?User $viewer = null): array
+    private function alerts(array $filters, ?User $viewer = null, ?int $unitId = null, ?array $unitEmployeeIds = null, ?string $from = null, ?string $to = null): array
     {
         $alerts = [];
+
+        $rangeIds = $unitEmployeeIds === null ? null : ($unitEmployeeIds === [] ? [0] : $unitEmployeeIds);
 
         $scopedBase = fn () => Evaluation::query()
             ->operational()
@@ -272,6 +340,7 @@ final class BuildQualityDashboardAction
             ->whereIn('status', [EvaluationStatus::Pending->value, EvaluationStatus::InProgress->value])
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
+            ->when($rangeIds !== null, fn ($query) => $query->whereIn('employee_id', $rangeIds))
             ->count();
 
         if ($overdue > 0) {
@@ -282,6 +351,7 @@ final class BuildQualityDashboardAction
             ->where('status', EvaluationStatus::Completed->value)
             ->where('has_redflag', true)
             ->whereBetween('dteval', [now()->subDays(7)->toDateString(), now()->toDateString()])
+            ->when($unitId !== null, fn ($query) => $this->historicalUnits->applyEvaluationInUnit($query, $unitId))
             ->count();
 
         if ($critical > 0) {
@@ -291,6 +361,7 @@ final class BuildQualityDashboardAction
         $pendingFeedback = $scopedBase()
             ->where('status', EvaluationStatus::Completed->value)
             ->where('feedback_status', FeedbackStatus::None->value)
+            ->when($rangeIds !== null, fn ($query) => $query->whereIn('employee_id', $rangeIds))
             ->count();
 
         if ($pendingFeedback > 0) {

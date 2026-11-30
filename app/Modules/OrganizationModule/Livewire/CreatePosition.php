@@ -7,7 +7,7 @@ namespace App\Modules\OrganizationModule\Livewire;
 use App\Modules\OrganizationModule\Actions\CreatePositionAction;
 use App\Modules\OrganizationModule\DTOs\PositionDTO;
 use App\Modules\OrganizationModule\Livewire\Forms\PositionForm;
-use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use Livewire\Component;
 
@@ -22,6 +22,7 @@ class CreatePosition extends Component
         $this->form->validate();
 
         $dto = PositionDTO::fromArray([
+            'organizational_unit_id' => $this->form->organizational_unit_id,
             'department_id' => $this->form->department_id,
             'name' => $this->form->name,
             'position_code' => $this->form->position_code,
@@ -40,9 +41,9 @@ class CreatePosition extends Component
         $this->form->reset();
     }
 
-    public function getDepartmentsProperty()
+    public function getOrganizationalUnitsProperty()
     {
-        return Department::with('directorate')->orderBy('name')->get();
+        return OrganizationalUnit::query()->where('is_active', true)->orderBy('name')->get();
     }
 
     public function render()

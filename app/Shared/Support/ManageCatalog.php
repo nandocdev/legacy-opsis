@@ -20,6 +20,7 @@ trait ManageCatalog
 
     public function create(): void
     {
+        $this->authorize('create', $this->catalogModel());
         $this->resetForm();
         $this->showModal = true;
     }
@@ -28,6 +29,7 @@ trait ManageCatalog
     {
         $modelClass = $this->catalogModel();
         $record = $modelClass::findOrFail($id);
+        $this->authorize('update', $record);
         $this->loadForm($record);
         $this->showModal = true;
     }
@@ -53,7 +55,7 @@ trait ManageCatalog
 
     protected function authorizeIfNeeded(object $record): void
     {
-        // Override in component to add authorization
+        $this->authorize('delete', $record);
     }
 
     abstract protected function resetForm(): void;

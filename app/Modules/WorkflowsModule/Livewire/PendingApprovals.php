@@ -25,12 +25,12 @@ class PendingApprovals extends Component
 
         $this->authorize('approve', $workflow);
 
-        $employee = Auth::user()->employee;
-        if (! $employee) {
+        $userId = Auth::id();
+        if (! $userId) {
             return;
         }
 
-        $action->execute($workflow, $employee->id);
+        $action->execute($workflow, (int) $userId);
 
         \Flux::toast('Solicitud aprobada correctamente.');
     }
@@ -48,12 +48,12 @@ class PendingApprovals extends Component
         $workflow = WorkflowRequest::with('approvals')->findOrFail($this->selectedRequestId);
         $this->authorize('reject', $workflow);
 
-        $employee = Auth::user()->employee;
-        if (! $employee) {
+        $userId = Auth::id();
+        if (! $userId) {
             return;
         }
 
-        $action->execute($workflow, $employee->id, $this->rejectReason ?? '');
+        $action->execute($workflow, (int) $userId, $this->rejectReason ?? '');
 
         $this->reset(['selectedRequestId', 'rejectReason']);
         \Flux::toast('Solicitud rechazada.');
@@ -61,11 +61,11 @@ class PendingApprovals extends Component
 
     public function render()
     {
-        $employee = Auth::user()->employee;
+        $userId = Auth::id();
 
-        $pendingRequests = $employee
+        $pendingRequests = $userId
             ? WorkflowRequest::with(['requester', 'approvals'])
-                ->forApprover($employee->id)
+                ->forApprover((int) $userId)
                 ->orderBy('created_at', 'desc')
                 ->paginate(10)
             : collect();

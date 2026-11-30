@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\OperationsModule\Actions\GetEmployeePerformanceAction;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\EmployeeOrganizationalAssignment;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use App\Shared\Support\Metrics\MetricFormulas;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -55,17 +58,23 @@ class TeamPerformanceSummary extends Component
             return;
         }
 
-        $managedIds = $user->hasRole(['admin', 'wfm', 'director'])
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id);
+
+        $managedIds = $context->allowsAll()
             ? null
-            : $employee->getManagedTeamIds();
+            : $scopeService->resolveOperationalTeamIds((int) $user->id, (int) $employee->id);
 
         // Validar acceso al teamId si viene por URL
-        if ($this->teamId && $managedIds !== null && ! in_array($this->teamId, $managedIds)) {
+        if ($this->teamId && $managedIds !== null && ! in_array($this->teamId, $managedIds, true)) {
             $this->teamId = null;
         }
 
-        if ($this->teamId === null && $employee->team_id) {
-            $this->teamId = $employee->team_id;
+        if ($this->teamId === null) {
+            $this->teamId = $employee->currentTeamMember()->value('team_id') ?? $employee->team_id;
+            if ($this->teamId && $managedIds !== null && ! in_array((int) $this->teamId, $managedIds, true)) {
+                $this->teamId = $managedIds[0] ?? null;
+            }
         }
 
         $this->loadTeamPerformance(app(GetEmployeePerformanceAction::class));
@@ -103,14 +112,16 @@ class TeamPerformanceSummary extends Component
             return collect();
         }
 
-        if ($user->hasRole(['admin', 'wfm', 'director'])) {
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id);
+
+        if ($context->allowsAll()) {
             return Team::active()->orderBy('name')->get();
         }
 
-        // Obtener equipos gestionados directa o indirectamente
-        $managedIds = $employee->getManagedTeamIds();
+        $managedIds = $scopeService->resolveOperationalTeamIds((int) $user->id, (int) $employee->id);
 
-        return Team::whereIn('id', $managedIds)
+        return Team::whereIn('id', $managedIds === [] ? [0] : $managedIds)
             ->active()
             ->orderBy('name')
             ->get();
@@ -125,7 +136,13 @@ class TeamPerformanceSummary extends Component
             return;
         }
 
-        $employees = Employee::where('team_id', $this->teamId)
+        $user = auth()->user();
+        $visibleIds = $user
+            ? app(OperationsOrganizationalScopeService::class)->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, null, $this->selectedDate)
+            : [];
+
+        $employees = Employee::whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $this->teamId)->where('is_active', true))
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('id', $visibleIds === [] ? [0] : $visibleIds))
             ->active()
             ->orderBy('first_name')
             ->get();
@@ -227,8 +244,24 @@ class TeamPerformanceSummary extends Component
 
     public function render()
     {
+        $unitResponsible = null;
+        if ($this->teamId) {
+            $memberEmployeeIds = Employee::whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $this->teamId)->where('is_active', true))
+                ->pluck('id');
+            $unitId = $memberEmployeeIds->isNotEmpty()
+                ? EmployeeOrganizationalAssignment::activeAt($this->selectedDate)
+                    ->whereIn('employee_id', $memberEmployeeIds)
+                    ->value('organizational_unit_id')
+                : null;
+            if ($unitId !== null) {
+                $unitResponsible = app(OrganizationalUnitResponsibilityQueryInterface::class)
+                    ->getCurrentResponsible((int) $unitId, $this->selectedDate);
+            }
+        }
+
         return view('operations::livewire.team-performance-summary', [
             'teams' => $this->teams,
+            'unitResponsible' => $unitResponsible,
         ])->layout('layouts.app');
     }
 }

@@ -27,7 +27,7 @@ class TicketDetail extends Component
 
     public function mount(HelpdeskTicket $ticket): void
     {
-        $this->ticket = $ticket->load(['category', 'creator.position', 'assignedAgent']);
+        $this->ticket = $ticket->load(['category', 'creator.employee.position', 'assignedAgent']);
 
         Gate::authorize('view', $this->ticket);
 
@@ -36,6 +36,8 @@ class TicketDetail extends Component
 
     public function addComment(AddCommentAction $action): void
     {
+        Gate::authorize('view', $this->ticket);
+
         $this->validate();
 
         $employee = Auth::user()->employee;
@@ -91,7 +93,7 @@ class TicketDetail extends Component
     {
         return view('helpdesk::livewire.ticket-detail', [
             'comments' => $this->ticket->comments()
-                ->with('author.position')
+                ->with('author.employee.position')
                 ->orderBy('created_at', 'asc')
                 ->get(),
         ])->layout('layouts.app');

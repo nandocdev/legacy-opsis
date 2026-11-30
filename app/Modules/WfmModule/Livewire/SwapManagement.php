@@ -14,6 +14,7 @@ use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Notifications\SwapStatusChangedNotification;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
 use App\Shared\Events\ShiftSwapAccepted;
@@ -149,7 +150,7 @@ class SwapManagement extends Component
                 return $query->whereRaw('1 = 0');
             }
 
-            return $query->whereIn('status', ['pending', 'accepted']);
+            return $this->applyOrganizationalScope($query->whereIn('status', ['pending', 'accepted']));
         }
 
         if ($this->tab === 'all') {
@@ -157,7 +158,7 @@ class SwapManagement extends Component
                 return $query->whereRaw('1 = 0');
             }
 
-            return $query;
+            return $this->applyOrganizationalScope($query);
         }
 
         return $query->where(fn ($q) => $q->where('requester_id', $uid)->orWhere('recipient_id', $uid));
@@ -187,8 +188,8 @@ class SwapManagement extends Component
         if (filled($this->teamFilter)) {
             $teamId = (int) $this->teamFilter;
             $query->where(fn ($q) => $q
-                ->whereHas('requester.employee', fn ($sq) => $sq->where('team_id', $teamId))
-                ->orWhereHas('recipient.employee', fn ($sq) => $sq->where('team_id', $teamId)));
+                ->whereHas('requester.employee.currentTeamMember', fn ($sq) => $sq->where('team_id', $teamId)->where('is_active', true))
+                ->orWhereHas('recipient.employee.currentTeamMember', fn ($sq) => $sq->where('team_id', $teamId)->where('is_active', true)));
         }
 
         if (filled($this->shiftDate)) {
@@ -229,15 +230,53 @@ class SwapManagement extends Component
         ];
     }
 
+    private function applyOrganizationalScope(Builder $query): Builder
+    {
+        $user = Auth::user();
+        if (! $user) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+        if ($context->allowsAll()) {
+            return $query;
+        }
+
+        $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+        if ($visibleEmployeeIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->where(fn ($q) => $q
+            ->whereHas('requester.employee', fn ($sq) => $sq->whereIn('id', $visibleEmployeeIds))
+            ->orWhereHas('recipient.employee', fn ($sq) => $sq->whereIn('id', $visibleEmployeeIds)));
+    }
+
     private function teamsForFilter()
     {
-        if ($this->canWfm()) {
+        $user = Auth::user();
+        if (! $user) {
+            return collect();
+        }
+
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+
+        if ($context->allowsAll()) {
             return Team::active()->orderBy('name')->get(['id', 'name']);
         }
 
-        $team = Auth::user()->employee?->team;
+        $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
 
-        return $team ? collect([$team]) : collect();
+        if ($visibleEmployeeIds === []) {
+            return collect();
+        }
+
+        return Team::active()
+            ->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds))
+            ->orderBy('name')
+            ->get(['id', 'name']);
     }
 
     // ── Detalle ──────────────────────────────────────────────

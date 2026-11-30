@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Services;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use App\Shared\Contracts\Schedules\ShiftSwapServiceInterface;
 
 final class ShiftSwapService implements ShiftSwapServiceInterface
@@ -20,7 +22,7 @@ final class ShiftSwapService implements ShiftSwapServiceInterface
             return 0;
         }
 
-        $managedIds = $user->employee->getAllSubordinateIds();
+        $managedIds = app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds((int) $user->employee->id);
         if (empty($managedIds)) {
             if ($user->can('wfm.leaves.manage')) {
                 return ShiftSwapRequest::where('status', 'pending')->count();

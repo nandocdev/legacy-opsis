@@ -5,6 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\ReportingModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 
 class ReportPolicy
 {
@@ -32,12 +37,22 @@ class ReportPolicy
 
     public function viewAll(User $user): bool
     {
-        return $user->hasRole(['admin', 'wfm', 'director', 'chief', 'coordinator']);
+        if ($user->hasRole(['admin', 'wfm', 'director', 'chief', 'coordinator'])) {
+            return true;
+        }
+
+        return app(OrganizationalScopeQueryInterface::class)
+            ->resolveContext((int) $user->id)
+            ->allowsAll();
     }
 
     public function viewTeam(User $user): bool
     {
-        return $user->hasRole('supervisor') && $user->employee?->team_id !== null;
+        if ($user->hasRole('supervisor') && $user->employee?->team_id !== null) {
+            return true;
+        }
+
+        return app(OrganizationalScopeQueryInterface::class)->getUserScopes((int) $user->id) !== [];
     }
 
     /**
@@ -92,9 +107,81 @@ class ReportPolicy
         }
 
         if ($this->viewTeam($user)) {
-            return (int) $user->employee->team_id;
+            return (int) ($user->employee?->team_id ?? 0);
         }
 
         return 0;
+    }
+
+    /**
+     * Unidades organizacionales accesibles para reportes (`null` = acceso global, `[]` = sin acceso).
+     *
+     * @return array<int, int>|null
+     */
+    public function accessibleOrganizationalUnitIds(User $user): ?array
+    {
+        $context = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id);
+
+        if ($this->viewAll($user) || $context->allowsAll()) {
+            return null;
+        }
+
+        return $context->accessibleUnitIds;
+    }
+
+    public function canAccessUnit(User $user, int $unitId): bool
+    {
+        $allowed = $this->accessibleOrganizationalUnitIds($user);
+
+        return $allowed === null || in_array($unitId, $allowed, true);
+    }
+
+    public function scopeFilters(User $user, ReportFilterDTO $filters): ReportFilterDTO
+    {
+        abort_unless($this->canAccessReports($user), 403);
+
+        $accessibleUnitIds = $this->accessibleOrganizationalUnitIds($user);
+        if ($accessibleUnitIds === null) {
+            return $filters;
+        }
+
+        $ownEmployee = Employee::where('user_id', $user->id)->first(['id', 'team_id']);
+        if ($ownEmployee !== null) {
+            foreach (app(OrganizationalUnitResponsibilityQueryInterface::class)->getUnitsByResponsibleEmployee((int) $ownEmployee->id) as $resp) {
+                $accessibleUnitIds[] = (int) $resp->organizationalUnitId;
+            }
+            $accessibleUnitIds = array_values(array_unique(array_map('intval', $accessibleUnitIds)));
+        }
+
+        if ($filters->organizationalUnitId !== null && ! in_array($filters->organizationalUnitId, $accessibleUnitIds, true)) {
+            abort(403);
+        }
+
+        $allowedEmployeeIds = $ownEmployee !== null
+            ? array_values(array_unique(array_merge(
+                [(int) $ownEmployee->id],
+                app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds((int) $ownEmployee->id)
+            )))
+            : [];
+
+        $teamScope = $this->teamScopeId($user);
+        if ($accessibleUnitIds === [] && $allowedEmployeeIds === [] && ($teamScope === 0 || $teamScope === null)) {
+            abort(403);
+        }
+
+        return new ReportFilterDTO(
+            dateFrom: $filters->dateFrom,
+            dateTo: $filters->dateTo,
+            format: $filters->format,
+            teamId: $filters->teamId ?? ($teamScope > 0 ? $teamScope : null),
+            employeeId: $filters->employeeId,
+            queueId: $filters->queueId,
+            justified: $filters->justified,
+            originType: $filters->originType,
+            interval: $filters->interval,
+            organizationalUnitId: $filters->organizationalUnitId,
+            accessibleUnitIds: $accessibleUnitIds,
+            allowedEmployeeIds: $allowedEmployeeIds,
+        );
     }
 }

@@ -15,6 +15,7 @@ class DailyKpi extends BaseModel
         'granularity',
         'dim_employee_id',
         'dim_team_id',
+        'organizational_unit_id',
         'dim_queue_id',
         'occupancy',
         'utilization',

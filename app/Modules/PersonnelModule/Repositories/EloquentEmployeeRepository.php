@@ -7,7 +7,7 @@ namespace App\Modules\PersonnelModule\Repositories;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Contracts\Employees\EmployeeInterface;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
-use Illuminate\Support\Facades\DB;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 
 final class EloquentEmployeeRepository implements EmployeeRepositoryInterface
 {
@@ -70,17 +70,7 @@ final class EloquentEmployeeRepository implements EmployeeRepositoryInterface
 
     public function getSubordinateIds(int $employeeId): array
     {
-        $results = DB::select('
-            WITH RECURSIVE subordinates_tree AS (
-                SELECT id FROM employees WHERE parent_id = ?
-                UNION ALL
-                SELECT e.id FROM employees e
-                INNER JOIN subordinates_tree st ON e.parent_id = st.id
-            )
-            SELECT id FROM subordinates_tree
-        ', [$employeeId]);
-
-        return array_map(fn ($row) => (int) $row->id, $results);
+        return app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds($employeeId);
     }
 
     public function search(string $query): array

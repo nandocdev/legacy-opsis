@@ -26,6 +26,7 @@ class DatabaseSeeder extends Seeder
             EmployeeSeeder::class,
             TeamManagerSeeder::class,
             TeamMemberSeeder::class,
+            OrganizationalTransitionSeeder::class,
             CommunicationsModuleSeeder::class,
             QueueSeeder::class,
             CaseSubtypesSeeder::class,

@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 
@@ -31,7 +32,7 @@ class Employee extends Model implements EmployeeInterface
         'employee_number', 'username', 'cisco_username', 'first_name', 'last_name', 'email',
         'birth_date', 'gender', 'blood_type', 'phone', 'mobile_phone', 'address',
         'township_id', 'department_id', 'position_id', 'team_id', 'employment_status_id',
-        'parent_id', 'user_id', 'hire_date', 'salary', 'is_active', 'is_manager', 'metadata',
+        'user_id', 'hire_date', 'salary', 'is_active', 'is_manager', 'metadata',
         'base_schedule_id',
     ];
 
@@ -82,9 +83,32 @@ class Employee extends Model implements EmployeeInterface
         return $this->employmentStatus();
     }
 
-    // Jerarquía Operativa (Adjacency List, self-referencing sobre employees.id).
-    // parent_id es una FK a employees.id (ver constraint employees_parent_id_foreign),
-    // NO un users.id. El empleado gestor se obtiene mediante esta relación.
+    public function organizationalAssignments(): HasMany
+    {
+        return $this->hasMany(EmployeeOrganizationalAssignment::class);
+    }
+
+    public function currentOrganizationalAssignment(): HasOne
+    {
+        return $this->hasOne(EmployeeOrganizationalAssignment::class)->whereNull('valid_until');
+    }
+
+    public function supervisors(): HasMany
+    {
+        return $this->hasMany(EmployeeSupervisor::class, 'employee_id');
+    }
+
+    public function currentSupervisor(): HasOne
+    {
+        return $this->hasOne(EmployeeSupervisor::class, 'employee_id')->whereNull('valid_until');
+    }
+
+    public function supervisedEmployees(): HasMany
+    {
+        return $this->hasMany(EmployeeSupervisor::class, 'supervisor_employee_id')->whereNull('valid_until');
+    }
+
+    // Jerarquía Operativa (Adjacency List heredada; consultar employee_supervisors como fuente de verdad).
     public function manager(): BelongsTo
     {
         return $this->belongsTo(Employee::class, 'parent_id');
@@ -97,7 +121,7 @@ class Employee extends Model implements EmployeeInterface
 
     /**
      * Obtiene recursivamente todos los IDs de los subordinados (toda la rama descendente).
-     * [PERFORMANCE] Usa una CTE recursiva en PostgreSQL para evitar N+1 y Lazy Loading.
+     * [PERFORMANCE] Usa CTE recursivo sobre employee_supervisors (fuente de verdad).
      *
      * @return array<int>
      */
@@ -105,10 +129,16 @@ class Employee extends Model implements EmployeeInterface
     {
         $results = DB::select('
             WITH RECURSIVE subordinates_tree AS (
-                SELECT id FROM employees WHERE parent_id = ?
+                SELECT employee_id AS id, ARRAY[employee_id] AS visited
+                FROM employee_supervisors
+                WHERE supervisor_employee_id = ?
+                  AND valid_until IS NULL
                 UNION ALL
-                SELECT e.id FROM employees e
-                INNER JOIN subordinates_tree st ON e.parent_id = st.id
+                SELECT es.employee_id AS id, st.visited || es.employee_id
+                FROM employee_supervisors es
+                INNER JOIN subordinates_tree st ON es.supervisor_employee_id = st.id
+                WHERE es.valid_until IS NULL
+                  AND NOT (es.employee_id = ANY(st.visited))
             )
             SELECT id FROM subordinates_tree
         ', [$this->id]);

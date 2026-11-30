@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
-use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\AssignTeamWeeklyScheduleAction;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyTeamAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Livewire\Component;
 
 class WeeklyPlanningTeams extends Component
@@ -115,10 +115,17 @@ class WeeklyPlanningTeams extends Component
 
         $query = Team::with('supervisor')->where('is_active', true);
 
-        // Si no es admin/wfm, filtrar por subordinación
-        if (! $user->hasRole(['admin', 'wfm', 'director']) && $employee) {
-            $teamIds = $employee->getManagedTeamIds(); // Asumiendo que este helper existe en Employee
-            $query->whereIn('id', $teamIds);
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+
+        if (! $context->allowsAll()) {
+            $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id, 'schedules.view_all');
+
+            if ($visibleEmployeeIds === []) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds));
+            }
         }
 
         return view('wfm::livewire.weekly-planning-teams', [

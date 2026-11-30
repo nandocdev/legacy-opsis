@@ -12,7 +12,9 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Models\WeeklyTeamAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -63,6 +65,20 @@ class TeamWeeklyPlanning extends Component
 
     public function mount(WeeklySchedule $week, Team $team): void
     {
+        $user = Auth::user();
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+
+        if (! $context->allowsAll()) {
+            $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+            $memberAllowed = $team->members()
+                ->where('is_active', true)
+                ->whereIn('employee_id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds)
+                ->exists();
+
+            abort_unless($memberAllowed, 403);
+        }
+
         $this->week = $week;
         $this->team = $team;
 

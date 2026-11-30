@@ -46,7 +46,7 @@ final class StoreCalibrationAction
                 'calibration_status' => CalibrationStatus::Agreed,
             ]);
 
-            CalibrationCreated::dispatch($calibration);
+            DB::afterCommit(static fn () => CalibrationCreated::dispatch($calibration));
 
             return $calibration;
         });

@@ -20,6 +20,7 @@ class Position extends Model
 
     protected $fillable = [
         'department_id',
+        'organizational_unit_id',
         'name',
         'description',
         'position_code',
@@ -33,10 +34,18 @@ class Position extends Model
     ];
 
     /**
-     * Departamento al que pertenece este cargo.
+     * Departamento al que pertenece este cargo (legacy).
      */
     public function department(): BelongsTo
     {
         return $this->belongsTo(Department::class);
+    }
+
+    /**
+     * Unidad organizacional oficial a la que pertenece este cargo.
+     */
+    public function organizationalUnit(): BelongsTo
+    {
+        return $this->belongsTo(OrganizationalUnit::class, 'organizational_unit_id');
     }
 }

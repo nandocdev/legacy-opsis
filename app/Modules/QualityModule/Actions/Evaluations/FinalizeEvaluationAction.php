@@ -35,7 +35,7 @@ final class FinalizeEvaluationAction
                 'tmeval' => now()->toTimeString(),
             ]);
 
-            EvaluationCreated::dispatch($locked);
+            DB::afterCommit(static fn () => EvaluationCreated::dispatch($locked));
 
             return $locked->refresh();
         });

@@ -33,6 +33,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.view',
             'roles.create',
             'roles.edit',
+            'organizational_scopes.viewAny',
+            'organizational_scopes.manage',
             'admin.system',
 
             // Organization Module
@@ -258,6 +260,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'quality.coaching.view',
             'quality.coaching.manage',
             'quality.analytics.view',
+            'quality.access.all',
 
             // Workflows Module
             'workflows.viewAny',
@@ -452,6 +455,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'knowledge.viewAny',
             'quality.evaluations.view',
             'quality.dashboard.view',
+            'quality.access.all',
             'employees.salary.view',
             'employees.salary.edit',
         ]);
@@ -522,6 +526,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.forms.view',
                 'quality.redflags.view',
                 'quality.analytics.view',
+                'quality.access.all',
             ],
             'quality-admin' => [
                 'quality.evaluations.view',
@@ -554,6 +559,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.redflags.view',
                 'quality.redflags.manage',
                 'quality.analytics.view',
+                'quality.access.all',
             ],
             'auditor' => [
                 'quality.evaluations.view',
@@ -566,6 +572,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.calibrations.result.view',
                 'quality.coaching.view',
                 'quality.analytics.view',
+                'quality.access.all',
                 'reports.export',
             ],
         ];

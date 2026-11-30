@@ -9,14 +9,17 @@ use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\OperationsModule\Models\AgentIntervalMetric;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\EmployeeOrganizationalAssignment;
 use App\Modules\PersonnelModule\Models\Skill;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -37,6 +40,9 @@ final class RefreshDataMartJob implements ShouldQueue
 
     public int $backoff = 60;
 
+    /** @var array<string, array{team_id: ?int, organizational_unit_id: ?int}> */
+    private array $historicalContextCache = [];
+
     public function __construct(
         private readonly ?CarbonInterface $startDate = null,
         private readonly ?CarbonInterface $endDate = null,
@@ -46,61 +52,102 @@ final class RefreshDataMartJob implements ShouldQueue
 
     public function middleware(): array
     {
-        return [new WithoutOverlapping('refresh_datamart')];
+        return [(new WithoutOverlapping('refresh_datamart'))->expireAfter(600)];
     }
 
     public function handle(): void
     {
         $start = $this->startDate ?? CarbonImmutable::yesterday()->startOfDay();
         $end = $this->endDate ?? CarbonImmutable::now()->endOfDay();
+        $this->historicalContextCache = [];
 
-        Log::info('DataMart refresh started', ['from' => $start->toDateString(), 'to' => $end->toDateString()]);
+        Log::info("Refreshing DataMart from {$start->toDateString()} to {$end->toDateString()}");
 
-        $this->refreshDimensions();
-        $this->refreshFactCalls($start, $end);
-        $this->refreshFactSchedule($start, $end);
-        $this->refreshFactQuality($start, $end);
-        $this->refreshFactAbsence($start, $end);
-        $this->refreshFactAgentInterval($start, $end);
+        DB::transaction(function () use ($start, $end): void {
+            if (DB::getDriverName() === 'pgsql') {
+                DB::statement("SELECT pg_advisory_xact_lock(hashtext('analytics:refresh_datamart'))");
+            }
+
+            $this->refreshDimensions();
+            $this->refreshFactCalls($start, $end);
+            $this->refreshFactSchedule($start, $end);
+            $this->refreshFactQuality($start, $end);
+            $this->refreshFactAbsence($start, $end);
+            $this->refreshFactAgentInterval($start, $end);
+        });
 
         Log::info('DataMart refresh completed');
     }
 
     private function refreshDimensions(): void
     {
-        // TRUNCATE con CASCADE para evitar FK locks y en transacción
-        // Si hay jobs concurrentes, WithoutOverlapping evita doble ejecución
-        DB::transaction(function (): void {
-            DB::statement('TRUNCATE TABLE dim_employee, dim_team, dim_department, dim_queue, dim_shift, dim_skill CASCADE');
-        });
-
-        Employee::with(['team', 'department', 'position', 'manager'])->chunk(100, function ($employees): void {
-            $batch = [];
-            foreach ($employees as $e) {
-                $batch[] = [
-                    'employee_id' => $e->id,
-                    'employee_number' => $e->employee_number,
-                    'full_name' => $e->full_name,
-                    'email' => $e->email,
-                    'team_id' => $e->team_id,
-                    'team_name' => $e->team?->name,
-                    'department_id' => $e->department_id,
-                    'department_name' => $e->department?->name,
-                    'position_id' => $e->position_id,
-                    'position_name' => $e->position?->name,
-                    'supervisor_id' => $e->parent_id,
-                    'supervisor_name' => $e->manager?->full_name,
-                    'hire_date' => $e->hire_date,
-                    'is_active' => $e->is_active,
-                    'is_manager' => $e->is_manager,
+        $unitRows = [];
+        $unitNames = [];
+        $walkTree = static function (array $nodes) use (&$walkTree, &$unitRows, &$unitNames): void {
+            foreach ($nodes as $node) {
+                $unit = $node->unit;
+                $unitNames[$unit->id] = $unit->name;
+                $unitRows[] = [
+                    'organizational_unit_id' => $unit->id,
+                    'code' => $unit->code,
+                    'name' => $unit->name,
+                    'unit_type' => $unit->type,
+                    'parent_id' => $unit->parentId,
+                    'is_active' => $unit->isActive,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
+                if ($node->children !== []) {
+                    $walkTree($node->children);
+                }
             }
-            if ($batch !== []) {
-                DB::table('dim_employee')->upsert($batch, ['employee_id'], ['employee_number', 'full_name', 'email', 'team_id', 'team_name', 'department_id', 'department_name', 'position_id', 'position_name', 'supervisor_id', 'supervisor_name', 'hire_date', 'is_active', 'is_manager', 'updated_at']);
-            }
-        });
+        };
+        $walkTree(app(OrganizationalStructureQueryInterface::class)->getTree(false)->roots);
+
+        if ($unitRows !== []) {
+            DB::table('dim_organizational_unit')->upsert(
+                $unitRows,
+                ['organizational_unit_id'],
+                ['code', 'name', 'unit_type', 'parent_id', 'is_active', 'updated_at']
+            );
+        }
+
+        Employee::with(['team', 'department', 'position', 'currentSupervisor.supervisor', 'currentOrganizationalAssignment'])
+            ->chunk(100, function ($employees) use ($unitNames): void {
+                $batch = [];
+                foreach ($employees as $e) {
+                    $unitId = $e->currentOrganizationalAssignment?->organizational_unit_id;
+                    $supervisor = $e->currentSupervisor?->supervisor;
+                    $batch[] = [
+                        'employee_id' => $e->id,
+                        'employee_number' => $e->employee_number,
+                        'full_name' => $e->full_name,
+                        'email' => $e->email,
+                        'team_id' => $e->team_id,
+                        'team_name' => $e->team?->name,
+                        'department_id' => $e->department_id,
+                        'department_name' => $e->department?->name,
+                        'organizational_unit_id' => $unitId,
+                        'organizational_unit_name' => $unitId !== null ? ($unitNames[$unitId] ?? null) : null,
+                        'position_id' => $e->position_id,
+                        'position_name' => $e->position?->name,
+                        'supervisor_id' => $e->currentSupervisor?->supervisor_employee_id,
+                        'supervisor_name' => $supervisor?->full_name,
+                        'hire_date' => $e->hire_date,
+                        'is_active' => $e->is_active,
+                        'is_manager' => $e->is_manager,
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ];
+                }
+                if ($batch !== []) {
+                    DB::table('dim_employee')->upsert(
+                        $batch,
+                        ['employee_id'],
+                        ['employee_number', 'full_name', 'email', 'team_id', 'team_name', 'department_id', 'department_name', 'organizational_unit_id', 'organizational_unit_name', 'position_id', 'position_name', 'supervisor_id', 'supervisor_name', 'hire_date', 'is_active', 'is_manager', 'updated_at']
+                    );
+                }
+            });
 
         Team::with('supervisor')->chunk(100, function ($teams): void {
             $batch = [];
@@ -146,7 +193,7 @@ final class RefreshDataMartJob implements ShouldQueue
                     'name' => $q->name,
                     'channel_name' => $q->channel?->name,
                     'aht_goal' => $q->aht_goal ?? 300,
-                    'is_active' => $q->is_active,
+                    'is_active' => $q->is_active ?? true,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -164,28 +211,26 @@ final class RefreshDataMartJob implements ShouldQueue
                     'name' => $s->name,
                     'start_time' => $s->start_time,
                     'end_time' => $s->end_time,
-                    'total_minutes' => $s->total_minutes,
-                    'lunch_minutes' => $s->lunch_minutes ?? 45,
-                    'break_minutes' => $s->break_minutes ?? 15,
-                    'is_active' => $s->is_active,
+                    'total_minutes' => $s->total_minutes ?? 480,
+                    'is_active' => $s->is_active ?? true,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
             }
             if ($batch !== []) {
-                DB::table('dim_shift')->upsert($batch, ['shift_id'], ['name', 'start_time', 'end_time', 'total_minutes', 'lunch_minutes', 'break_minutes', 'is_active', 'updated_at']);
+                DB::table('dim_shift')->upsert($batch, ['shift_id'], ['name', 'start_time', 'end_time', 'total_minutes', 'is_active', 'updated_at']);
             }
         });
 
         Skill::chunk(100, function ($skills): void {
             $batch = [];
-            foreach ($skills as $s) {
+            foreach ($skills as $sk) {
                 $batch[] = [
-                    'skill_id' => $s->id,
-                    'name' => $s->name,
-                    'code' => $s->code,
-                    'category' => $s->category,
-                    'is_active' => $s->is_active,
+                    'skill_id' => $sk->id,
+                    'name' => $sk->name,
+                    'code' => $sk->code,
+                    'category' => $sk->category,
+                    'is_active' => $sk->is_active ?? true,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -199,7 +244,7 @@ final class RefreshDataMartJob implements ShouldQueue
     private function refreshFactCalls(CarbonInterface $start, CarbonInterface $end): void
     {
         $records = AgentCallPerformance::whereBetween('start_time', [$start, $end])
-            ->with(['employee.team', 'employee.department'])
+            ->with(['employee'])
             ->get();
 
         if ($records->isEmpty()) {
@@ -222,14 +267,16 @@ final class RefreshDataMartJob implements ShouldQueue
             $intervalId = $slot + 1;
 
             $employee = $r->employee;
+            $ctx = $r->employee_id ? $this->resolveHistoricalContext((int) $r->employee_id, $dateStr, $employee) : ['team_id' => null, 'organizational_unit_id' => null];
 
             $batch[] = [
                 'dim_date_id' => (int) str_replace('-', '', $dateStr),
                 'dim_interval_id' => $intervalId,
                 'dim_employee_id' => $r->employee_id,
                 'dim_queue_id' => null,
-                'dim_team_id' => $employee?->team_id,
+                'dim_team_id' => $ctx['team_id'],
                 'dim_department_id' => $employee?->department_id,
+                'organizational_unit_id' => $ctx['organizational_unit_id'],
                 'source_call_id' => $r->id,
                 'talk_seconds' => $r->talk_time ?? 0,
                 'hold_seconds' => $r->hold_time ?? 0,
@@ -244,7 +291,12 @@ final class RefreshDataMartJob implements ShouldQueue
             ];
         }
 
-        $this->upsertFact('fact_calls', $batch, ['source_call_id'], ['talk_seconds', 'hold_seconds', 'wrap_seconds', 'handle_seconds']);
+        $this->upsertFact(
+            'fact_calls',
+            $batch,
+            ['source_call_id'],
+            ['dim_team_id', 'organizational_unit_id', 'talk_seconds', 'hold_seconds', 'wrap_seconds', 'handle_seconds']
+        );
     }
 
     private function refreshFactSchedule(CarbonInterface $start, CarbonInterface $end): void
@@ -270,7 +322,7 @@ final class RefreshDataMartJob implements ShouldQueue
                 continue;
             }
 
-            $assignments = WeeklyScheduleAssignment::with(['employee.team', 'employee.department', 'schedule'])
+            $assignments = WeeklyScheduleAssignment::with(['employee', 'schedule'])
                 ->where('weekly_schedule_id', $weeklySchedule->id)
                 ->where('day_of_week', $dayOfWeek)
                 ->where('is_replaced', false)
@@ -282,6 +334,8 @@ final class RefreshDataMartJob implements ShouldQueue
                 if (! $employee) {
                     continue;
                 }
+
+                $ctx = $this->resolveHistoricalContext((int) $a->employee_id, $dateStr, $employee);
 
                 for ($slot = 0; $slot < $intervalsPerDay; $slot++) {
                     $intervalStartTime = sprintf('%02d:%02d:00', intdiv($slot * $intervalMinutes, 60), ($slot * $intervalMinutes) % 60);
@@ -298,8 +352,9 @@ final class RefreshDataMartJob implements ShouldQueue
                         'dim_date_id' => (int) str_replace('-', '', $dateStr),
                         'dim_interval_id' => $intervalId,
                         'dim_employee_id' => $a->employee_id,
-                        'dim_team_id' => $employee->team_id,
+                        'dim_team_id' => $ctx['team_id'],
                         'dim_department_id' => $employee->department_id,
+                        'organizational_unit_id' => $ctx['organizational_unit_id'],
                         'dim_shift_id' => $a->schedule_id,
                         'scheduled_start' => $scheduledStart,
                         'scheduled_end' => $scheduledEnd,
@@ -313,7 +368,12 @@ final class RefreshDataMartJob implements ShouldQueue
                 }
             }
 
-            $this->upsertFact('fact_schedule', $batch, ['dim_date_id', 'dim_interval_id', 'dim_employee_id'], ['scheduled_minutes', 'is_off']);
+            $this->upsertFact(
+                'fact_schedule',
+                $batch,
+                ['dim_date_id', 'dim_interval_id', 'dim_employee_id'],
+                ['dim_team_id', 'organizational_unit_id', 'scheduled_minutes', 'is_off']
+            );
             $current = $current->addDay();
         }
     }
@@ -323,15 +383,19 @@ final class RefreshDataMartJob implements ShouldQueue
         Evaluation::query()
             ->operational()
             ->whereBetween('dteval', [$start->toDateString(), $end->toDateString()])
-            ->with(['employee.team', 'queue'])
-            ->chunk(100, function ($evaluations) {
+            ->with(['employee', 'queue'])
+            ->chunk(100, function ($evaluations): void {
                 $batch = [];
                 foreach ($evaluations as $ev) {
+                    $dateStr = $ev->dteval?->toDateString() ?? $ev->created_at?->toDateString() ?? now()->toDateString();
+                    $ctx = $this->resolveHistoricalContext((int) $ev->employee_id, $dateStr, $ev->employee);
+
                     $batch[] = [
-                        'dim_date_id' => (int) str_replace('-', '', $ev->dteval?->toDateString() ?? $ev->created_at?->toDateString() ?? now()->toDateString()),
+                        'dim_date_id' => (int) str_replace('-', '', $dateStr),
                         'dim_employee_id' => $ev->employee_id,
                         'dim_queue_id' => $ev->queue_id,
-                        'dim_team_id' => $ev->employee?->team_id,
+                        'dim_team_id' => $ctx['team_id'],
+                        'organizational_unit_id' => $ctx['organizational_unit_id'],
                         'source_evaluation_id' => $ev->id,
                         'score' => $ev->score_final ?? $ev->score,
                         'max_score' => $ev->max_score_applicable ?? 100,
@@ -343,13 +407,25 @@ final class RefreshDataMartJob implements ShouldQueue
                         'updated_at' => now(),
                     ];
                 }
-                $this->upsertFact('fact_quality', $batch, ['source_evaluation_id'], ['score', 'score_pct']);
+                $this->upsertFact(
+                    'fact_quality',
+                    $batch,
+                    ['source_evaluation_id'],
+                    ['dim_team_id', 'organizational_unit_id', 'score', 'score_pct']
+                );
             });
     }
 
     private function refreshFactAbsence(CarbonInterface $start, CarbonInterface $end): void
     {
-        $exceptions = ScheduleException::with(['employee.team', 'employee.department', 'reason'])
+        $startDim = (int) str_replace('-', '', $start->toDateString());
+        $endDim = (int) str_replace('-', '', $end->toDateString());
+
+        DB::table('fact_absence')
+            ->whereBetween('dim_date_id', [$startDim, $endDim])
+            ->delete();
+
+        $exceptions = ScheduleException::with(['employee', 'reason'])
             ->whereDate('start_at', '<=', $end->toDateString())
             ->whereDate('end_at', '>=', $start->toDateString())
             ->get();
@@ -359,13 +435,17 @@ final class RefreshDataMartJob implements ShouldQueue
             $exStart = $ex->start_at->max($start);
             $exEnd = $ex->end_at->min($end);
             $minutes = (int) ceil($exStart->diffInMinutes($exEnd));
+            $dateStr = $ex->start_at?->toDateString() ?? $start->toDateString();
 
             $employee = $ex->employee;
+            $ctx = $this->resolveHistoricalContext((int) $ex->employee_id, $dateStr, $employee);
+
             $batch[] = [
-                'dim_date_id' => (int) str_replace('-', '', $ex->start_at?->toDateString() ?? $start->toDateString()),
+                'dim_date_id' => (int) str_replace('-', '', $dateStr),
                 'dim_employee_id' => $ex->employee_id,
-                'dim_team_id' => $employee?->team_id,
+                'dim_team_id' => $ctx['team_id'],
                 'dim_department_id' => $employee?->department_id,
+                'organizational_unit_id' => $ctx['organizational_unit_id'],
                 'source_exception_id' => $ex->id,
                 'source_leave_id' => null,
                 'reason_name' => $ex->reason?->name ?? 'Unknown',
@@ -377,7 +457,7 @@ final class RefreshDataMartJob implements ShouldQueue
             ];
         }
 
-        $leaves = LeaveRequest::with(['employee.team', 'employee.department'])
+        $leaves = LeaveRequest::with(['employee'])
             ->whereIn('status', ['approved', 'aprobado'])
             ->whereDate('start_time', '<=', $end->toDateString())
             ->whereDate('end_time', '>=', $start->toDateString())
@@ -387,13 +467,17 @@ final class RefreshDataMartJob implements ShouldQueue
             $lvStart = $lv->start_time->max($start);
             $lvEnd = $lv->end_time->min($end);
             $minutes = (int) ceil($lvStart->diffInMinutes($lvEnd));
+            $dateStr = $lv->start_time?->toDateString() ?? $start->toDateString();
 
             $employee = $lv->employee;
+            $ctx = $this->resolveHistoricalContext((int) $lv->employee_id, $dateStr, $employee);
+
             $batch[] = [
-                'dim_date_id' => (int) str_replace('-', '', $lv->start_time?->toDateString() ?? $start->toDateString()),
+                'dim_date_id' => (int) str_replace('-', '', $dateStr),
                 'dim_employee_id' => $lv->employee_id,
-                'dim_team_id' => $employee?->team_id,
+                'dim_team_id' => $ctx['team_id'],
                 'dim_department_id' => $employee?->department_id,
+                'organizational_unit_id' => $ctx['organizational_unit_id'],
                 'source_exception_id' => null,
                 'source_leave_id' => $lv->id,
                 'reason_name' => $lv->type,
@@ -405,33 +489,39 @@ final class RefreshDataMartJob implements ShouldQueue
             ];
         }
 
-        $this->upsertFact('fact_absence', $batch, ['source_exception_id', 'source_leave_id', 'dim_date_id'], ['duration_minutes']);
+        if ($batch !== []) {
+            DB::table('fact_absence')->insert($batch);
+        }
     }
 
     private function refreshFactAgentInterval(CarbonInterface $start, CarbonInterface $end): void
     {
         $intervalMinutes = 15;
 
-        AgentIntervalMetric::with(['employee.team', 'employee.department'])
+        AgentIntervalMetric::with(['employee'])
             ->whereBetween('interval_start', [$start, $end])
-            ->chunk(100, function ($metrics) use ($intervalMinutes) {
+            ->chunk(100, function ($metrics) use ($intervalMinutes): void {
                 $batch = [];
                 foreach ($metrics as $m) {
                     $ts = $m->interval_start;
                     if (! $ts) {
                         continue;
                     }
+                    $dateStr = $ts->toDateString();
                     $minutesSinceMidnight = (int) $ts->format('H') * 60 + (int) $ts->format('i');
                     $slot = (int) floor($minutesSinceMidnight / $intervalMinutes);
                     $intervalId = $slot + 1;
 
                     $employee = $m->employee;
+                    $ctx = $this->resolveHistoricalContext((int) $m->employee_id, $dateStr, $employee);
+
                     $batch[] = [
-                        'dim_date_id' => (int) str_replace('-', '', $ts->toDateString()),
+                        'dim_date_id' => (int) str_replace('-', '', $dateStr),
                         'dim_interval_id' => $intervalId,
                         'dim_employee_id' => $m->employee_id,
-                        'dim_team_id' => $employee?->team_id,
+                        'dim_team_id' => $ctx['team_id'],
                         'dim_department_id' => $employee?->department_id,
+                        'organizational_unit_id' => $ctx['organizational_unit_id'],
                         'talk_seconds' => $m->talk_seconds,
                         'hold_seconds' => $m->hold_seconds,
                         'ready_seconds' => $m->ready_seconds,
@@ -446,8 +536,47 @@ final class RefreshDataMartJob implements ShouldQueue
                         'updated_at' => now(),
                     ];
                 }
-                $this->upsertFact('fact_agent_interval', $batch, ['dim_date_id', 'dim_interval_id', 'dim_employee_id'], ['talk_seconds', 'hold_seconds', 'calls_handled', 'occupancy']);
+                $this->upsertFact(
+                    'fact_agent_interval',
+                    $batch,
+                    ['dim_date_id', 'dim_interval_id', 'dim_employee_id'],
+                    ['dim_team_id', 'organizational_unit_id', 'talk_seconds', 'hold_seconds', 'calls_handled', 'occupancy']
+                );
             });
+    }
+
+    /**
+     * Resuelve adscripción organizacional y equipo operativo vigentes en la fecha histórica del hecho.
+     *
+     * @return array{team_id: ?int, organizational_unit_id: ?int}
+     */
+    private function resolveHistoricalContext(int $employeeId, string $dateStr, ?Employee $employee): array
+    {
+        $cacheKey = "{$employeeId}:{$dateStr}";
+        if (isset($this->historicalContextCache[$cacheKey])) {
+            return $this->historicalContextCache[$cacheKey];
+        }
+
+        $unitId = EmployeeOrganizationalAssignment::query()
+            ->where('employee_id', $employeeId)
+            ->activeAt($dateStr)
+            ->value('organizational_unit_id');
+
+        $teamId = TeamMember::query()
+            ->where('employee_id', $employeeId)
+            ->whereDate('joined_at', '<=', $dateStr)
+            ->where(static function ($q) use ($dateStr): void {
+                $q->whereNull('left_at')
+                    ->orWhereDate('left_at', '>', $dateStr);
+            })
+            ->orderByDesc('joined_at')
+            ->orderByDesc('id')
+            ->value('team_id');
+
+        return $this->historicalContextCache[$cacheKey] = [
+            'team_id' => $teamId !== null ? (int) $teamId : ($employee?->team_id !== null ? (int) $employee->team_id : null),
+            'organizational_unit_id' => $unitId !== null ? (int) $unitId : null,
+        ];
     }
 
     private function upsertFact(string $table, array $rows, array $uniqueBy, array $updateFields): void
@@ -463,10 +592,8 @@ final class RefreshDataMartJob implements ShouldQueue
         try {
             DB::table($table)->upsert($rows, $uniqueBy, $updateFields);
         } catch (QueryException $e) {
-            // 42P10 = no unique constraint matching ON CONFLICT — facts DW no tienen unique en DDL actual
-            // Fallback idempotente: borra por source_* y reinserta
             if ($e->getCode() === '42P10' || str_contains($e->getMessage(), 'ON CONFLICT')) {
-                Log::warning("upsertFact fallback insert para {$table} (sin unique {$e->getMessage()}) — usando delete+insert");
+                Log::warning("upsertFact fallback insert para {$table} (sin unique {$e->getMessage()})");
                 $this->fallbackInsert($table, $rows, $uniqueBy);
             } else {
                 throw $e;
@@ -476,7 +603,6 @@ final class RefreshDataMartJob implements ShouldQueue
 
     private function fallbackInsert(string $table, array $rows, array $uniqueBy): void
     {
-        // Para fact_* el campo source_* es el identificador idempotente
         $sourceField = collect($uniqueBy)->first(fn (string $c) => str_starts_with($c, 'source_'));
 
         if ($sourceField !== null) {
@@ -484,19 +610,11 @@ final class RefreshDataMartJob implements ShouldQueue
             if ($ids !== []) {
                 DB::table($table)->whereIn($sourceField, $ids)->delete();
             }
-        } else {
-            // Para facts sin source (schedule, interval) borra por ventana dim_date_id/interval
-            // fallback simple: borra por dim_employee_id en rango
-            $employeeIds = collect($rows)->pluck('dim_employee_id')->filter()->unique()->values()->all();
-            if ($employeeIds !== []) {
-                // No borramos todo para no perder histórico fuera de rango; insertamos con ignore de duplicados
-                // Usa insertOrIgnore como último recurso
-                DB::table($table)->insertOrIgnore($rows);
+            DB::table($table)->insert($rows);
 
-                return;
-            }
+            return;
         }
 
-        DB::table($table)->insert($rows);
+        DB::table($table)->insertOrIgnore($rows);
     }
 }

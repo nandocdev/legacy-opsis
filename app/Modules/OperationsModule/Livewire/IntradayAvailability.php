@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
@@ -35,8 +36,15 @@ class IntradayAvailability extends Component
         $telemetryService = app(TelemetryServiceInterface::class);
         $expectedAction = app(ExpectedAgentStateInterface::class);
 
+        $user = auth()->user();
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $visibleIds = $user
+            ? $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id)
+            : [];
+
         $operadorIds = Employee::whereIn('position_id', [1, 2, 5, 11, 13])
-            ->when($this->teamId, fn ($q) => $q->where('team_id', $this->teamId))
+            ->when($visibleIds !== null, fn ($q) => $q->whereIn('id', $visibleIds === [] ? [0] : $visibleIds))
+            ->when($this->teamId, fn ($q) => $q->whereHas('currentTeamMember', fn ($mq) => $mq->where('team_id', $this->teamId)->where('is_active', true)))
             ->pluck('id')
             ->toArray();
 
@@ -67,8 +75,10 @@ class IntradayAvailability extends Component
 
         $employees = Employee::whereIn('id', $operadorIds)->with('team:id,name')->get()->keyBy('id');
 
-        $teamIds = $employees->pluck('team_id')->filter()->unique()->values();
-        $teamOptions = $teamIds->isEmpty()
+        $teamIds = $user
+            ? $scopeService->resolveOperationalTeamIds((int) $user->id, $user->employee?->id)
+            : [];
+        $teamOptions = empty($teamIds)
             ? collect()
             : Team::whereIn('id', $teamIds)->orderBy('name')->get(['id', 'name']);
 

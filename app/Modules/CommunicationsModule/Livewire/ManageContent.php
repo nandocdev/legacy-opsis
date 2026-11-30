@@ -64,7 +64,7 @@ class ManageContent extends Component
     public function mount(): void
     {
         $this->contentType = $this->resolveTypeFromUrl();
-        $this->authorize($this->contentType === 'news' ? 'create' : 'manage', $this->resolveModelClass());
+        $this->authorize('create', $this->resolveModelClass());
     }
 
     protected function resolveTypeFromUrl(): string
