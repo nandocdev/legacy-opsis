@@ -1342,28 +1342,30 @@ El movimiento es la evidencia histórica de que el cambio se produjo.
 
 Propósito: registrar mantenimiento preventivo y correctivo.
 
-| Campo                 | Tipo          | Restricción |
-| --------------------- | ------------- | ----------- |
-| `id`                  | ULID          | PK          |
-| `code`                | VARCHAR(30)   | Unique      |
-| `asset_id`            | ULID          | FK assets   |
-| `type`                | VARCHAR(20)   | Required    |
-| `status`              | VARCHAR(20)   | Required    |
-| `description`         | TEXT          | Required    |
-| `diagnosis`           | TEXT          | Nullable    |
-| `service_provider`    | VARCHAR(255)  | Nullable    |
-| `responsible_user_id` | ULID          | Nullable    |
-| `reported_by`         | ULID          | Required    |
-| `reported_at`         | TIMESTAMP     | Required    |
-| `started_at`          | TIMESTAMP     | Nullable    |
-| `completed_at`        | TIMESTAMP     | Nullable    |
-| `cost`                | NUMERIC(14,2) | Nullable    |
-| `currency`            | CHAR(3)       | Nullable    |
-| `result`              | TEXT          | Nullable    |
-| `condition_after`     | VARCHAR(30)   | Nullable    |
-| `observations`        | TEXT          | Nullable    |
-| `created_at`          | TIMESTAMP     |             |
-| `updated_at`          | TIMESTAMP     |             |
+| Campo                        | Tipo         | Restricción |
+| ---------------------------- | ------------ | ----------- |
+| `id`                         | BIGINT       | PK          |
+| `maintenance_number`         | VARCHAR(30)  | Unique (MNT-000001) |
+| `asset_id`                   | BIGINT       | FK assets cascade |
+| `maintenance_type`           | VARCHAR(20)  | CHECK preventive/corrective |
+| `status`                     | VARCHAR(20)  | CHECK requested/scheduled/received/in_progress/completed/closed/cancelled |
+| `priority`                   | VARCHAR(20)  | CHECK low/medium/high/urgent |
+| `origin_*` (6 campos)        | —            | Snapshots unidad/ubicación/custodios/estado/condición al recibir; FKs restrict |
+| Actores/fechas por fase      | BIGINT/TIMESTAMP | requested→scheduled→received→started→completed→closed/cancelled; motivos obligatorios al rechazar/cancelar |
+| `technician_user_id`         | BIGINT       | Nullable, FK users set null |
+| `provider_name`              | VARCHAR(255) | Nullable (sin módulo de proveedores) |
+| `problem_description`        | TEXT         | Required    |
+| `diagnosis` + flags          | TEXT/BOOLEAN | `is_repairable`, `requires_parts`, `recommendations` |
+| `work_performed`             | TEXT         | Required al completar |
+| `spare_parts_used`           | TEXT         | Nullable (sin tabla de detalle) |
+| Condiciones                  | VARCHAR(30)  | `condition_at_receipt/completion/close` |
+| `result` / `result_status`    | VARCHAR(30)  | Técnico (repaired_*/irreparable/requires_followup) / operativo (available/assigned/damaged/retired) |
+| Costos                       | NUMERIC(14,2)| `estimated/labor/materials/external/actual` (calculado), CHECK >= 0 |
+| `currency` / `observations`  | CHAR(3)/TEXT | Nullable    |
+| `document_file_ids`          | JSONB        | Nullable, refs a files (metadata del movimiento) |
+| `created_at` / `updated_at`  | TIMESTAMP    |             |
+
+> **Nota de implementación (UC-INV-030):** PKs `BIGINT` con FKs reales; sin tabla de actividades/materiales (texto + costos en la principal); sin `reported_by/reported_at` separados (`requested_by/requested_at`); máquina de 7 estados (ver §22); índice único parcial 1 mantenimiento no-terminal por activo; asignación vigente conservada durante la intervención; `retired` admitido como resultado con cierre (decisión aprobada).
 
 ### **Tipo**
 
@@ -2386,3 +2388,59 @@ Directa (solo ubicación, misma unidad/custodio): se crea y ejecuta en la misma 
 2. Documentos como referencias en `metadata` del movimiento (decisión aprobada); sin tabla `asset_operation_documents`.
 3. Sin alcance organizacional (OrganizationalScope) en transferencias: autorización solo por permisos; documentado como riesgo/pendiente.
 4. `origin_status`/`origin_condition` como snapshots `VARCHAR` (no enums DB); validación en dominio.
+
+# **22. Notas de implementación — UC-INV-030 (2026-12-03)**
+
+## **22.1. Modelo de datos real**
+
+- Tabla `asset_maintenances` (`2026_12_03_000001`): `maintenance_number` único, snapshots de origen capturados **al recibir** (unidad, ubicación, custodios, estado, condición), actores y fechas por fase, técnico (`technician_user_id`) o proveedor textual, diagnóstico y flags (`is_repairable`, `requires_parts`), trabajo y repuestos en texto, condiciones por fase, resultado técnico + estado operativo resultante, costos desglosados (`estimated/labor/materials/external`, `actual_cost` calculado como suma, `CHECK >= 0`), `document_file_ids` jsonb.
+- Índice único parcial: 1 mantenimiento no-terminal por activo. `CHECK`s de estados/tipos/prioridad/resultado/fechas/custodia exclusiva. Observer anti-borrado.
+
+## **22.2. Matriz de estados y transiciones (validada en Actions)**
+
+| Desde | Acción | Hacia | Efecto en el activo |
+| --- | --- | --- | --- |
+| — | Crear | `requested` (o `scheduled` si trae fecha) | Ninguno |
+| `requested` | Programar | `scheduled` | Ninguno |
+| `requested`/`scheduled` | Recibir | `received` | Snapshot origen + estado `in_maintenance` + movimiento `maintenance_received` |
+| `received` | Iniciar | `in_progress` | Ninguno (exige técnico o proveedor) |
+| `received`/`in_progress` | Diagnosticar | (mismo) | Ninguno (re-diagnosticable) |
+| `in_progress` | Completar | `completed` | Ninguno (exige diagnóstico + trabajo; costos) |
+| `completed` | Cerrar | `closed` | Estado/condición explícitos + movimiento `maintenance_closed`; `retired` cierra asignación vigente y limpia custodia |
+| `requested`/`scheduled` | Cancelar | `cancelled` | Ninguno (motivo obligatorio) |
+| `received`/`in_progress`/`completed` | Cancelar | `cancelled` | Exige resolución de estado + condición; movimiento `maintenance_closed` si el activo estaba recibido |
+
+Estados terminales: `closed`, `cancelled`. Diagnóstico no cambia estado (difiere del `diagnosed` del diseño original). Preventivo programado **no** inmoviliza hasta la recepción.
+
+## **22.3. Reglas de cierre y retorno**
+
+- `result_status` humano y explícito ∈ {available, assigned, damaged, retired}; compatible con custodia vigente (con vigencia: assigned/damaged/retired; sin vigencia: available/damaged/retired).
+- `retired` directo admitido **por decisión aprobada** (cierra la asignación vigente); la baja formal sigue en UC-INV-050+.
+- Cierre con `assigned` conserva la asignación vigente (no se reasigna); volver a `available` con custodia vigente se rechaza (usar UC-INV-011).
+
+## **22.4. Integración con asignaciones y transferencias**
+
+- Asignación vigente **conservada** durante toda la intervención (sin asignación artificial al técnico); movimientos registran entrega implícita vía snapshot de origen.
+- Assign exige `available` → bloqueado en `in_maintenance`. Transfer create/execute rechazan `in_maintenance`; una transferencia aprobada falla en ejecución si el activo entró a mantenimiento (origen stale o estado incompatible).
+- Movimientos: `maintenance_received` (previo → `in_maintenance`) y `maintenance_closed` (a resultado), con `reference_type=maintenance` y `metadata.documents`.
+
+## **22.5. Actions, DTOs, eventos, policies**
+
+- Actions: `Create/Schedule/Receive/Start/Diagnose/Complete/Close/Cancel` + `SearchAssetMaintenancesAction` (joins, filtros, paginado) + `GetAssetMaintenanceHistoryAction`; trait `Concerns/GuardsAssetMaintenance` (elegibilidad, transiciones, documentos, custodia).
+- 8 DTOs; 7 eventos post-commit (`Requested/Scheduled/Received/Started/Completed/Closed/Cancelled`; diagnóstico sin evento).
+- Policies: `maintenance`, `schedule/receive/start/diagnose/complete/close/cancelMaintenance` → permisos `inventory.maintenance*`; authorize en Livewire.
+- Vistas: `maintenance.index/create/show` (paneles contextuales por estado, 8 Form Objects); historial en `inventory.assets.show` (paginado, 1 query).
+- Enums nuevos: `AssetMaintenanceStatus/Type/Priority/Result` + 2 casos en `AssetMovementType` (aditivo, sin cambios a flujos previos).
+
+## **22.6. Tests**
+
+- `AssetMaintenanceTest.php`: 20 casos (tipos, elegibilidad/duplicados + constraint DB, documentos/auth, programación, recepción + snapshot + movimiento + rollback, inicio, diagnóstico, completado + costos, cierre integral + movimiento, incompatibilidades/duplicados, baja directa, cancelaciones + resolución, bloqueo de assign/transfer, transferencia aprobada vs mantenimiento, documentos en metadata, búsqueda ≤2 queries + ficha, auth de cierre, anti-borrado).
+- Resultado: 57 passed (246 assertions) en el módulo; 63 passed con regresión `DepartmentActionsTest`; 14 rutas; migración OK en dev y testing.
+
+## **22.7. Desviaciones y defectos corregidos**
+
+1. Máquina de 7 estados vs `reported/diagnosed/...` del diseño; diagnóstico como dato, no estado.
+2. Sin tablas de actividades/materiales/documentos (texto + jsonb + metadata, coherente con UC-INV-020).
+3. `retired` directo en cierre (decisión aprobada arriba) en lugar de solo recomendar baja.
+4. **Defecto detectado y corregido antes de testear:** `Receive` re-validaba elegibilidad y fallaba por su propio mantenimiento abierto → `assertEligibleForNewMaintenance($asset, $excludeMaintenanceId)`.
+5. Alcance organizacional no aplicado (solo permisos); pendiente como en UC-INV-020/021.
