@@ -22,15 +22,15 @@
                     </flux:field>
 
                     <flux:field>
-                        <flux:select wire:model="form.department_id" label="Departamento *" required>
-                            <option value="">Selecciona un departamento</option>
-                            @foreach($this->departments as $department)
-                                <option value="{{ $department->id }}">
-                                    {{ $department->name }} ({{ $department->directorate->name }})
+                        <flux:select wire:model="form.organizational_unit_id" label="Unidad Organizacional *" required>
+                            <option value="">Selecciona una unidad organizacional</option>
+                            @foreach($this->organizationalUnits as $unit)
+                                <option value="{{ $unit->id }}">
+                                    {{ $unit->name }} ({{ $unit->code }})
                                 </option>
                             @endforeach
                         </flux:select>
-                        <flux:error name="form.department_id" />
+                        <flux:error name="form.organizational_unit_id" />
                     </flux:field>
 
                     <flux:field>
