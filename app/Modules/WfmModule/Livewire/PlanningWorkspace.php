@@ -100,44 +100,47 @@ class PlanningWorkspace extends Component
         $this->tab = 'colaboradores';
     }
 
-    private function scopedTeamIds()
+    private function scopedTeamIds(): array
     {
         $user = Auth::user();
         $employee = $user->employee;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
 
-        if ($user->hasRole(['admin', 'wfm', 'director'])) {
-            return Team::active()->pluck('id')->toArray();
+        if ($context->allowsAll()) {
+            return Team::active()->pluck('id')->map(fn ($id) => (int) $id)->toArray();
         }
 
-        return $employee ? $employee->getManagedTeamIds() : [];
+        $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id, 'schedules.view_all');
+
+        if ($visibleEmployeeIds === []) {
+            return [];
+        }
+
+        return Team::active()
+            ->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->toArray();
     }
 
     private function scopedEmployees()
     {
         $user = Auth::user();
-        $context = app(WfmOrganizationalScopeService::class)
-            ->resolveContext((int) $user->id, 'schedules.manage');
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
 
-        if ($context->allowsAll() || $user->hasRole(['admin', 'wfm', 'director'])) {
-            return Employee::query()->active()->whereIn('team_id', $this->scopedTeamIds());
+        if ($context->allowsAll()) {
+            return Employee::query()->active();
         }
 
-        $scopedIds = app(WfmOrganizationalScopeService::class)
-            ->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.manage');
+        $scopedIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
 
-        $teamIds = $this->scopedTeamIds();
+        if ($scopedIds === []) {
+            return Employee::query()->whereRaw('1 = 0');
+        }
 
-        return Employee::query()->active()->where(function ($q) use ($scopedIds, $teamIds): void {
-            if ($scopedIds !== []) {
-                $q->whereIn('id', $scopedIds);
-            }
-            if ($teamIds !== []) {
-                $q->orWhereIn('team_id', $teamIds);
-            }
-            if ($scopedIds === [] && $teamIds === []) {
-                $q->whereRaw('1 = 0');
-            }
-        });
+        return Employee::query()->active()->whereIn('id', $scopedIds);
     }
 
     public function kpis(): array
@@ -387,7 +390,10 @@ class PlanningWorkspace extends Component
 
         $employees = collect();
         if ($this->teamId) {
-            $employees = Employee::active()->where('team_id', $this->teamId)->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
+            $employees = Employee::active()
+                ->whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $this->teamId)->where('is_active', true))
+                ->orderBy('first_name')
+                ->get(['id', 'first_name', 'last_name']);
         }
 
         $selectedTeam = $this->teamId ? Team::find($this->teamId) : null;

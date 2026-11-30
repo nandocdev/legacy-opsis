@@ -5,17 +5,35 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Models\WeeklyTeamAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ImportTeamWeeklyScheduleAction
 {
     public function execute(int $weekId, int $teamId, array $days, array $importedData): void
     {
-        DB::transaction(function () use ($weekId, $days, $importedData) {
+        if (Auth::check()) {
+            Gate::authorize('schedules.manage');
+        }
+
+        $allowedEmployeeIds = null;
+        if (Auth::check()) {
+            $user = Auth::user();
+            $scopeService = app(WfmOrganizationalScopeService::class);
+            $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+            if (! $context->allowsAll()) {
+                $allowedEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+            }
+        }
+
+        DB::transaction(function () use ($weekId, $days, $importedData, $allowedEmployeeIds) {
             // Convertir nombres de usuario a minúsculas para búsqueda insensible a mayúsculas
             $usernames = array_map('strtolower', array_column($importedData, 'usuario'));
 
@@ -46,10 +64,18 @@ class ImportTeamWeeklyScheduleAction
                     continue; // Skip if employee not found
                 }
 
+                if ($allowedEmployeeIds !== null && ! in_array((int) $employee->id, $allowedEmployeeIds, true)) {
+                    continue;
+                }
+
                 $matchedCount++;
 
-                if ($employee->team_id) {
-                    $affectedTeams[$employee->team_id] = [
+                $employeeTeamId = TeamMember::where('employee_id', $employee->id)
+                    ->where('is_active', true)
+                    ->value('team_id') ?? $employee->team_id;
+
+                if ($employeeTeamId) {
+                    $affectedTeams[$employeeTeamId] = [
                         'schedule_id' => null,
                         'row' => $row,
                     ];
@@ -90,8 +116,8 @@ class ImportTeamWeeklyScheduleAction
 
                     $assignment->schedule_id = $scheduleId;
 
-                    if ($employee->team_id && ! $affectedTeams[$employee->team_id]['schedule_id']) {
-                        $affectedTeams[$employee->team_id]['schedule_id'] = $scheduleId;
+                    if ($employeeTeamId && ! $affectedTeams[$employeeTeamId]['schedule_id']) {
+                        $affectedTeams[$employeeTeamId]['schedule_id'] = $scheduleId;
                     }
 
                     $assignment->save();
