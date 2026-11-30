@@ -198,7 +198,8 @@ Fase 0 (fix/org-integrity-security)
 | F5.0 Auditoría transversal | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5-cross-module-audit.md` (rama `feature/org-f8-reporting-analytics`, commit `635bdd3`, árbol limpio) |
 | F5.1 Integridad organizacional | Completada | 2026-11-30 | Alta con unidad obligatoria + `F51OrganizationalIntegrityTest` (9 tests); empleado 119 documentado sin tocar datos; 3 fallos preexistentes sin cambios |
 | F5.2.0 Auditoría de autorización | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5-authorization-audit.md`; C1,C3,C4,C5 confirmados; DailyReport:283 no reproducido; baseline 74 passed (+1 transitorio no reproducido) |
-| F5.2.1–F5.2.3 | Pendientes de aprobación de F5.2.0 | — | — |
+| F5.2.1 Correcciones de autorización | Completada | 2026-11-30 | C1,C3,C5,C4-EmployeePolicy,C7 corregidos+probados; C4-ReportPolicy/C6-a/C2/DailyReport verificados sin cambio; regresión sin nuevas fallas; Pint passed |
+| F5.2.2–F5.2.3 | Pendientes de aprobación de F5.2.1 | — | — |
 
 - Baseline F5.0: `F4*OrganizationalIntegrationTest` → 8 passed, 32 assertions (PostgreSQL testing).
 - Hallazgo único de integridad: empleado id 119 activo sin adscripción vigente (pendiente F5.1).

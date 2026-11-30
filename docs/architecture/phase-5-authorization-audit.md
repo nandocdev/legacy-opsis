@@ -164,3 +164,24 @@ Fuera de alcance F5.2.1: C2-sin-evidencia, C7-con-dependencia, retiro `teamScope
 - ✅ 13 escenarios revisados contra el resolver y cada consumidor (§3).
 - ✅ Bypasses confirmados solo donde hay evidencia (C1, C3, C4, C5; C2/C6/C7 condicionados).
 - ⏳ Correcciones y pruebas de seguridad → F5.2.1 tras aprobación.
+
+---
+
+## F5.2.1 — Ejecución (2026-11-30)
+
+Orden ejecutado: C1 → C3 → C5 → C4 → C6/C7 → C2 → DailyReport 6/11. Commits en rama `feature/org-f8-reporting-analytics`.
+
+| Hallazgo | Resultado | Evidencia |
+|---|---|---|
+| C1 ComparisonDashboard | **Corregido y probado** | `ComparisonDashboard.php`: opciones por dimensión acotadas a `OperationsOrganizationalScopeService` (equipos operativos visibles; supervisores visibles; colas solo global); `selectedIds` intersectados con opciones; `dimension` inválida → vacío. Tests `F52ComparisonDashboardTest` (3) + adaptación de `ComparisonDashboardTest` (admin global preservado). |
+| C3 roles globales | **Corregido y probado** | Nuevo permiso `quality.access.all` (seeder: master + director, quality-admin, quality-coordinator, auditor; admin/wfm vía `$allPermissions`). `QualityAccessService::hasGlobalScope` = permiso o `allowsAll()` (sin `GLOBAL_ROLES`). `EvaluationPolicy:125` sin rama `auditor`. `CallRecordPolicy::update` verifica adscripción vigente vía contratos (sin Eloquent cross-module). WFM (`MyTeam` ×2, `ManageScheduleExceptions` ×4, `TeamDashboard` ×3): `hasRole` → `can('schedules.view_all')`. Tests `F52QualityGlobalAccessTest` (4) + `F52WfmRoleBypassTest` (3). Cambio de comportamiento documentado: chief/coordinator sin permiso global usan scopes (remedio: otorgar permiso o scopes). |
+| C5 exportaciones directas | **Corregido y probado** | Trait `Actions/Concerns/AuthorizesReportExport::scopedFilters` (`Gate reports.export` + `ReportPolicy::scopeFilters`) aplicado en las 16 `Export*Action`; `ExportEmployeesAction` exige `Gate export`. Sin cambio en rutas HTTP (idempotente: Reporting 68 passed). Tests `F52DirectExportAuthorizationTest` (4). Deuda: `GeneratePdf/XlsReportAction` dependen del llamante (datos ya filtrados); `EmployeeExportDTO` advierte si falta `format` (500 potencial, F5.4). |
+| C4 EmployeePolicy | **Corregido y probado** | `viewPerformance`: permiso + scope de adscripción vigente (sin ramas por rol/equipo). `delete/forceDelete`: eliminado fallback `isInSameTeam` (sin consumidores con `.others` salvo admin/wfm, que usan `.all`). Tests `F52EmployeeReportPolicyTest` C4-1/2/3. |
+| C4 ReportPolicy | **Sin cambio de código, con evidencia** | `viewAll` por rol revertido tras romper 39 pruebas establecidas: el acceso global por rol en reportes es contrato vigente (roles consumidores con permisos `reports.*`), sin filtración activa (repositorio intersecta scope) ni 403 (scopeFilters F4). Retiro → F5.4 con migración de scopes. Test C4-4 fija: global documentado + unidad manipulada → 403. |
+| C6-a `updatedTeamId` | **Descartado con evidencia** | Test `F52ScopeEnforcementTest` C6-a: equipo manipulado no filtra empleados ajenos (intersección por `visibleEmployeeIds`). Sin cambio. |
+| C7 `edit.all`⇒lectura | **Corregido y probado** | `scopeForUser` ya no equipara `edit.all` con lectura global. Test C6/C7 C7. Regresión Personnel sin cambios (3+1 preexistentes). |
+| C2 descendientes WFM | **Divergencia documentada, sin cambio** | Test `F52ResponsibilityDescendantsTest` fija el estado: WFM incluye descendientes del responsable, Operations no (ADR-005). Sin evidencia de acceso indebido (visibilidad WFM ≠ scope); unificar en F5.4. |
+| DailyReport 6/11 | **Verificados, sin cambio** | Tests `F52DailyReportScenariosTest`: supervisor con scope ve subordinados, equipo ajeno → vacío, foco ajeno sin detalle; transferido visible en fecha anterior y ausente en fecha posterior. Observación: con `teamId` dado, los miembros se intersectan por equipo+fecha, no por scope individual (regla de visibilidad por equipo aceptada; documentada). |
+
+Regresión F5.2.1 (PostgreSQL testing): Reporting 68 ✓ · Personnel 55+4 preexistentes ✓ · Operations 59+flake ✓ · Quality 207+4 preexistentes ✓ · WFM 88+17 preexistentes ✓ · Connect 36 ✓ · F4+F51 17 ✓ · Pint passed.
+Preexistentes sin cambios: `TransferEmployeeToTeamActionTest:141`, 2× `EditEmployeeTeamTest`, `UpdateEmployeeNullifyTest`, 17 WFM, 4 Quality sampling, flake Realtime (pasa aislado).
