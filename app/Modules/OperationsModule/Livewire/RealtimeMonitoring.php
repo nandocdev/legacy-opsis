@@ -7,12 +7,17 @@ namespace App\Modules\OperationsModule\Livewire;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
+use App\Shared\Contracts\Employees\EmployeeDirectoryQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitLookupInterface;
 use App\Shared\Contracts\Organization\PositionCatalogQueryInterface;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\Telemetry\TelemetryServiceInterface;
 use App\Shared\Contracts\WfmModule\ExpectedAgentStateInterface;
+use App\Shared\DTOs\Organization\OrganizationalTreeNodeDTO;
 use App\Shared\Support\Metrics\MetricFormulas;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\Paginator;
@@ -76,8 +81,9 @@ class RealtimeMonitoring extends Component
         $isPowerUser = $user->can('viewAny', CallRecord::class);
 
         if ($this->teamId && ! $isPowerUser) {
-            $managedTeamIds = $employee?->getManagedTeamIds() ?? [];
-            if (! in_array($this->teamId, $managedTeamIds)) {
+            $managedUnitIds = app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleUnitIds((int) $user->id, $employee?->id);
+            if (! in_array($this->teamId, $managedUnitIds, true)) {
                 $this->teamId = null;
             }
         }
@@ -142,11 +148,15 @@ class RealtimeMonitoring extends Component
         $telemetryService = app(TelemetryServiceInterface::class);
         $expectedStateAction = app(ExpectedAgentStateInterface::class);
 
-        $employee = Employee::with(['team', 'position'])->find($empId);
+        $employee = Employee::with(['position'])->find($empId);
 
         if ($employee) {
             $real = $telemetryService->getBatchCurrentStates([$empId])[$empId] ?? null;
             $expected = $expectedStateAction->execute($empId);
+            $assignment = app(EmployeeOrganizationalAssignmentQueryInterface::class)->getCurrentAssignment($empId);
+            $unitDto = $assignment !== null
+                ? app(OrganizationalUnitLookupInterface::class)->findById($assignment->organizationalUnitId)
+                : null;
 
             try {
                 $realAdherence = $adherenceAction->execute($employee, now()->startOfDay(), now()->endOfDay());
@@ -160,7 +170,7 @@ class RealtimeMonitoring extends Component
                 'employee_id' => $employee->id,
                 'first_name' => $employee->first_name,
                 'last_name' => $employee->last_name,
-                'team_name' => $employee->team?->name,
+                'team_name' => $unitDto?->name,
                 'position_name' => $employee->position?->name,
                 'current_state' => $real?->current_state ?? 'OFFLINE',
                 'last_changed_at' => $real?->last_changed_at,
@@ -194,12 +204,13 @@ class RealtimeMonitoring extends Component
         $telemetryService = app(TelemetryServiceInterface::class);
         $expectedStateAction = app(ExpectedAgentStateInterface::class);
 
-        $employee = auth()->user()->employee;
-        $isPowerUser = auth()->user()->can('viewAny', CallRecord::class);
-        $managedTeamIds = $employee?->getManagedTeamIds() ?? [];
+        $user = auth()->user();
+        $employee = $user->employee;
+        $isPowerUser = $user->can('viewAny', CallRecord::class);
+        $scopeService = app(WfmOrganizationalScopeService::class);
 
         $query = Employee::query()
-            ->with(['team', 'position']);
+            ->with(['position']);
 
         if ($this->positionFilter) {
             $query->where('position_id', $this->positionFilter);
@@ -212,11 +223,13 @@ class RealtimeMonitoring extends Component
         }
 
         if (! $isPowerUser) {
-            $query->whereIn('team_id', $managedTeamIds);
+            $visibleIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
+            $query->whereIn('id', $visibleIds);
         }
 
         if ($this->teamId) {
-            $query->where('team_id', $this->teamId);
+            $unitEmployeeIds = $scopeService->resolveUnitEmployeeIds((int) $this->teamId, true);
+            $query->whereIn('id', $unitEmployeeIds);
         }
 
         if ($this->search) {
@@ -229,11 +242,19 @@ class RealtimeMonitoring extends Component
         $employees = $query->get();
         $employeeIds = $employees->pluck('id')->toArray();
 
+        $unitMap = $this->flattenUnitNames(app(OrganizationalStructureQueryInterface::class)->getTree(true)->roots);
+        $empUnitNames = [];
+        foreach (app(EmployeeDirectoryQueryInterface::class)->search() as $summary) {
+            if ($summary->organizationalUnitId !== null && isset($unitMap[$summary->organizationalUnitId])) {
+                $empUnitNames[$summary->id] = $unitMap[$summary->organizationalUnitId];
+            }
+        }
+
         $realtimeStates = $telemetryService->getBatchCurrentStates($employeeIds);
 
         $expectedStates = $expectedStateAction->executeBatch($employeeIds);
 
-        $agents = $employees->map(function ($employee) use ($realtimeStates, $expectedStates) {
+        $agents = $employees->map(function ($employee) use ($realtimeStates, $expectedStates, $empUnitNames) {
             $real = $realtimeStates[$employee->id] ?? null;
             $expected = $expectedStates[$employee->id] ?? [
                 'type' => 'OFF',
@@ -264,7 +285,7 @@ class RealtimeMonitoring extends Component
                 'emp_id' => $employee->id,
                 'first_name' => $employee->first_name,
                 'last_name' => $employee->last_name,
-                'team_name' => $employee->team?->name,
+                'team_name' => $empUnitNames[$employee->id] ?? null,
                 'position_name' => $employee->position?->name,
                 'current_state' => $currentState,
                 'last_changed_at' => $real?->last_changed_at,
@@ -513,9 +534,16 @@ class RealtimeMonitoring extends Component
             'expectedShiftCount' => $expectedShift,
             'alertsCritical' => $alertsCritical,
             'alertsTotal' => $alertsTotal,
-            'teams' => $isPowerUser
-                ? Team::all()
-                : Team::whereIn('id', $employee?->getManagedTeamIds() ?? [])->get(),
+            'teams' => collect(
+                app(WfmOrganizationalScopeService::class)->resolveVisibleUnits(
+                    (int) auth()->id(),
+                    $employee?->id,
+                    $isPowerUser ? 'operations.view' : null
+                )
+            )->map(static fn ($unit): object => (object) [
+                'id' => $unit->id,
+                'name' => "{$unit->code} · {$unit->name}",
+            ]),
             'positions' => app(PositionCatalogQueryInterface::class)->getAll(false),
             'queues' => $realtimeRepo->getAllQueues(),
             'reasons' => $realtimeRepo->getDistinctReasonCodes(),
@@ -527,5 +555,22 @@ class RealtimeMonitoring extends Component
                 'OFF' => 'Fuera de Jornada',
             ],
         ]);
+    }
+
+    /**
+     * @param  array<int, OrganizationalTreeNodeDTO>  $nodes
+     * @return array<int, string>
+     */
+    private function flattenUnitNames(array $nodes): array
+    {
+        $map = [];
+        foreach ($nodes as $node) {
+            $map[$node->unit->id] = $node->unit->name;
+            if ($node->children !== []) {
+                $map += $this->flattenUnitNames($node->children);
+            }
+        }
+
+        return $map;
     }
 }
