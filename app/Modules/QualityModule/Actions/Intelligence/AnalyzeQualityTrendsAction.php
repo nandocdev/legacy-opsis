@@ -11,6 +11,8 @@ use App\Modules\QualityModule\DTOs\Intelligence\AnalyticalContextDTO;
 use App\Modules\QualityModule\DTOs\Intelligence\ComparabilityAssessmentDTO;
 use App\Modules\QualityModule\DTOs\Intelligence\TrendComparisonDTO;
 use App\Modules\QualityModule\Models\EvaluationScore;
+use App\Modules\QualityModule\Queries\HistoricalUnitAttributionQuery;
+use App\Shared\Contracts\Organization\OrganizationalUnitLookupInterface;
 use Illuminate\Support\Collection;
 
 final class AnalyzeQualityTrendsAction
@@ -19,6 +21,8 @@ final class AnalyzeQualityTrendsAction
 
     public function __construct(
         private BuildAnalyticalBaseQueryAction $baseQuery,
+        private HistoricalUnitAttributionQuery $historicalUnits,
+        private OrganizationalUnitLookupInterface $unitLookup,
     ) {}
 
     /**
@@ -27,6 +31,7 @@ final class AnalyzeQualityTrendsAction
      *     overall: TrendComparisonDTO,
      *     by_queue: Collection<int, TrendComparisonDTO>,
      *     by_team: Collection<int, TrendComparisonDTO>,
+     *     by_unit: Collection<int, TrendComparisonDTO>,
      *     by_criterion: Collection<int, TrendComparisonDTO>,
      *     daily_series: Collection<int, array{date: string, average: float, total: int}>
      * }
@@ -77,6 +82,7 @@ final class AnalyzeQualityTrendsAction
             'overall' => $overall,
             'by_queue' => $this->compareByQueue($context, $currentBase, $baselineBase, $scoreSql),
             'by_team' => $this->compareByTeam($context, $currentBase, $baselineBase, $scoreSql),
+            'by_unit' => $this->compareByUnit($context, $currentBase, $baselineBase, $scoreSql),
             'by_criterion' => $this->compareByCriterion($context, $currentBase, $baselineBase),
             'daily_series' => $dailySeries,
         ];
@@ -174,6 +180,71 @@ final class AnalyzeQualityTrendsAction
                 label: $teamKey === 'none' ? 'Sin equipo' : (string) ($teamNames[$teamKey] ?? '—'),
                 currentAvg: $cur ? round((float) $cur->avg_score, 1) : null,
                 baselineAvg: $base ? round((float) $base->avg_score, 1) : null,
+                currentCount: $curCount,
+                baselineCount: $baseCount,
+                isComparable: $limitations === [],
+                limitations: $limitations,
+            );
+        })->sortByDesc('currentSampleSize')->values();
+    }
+
+    /**
+     * Comparativa por unidad organizacional histórica: cada evaluación se
+     * atribuye a la unidad vigente en su `dteval`. Las evaluaciones sin
+     * adscripción válida quedan bajo `null` (no resuelto), sin inferencias.
+     *
+     * @return Collection<int, TrendComparisonDTO>
+     */
+    private function compareByUnit(
+        AnalyticalContextDTO $context,
+        mixed $currentBase,
+        mixed $baselineBase,
+        string $scoreSql,
+    ): Collection {
+        $currentRows = (clone $currentBase)
+            ->select('quality_evaluations.id', 'quality_evaluations.employee_id', 'quality_evaluations.dteval')
+            ->selectRaw("{$scoreSql} as avg_score")
+            ->get();
+        $baselineRows = (clone $baselineBase)
+            ->select('quality_evaluations.id', 'quality_evaluations.employee_id', 'quality_evaluations.dteval')
+            ->selectRaw("{$scoreSql} as avg_score")
+            ->get();
+
+        $unitMap = $this->historicalUnits->unitMapForEvaluations(
+            $currentRows->concat($baselineRows)
+        );
+
+        $group = function (Collection $rows) use ($unitMap): Collection {
+            return $rows->groupBy(fn ($row) => $unitMap[(string) $row->id] ?? 'none');
+        };
+
+        $currentByUnit = $group($currentRows);
+        $baselineByUnit = $group($baselineRows);
+
+        $unitKeys = $currentByUnit->keys()
+            ->merge($baselineByUnit->keys())
+            ->unique()
+            ->values();
+
+        $unitNames = [];
+        foreach ($unitKeys->filter(fn ($k) => $k !== 'none') as $unitKey) {
+            $unitNames[$unitKey] = $this->unitLookup->findById((int) $unitKey)?->name ?? "Unidad #{$unitKey}";
+        }
+
+        return $unitKeys->map(function ($unitKey) use ($context, $currentByUnit, $baselineByUnit, $unitNames): TrendComparisonDTO {
+            $cur = $currentByUnit->get($unitKey, collect());
+            $base = $baselineByUnit->get($unitKey, collect());
+
+            $curCount = $cur->count();
+            $baseCount = $base->count();
+            $limitations = $this->entityLimitations($curCount, $baseCount, $context->minSampleSize, true);
+
+            return $this->buildComparison(
+                dimension: 'unit',
+                entityId: $unitKey === 'none' ? null : (int) $unitKey,
+                label: $unitKey === 'none' ? 'Sin adscripción' : (string) ($unitNames[$unitKey] ?? '—'),
+                currentAvg: $curCount > 0 ? round((float) $cur->avg('avg_score'), 1) : null,
+                baselineAvg: $baseCount > 0 ? round((float) $base->avg('avg_score'), 1) : null,
                 currentCount: $curCount,
                 baselineCount: $baseCount,
                 isComparable: $limitations === [],
