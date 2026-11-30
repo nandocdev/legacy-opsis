@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ConnectModule\Jobs;
 
+use App\Modules\ConnectModule\Actions\SyncCiscoTeamsWithOrganizationalUnitsAction;
 use App\Modules\ConnectModule\Actions\SyncFinesseAgentStatesAction;
 use App\Modules\ConnectModule\Services\OperatingWindowService;
 use App\Modules\PersonnelModule\Actions\SyncEmployeeDataWithCiscoAction;
@@ -68,6 +69,7 @@ class CiscoSync implements ShouldQueue
         SyncFinesseAgentStatesAction $syncStatesAction,
         SyncEmployeeDataWithCiscoAction $syncDataAction,
         ?OperatingWindowService $operatingWindow = null,
+        ?SyncCiscoTeamsWithOrganizationalUnitsAction $syncTeamsAction = null,
     ): void {
         $operatingWindow ??= app(OperatingWindowService::class);
 
@@ -80,6 +82,14 @@ class CiscoSync implements ShouldQueue
         Cache::put(self::HEARTBEAT_KEY, now()->toIso8601String(), self::HEARTBEAT_TTL);
 
         if ($this->syncMasterData) {
+            try {
+                $syncTeamsAction ??= app(SyncCiscoTeamsWithOrganizationalUnitsAction::class);
+                $teamStats = $syncTeamsAction->execute();
+                Log::info("CiscoSync Teams Mapping: Total: {$teamStats['total']}, Synced: {$teamStats['synced']}, Unmapped: {$teamStats['unmapped']}, Errors: {$teamStats['errors']}");
+            } catch (\Throwable $e) {
+                Log::warning('CiscoSync: No se pudieron mapear los equipos Cisco: '.$e->getMessage());
+            }
+
             try {
                 $dataStats = $syncDataAction->execute();
                 Log::info("CiscoSync Master Data: Procesados: {$dataStats['total_cisco_users']}, Actualizados: {$dataStats['updated_employees']}, Desajustes: {$dataStats['team_mismatches']}");

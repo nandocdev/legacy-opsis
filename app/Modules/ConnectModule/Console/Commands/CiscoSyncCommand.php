@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\ConnectModule\Console\Commands;
 
+use App\Modules\ConnectModule\Actions\SyncCiscoTeamsWithOrganizationalUnitsAction;
 use App\Modules\ConnectModule\Actions\SyncFinesseAgentStatesAction;
 use App\Modules\ConnectModule\Services\OperatingWindowService;
 use App\Modules\PersonnelModule\Actions\SyncEmployeeDataWithCiscoAction;
@@ -34,12 +35,21 @@ class CiscoSyncCommand extends Command implements Isolatable
         SyncFinesseAgentStatesAction $syncStatesAction,
         SyncEmployeeDataWithCiscoAction $syncDataAction,
         OperatingWindowService $operatingWindow,
+        ?SyncCiscoTeamsWithOrganizationalUnitsAction $syncTeamsAction = null,
     ): int {
         $loop = $this->option('loop');
         $interval = (int) $this->option('interval');
         $stateSyncFailed = false;
 
         $this->info('Iniciando trabajador de sincronización UCCX...');
+
+        try {
+            $syncTeamsAction ??= app(SyncCiscoTeamsWithOrganizationalUnitsAction::class);
+            $teamStats = $syncTeamsAction->execute();
+            $this->info("Equipos Cisco mapeados: {$teamStats['synced']}/{$teamStats['total']} (sin mapear: {$teamStats['unmapped']})");
+        } catch (\Throwable $e) {
+            $this->warn('No se pudieron mapear los equipos Cisco: '.$e->getMessage());
+        }
 
         try {
             $this->info('Sincronizando perfiles de agentes y equipos desde Cisco...');
