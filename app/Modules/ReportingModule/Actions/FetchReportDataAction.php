@@ -6,6 +6,7 @@ namespace App\Modules\ReportingModule\Actions;
 
 use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\DTOs\ReportPreviewResult;
+use App\Modules\ReportingModule\Policies\ReportPolicy;
 use App\Modules\ReportingModule\Repositories\EloquentReportDataRepository;
 use Illuminate\Support\Collection;
 
@@ -17,6 +18,13 @@ final class FetchReportDataAction
 
     public function execute(string $category, string $subReport, ReportFilterDTO $filters): ReportPreviewResult
     {
+        if (auth()->check()) {
+            $user = auth()->user();
+            $policy = app(ReportPolicy::class);
+            abort_unless($policy->canViewSubReport($user, $category, $subReport), 403);
+            $filters = $policy->scopeFilters($user, $filters);
+        }
+
         return match ("{$category}.{$subReport}") {
             'attendance.absenteeism' => $this->absenteeism($filters),
             'attendance.tardiness' => $this->tardiness($filters),

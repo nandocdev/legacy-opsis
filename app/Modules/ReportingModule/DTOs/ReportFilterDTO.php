@@ -8,6 +8,10 @@ use App\Modules\ReportingModule\Enums\ReportFormatEnum;
 
 readonly class ReportFilterDTO
 {
+    /**
+     * @param  array<int, int>|null  $accessibleUnitIds
+     * @param  array<int, int>|null  $allowedEmployeeIds
+     */
     public function __construct(
         public string $dateFrom,
         public string $dateTo,
@@ -18,5 +22,8 @@ readonly class ReportFilterDTO
         public ?bool $justified = null,
         public ?string $originType = null,
         public string $interval = 'daily',
+        public ?int $organizationalUnitId = null,
+        public ?array $accessibleUnitIds = null,
+        public ?array $allowedEmployeeIds = null,
     ) {}
 }

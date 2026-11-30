@@ -459,7 +459,7 @@ class ReportGenerator extends Component
 
     private function buildFilters(ReportFormatEnum $format): ReportFilterDTO
     {
-        return new ReportFilterDTO(
+        $dto = new ReportFilterDTO(
             dateFrom: $this->form->dateFrom,
             dateTo: $this->form->dateTo,
             format: $format,
@@ -468,6 +468,8 @@ class ReportGenerator extends Component
             queueId: $this->form->queueId,
             interval: $this->form->interval,
         );
+
+        return $this->policy()->scopeFilters($this->authorizedUser(), $dto);
     }
 
     private function filtersSignature(): string
