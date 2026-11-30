@@ -135,7 +135,9 @@ class WfmOrganizationalScopeService
         }
 
         $ids = [];
-        $unitIds = $context->accessibleUnitIds;
+        $unitIds = $context->allowsAll()
+            ? array_map(static fn (OrganizationalUnitDTO $u): int => $u->id, $this->resolveVisibleUnits($userId, $employeeId, $globalPermission))
+            : $context->accessibleUnitIds;
 
         if ($employeeId !== null) {
             $ids[] = $employeeId;
