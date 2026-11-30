@@ -181,9 +181,9 @@ Fase 0 (fix/org-integrity-security)
 
 | Fase | Rama | Estado | Fecha Cierre | Deuda Residual Documentada |
 | :---: | :--- | :--- | :---: | :--- |
-| 0 | `fix/org-integrity-security` | Pendiente (En inicio) | — | — |
-| 1 | `feature/org-f5-core-cleanup` | Pendiente | — | — |
-| 2 | `feature/org-f6-wfm-integration` | Pendiente | — | — |
+| 0 | `fix/org-integrity-security` | Completada | 2026-11-29 | — |
+| 1 | `feature/org-f5-core-cleanup` | Completada (Parcial UI/rutas legacy) | 2026-11-29 | `StoreEmployeeRequest`/`UpdateEmployeeRequest` y rutas legacy `Directorate`/`Department` |
+| 2 | `feature/org-f6-wfm-integration` | Completada | 2026-11-29 | Modelos operativos `WeeklyTeamAssignment`, `ApprovedIntradayPeriod`, `TemporalAssignment` conservan `team_id` |
 | 3 | `feature/org-f7-operations-connect` | Pendiente | — | — |
 | 4 | `feature/org-f8-reporting-analytics` | Pendiente | — | — |
 | 5 | `feature/org-f9-support-integration` | Pendiente | — | — |
