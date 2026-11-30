@@ -42,7 +42,7 @@ final class StoreFeedbackAction
                 'feedback_status' => FeedbackStatus::Delivered,
             ]);
 
-            FeedbackAdded::dispatch($feedback);
+            DB::afterCommit(static fn () => FeedbackAdded::dispatch($feedback));
 
             return $feedback;
         });
