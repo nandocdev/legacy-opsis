@@ -5,13 +5,12 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
-use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Services\QualityAccessService;
 
 class EvaluationPolicy
 {
@@ -150,14 +149,7 @@ class EvaluationPolicy
 
     private function hasGlobalScope(User $user): bool
     {
-        return $user->hasAnyRole([
-            'admin',
-            'wfm',
-            'director',
-            'quality-admin',
-            'quality-coordinator',
-            'auditor',
-        ]);
+        return app(QualityAccessService::class)->hasGlobalScope($user);
     }
 
     private function canAccessEmployee(User $user, Evaluation $evaluation, bool $includeSelf = true): bool
@@ -168,24 +160,10 @@ class EvaluationPolicy
             return false;
         }
 
-        if ($includeSelf && $employee->user_id !== null && $employee->user_id === $user->id) {
-            return true;
-        }
-
-        if ($employee->team_id === null) {
+        if (! $includeSelf && $employee->user_id !== null && $employee->user_id === $user->id) {
             return false;
         }
 
-        // Supervisor del equipo del empleado evaluado.
-        if (Team::whereKey($employee->team_id)->where('supervisor_id', $user->id)->exists()) {
-            return true;
-        }
-
-        // Coordinador con alcance sobre su propio equipo.
-        $ownTeamId = Employee::where('user_id', $user->id)->value('team_id');
-
-        return $ownTeamId !== null
-            && $ownTeamId === $employee->team_id
-            && $user->hasAnyRole(['coordinator', 'quality-supervisor']);
+        return app(QualityAccessService::class)->canAccessEmployee($user, $employee);
     }
 }

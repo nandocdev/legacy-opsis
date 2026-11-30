@@ -131,16 +131,23 @@ final class BuildQualityDashboardAction
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
             ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
             ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)))
             ->count();
 
-        $available = $this->findEligible->buildQuery(array_filter([
+        $availableQuery = $this->findEligible->buildQuery(array_filter([
             'queue_id' => $filters['queue_id'] ?? null,
             'employee_id' => $filters['employee_id'] ?? null,
             'date_from' => $from,
             'date_to' => $to,
-        ], fn ($value) => $value !== null && $value !== ''), $viewer?->id)->count();
+        ], fn ($value) => $value !== null && $value !== ''), $viewer?->id);
+
+        if ($unitEmployeeIds !== null) {
+            $availableQuery->whereIn('employee_id', $unitEmployeeIds === [] ? [0] : $unitEmployeeIds);
+        }
+
+        $available = $availableQuery->count();
 
         $pendingToComplete = max(0, $planned - $completed);
         $pendingToStart = max(0, $planned - $completed - $inProgress);
@@ -151,6 +158,7 @@ final class BuildQualityDashboardAction
             ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
             ->where('status', EvaluationStatus::Pending->value)
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->count();
 
@@ -161,6 +169,7 @@ final class BuildQualityDashboardAction
             ->whereNotNull('due_at')
             ->where('due_at', '<', now())
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->count();
 
