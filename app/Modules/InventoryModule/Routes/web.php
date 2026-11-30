@@ -4,16 +4,20 @@ declare(strict_types=1);
 
 use App\Modules\InventoryModule\Livewire\CreateAsset;
 use App\Modules\InventoryModule\Livewire\CreateAssignment;
+use App\Modules\InventoryModule\Livewire\CreateAudit;
 use App\Modules\InventoryModule\Livewire\CreateMaintenance;
 use App\Modules\InventoryModule\Livewire\CreateTransfer;
 use App\Modules\InventoryModule\Livewire\EditAsset;
+use App\Modules\InventoryModule\Livewire\ExecuteAudit;
 use App\Modules\InventoryModule\Livewire\ListAssets;
 use App\Modules\InventoryModule\Livewire\ListAssignments;
+use App\Modules\InventoryModule\Livewire\ListAudits;
 use App\Modules\InventoryModule\Livewire\ListMaintenances;
 use App\Modules\InventoryModule\Livewire\ListTransfers;
 use App\Modules\InventoryModule\Livewire\ReturnAsset;
 use App\Modules\InventoryModule\Livewire\ShowAsset;
 use App\Modules\InventoryModule\Livewire\ShowAssignment;
+use App\Modules\InventoryModule\Livewire\ShowAudit;
 use App\Modules\InventoryModule\Livewire\ShowMaintenance;
 use App\Modules\InventoryModule\Livewire\ShowTransfer;
 use Illuminate\Support\Facades\Route;
@@ -37,5 +41,10 @@ Route::group(['prefix' => 'inventory', 'as' => 'inventory.'], function () {
         Route::get('maintenance', ListMaintenances::class)->name('maintenance.index');
         Route::get('maintenance/create', CreateMaintenance::class)->name('maintenance.create');
         Route::get('maintenance/{maintenance}', ShowMaintenance::class)->name('maintenance.show');
+
+        Route::get('audits', ListAudits::class)->name('audits.index');
+        Route::get('audits/create', CreateAudit::class)->name('audits.create');
+        Route::get('audits/{audit}', ShowAudit::class)->name('audits.show');
+        Route::get('audits/{audit}/execute', ExecuteAudit::class)->name('audits.execute');
     });
 });

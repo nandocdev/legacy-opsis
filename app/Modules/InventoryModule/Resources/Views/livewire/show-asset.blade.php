@@ -52,6 +52,17 @@
             @endforelse
         </div>
         <div class="p-4 border-t border-slate-200">
+            <h2 class="font-semibold mb-2">Historial de auditorías</h2>
+            @forelse($audits as $entry)
+                <div class="text-sm border-t border-slate-100 py-2 flex justify-between">
+                    <span>{{ $entry->audit_number }} — {{ $entry->result }} ({{ $entry->resolution_status }})</span>
+                    <span class="text-slate-500">{{ $entry->verified_at ? \Carbon\Carbon::parse($entry->verified_at)->format('Y-m-d') : '—' }}</span>
+                </div>
+            @empty
+                <p class="text-sm text-slate-500">Sin auditorías.</p>
+            @endforelse
+        </div>
+        <div class="p-4 border-t border-slate-200">
             <h2 class="font-semibold mb-2">Historial de movimientos</h2>
             @forelse($asset->movements as $movement)
                 <div class="text-sm border-t border-slate-100 py-2 flex justify-between">

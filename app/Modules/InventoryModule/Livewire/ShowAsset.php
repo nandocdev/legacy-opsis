@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\InventoryModule\Livewire;
 
 use App\Modules\InventoryModule\Actions\GetAssetAssignmentHistoryAction;
+use App\Modules\InventoryModule\Actions\GetAssetAuditHistoryAction;
 use App\Modules\InventoryModule\Actions\GetAssetDetailsAction;
 use App\Modules\InventoryModule\Actions\SearchAssetMaintenancesAction;
 use App\Modules\InventoryModule\Actions\SearchAssetTransfersAction;
@@ -29,6 +30,8 @@ class ShowAsset extends Component
 
         $maintenances = (new SearchAssetMaintenancesAction)->execute(['asset_id' => (int) $this->asset->id], 10);
 
-        return view('inventory::livewire.show-asset', ['asset' => $this->asset, 'assignments' => $assignments, 'transfers' => $transfers, 'maintenances' => $maintenances]);
+        $audits = (new GetAssetAuditHistoryAction)->forAsset((int) $this->asset->id, 10);
+
+        return view('inventory::livewire.show-asset', ['asset' => $this->asset, 'assignments' => $assignments, 'transfers' => $transfers, 'maintenances' => $maintenances, 'audits' => $audits]);
     }
 }
