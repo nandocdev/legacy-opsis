@@ -12,6 +12,8 @@ use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\OperationsModule\Models\AgentDailyMetric;
 use App\Modules\OperationsModule\Models\AgentIntervalMetric;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\EmployeeOrganizationalAssignment;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Shared\Support\Metrics\CapacityMetrics;
 use App\Shared\Support\Metrics\RealtimeMetrics;
@@ -25,15 +27,50 @@ final class CalculateDailyKpisAction
     public function execute(CarbonInterface $date): array
     {
         $dateStr = $date->toDateString();
-        $result = ['employees' => 0, 'teams' => 0, 'global' => 0];
+        $result = ['employees' => 0, 'teams' => 0, 'units' => 0, 'global' => 0];
 
         DB::transaction(function () use ($date, $dateStr, &$result) {
-            $employees = Employee::where('is_active', true)->get();
+            $activeIds = Employee::where('is_active', true)->pluck('id')->all();
+            $intervalIds = AgentIntervalMetric::whereDate('interval_start', $dateStr)->pluck('employee_id')->all();
+            $dailyIds = AgentDailyMetric::whereDate('metric_date', $dateStr)->pluck('employee_id')->all();
+            $callIds = CallRecord::whereDate('ivr_started_at', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+            $evalIds = Evaluation::whereDate('dteval', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+
+            $targetEmployeeIds = array_values(array_unique(array_map('intval', array_merge(
+                $activeIds,
+                $intervalIds,
+                $dailyIds,
+                $callIds,
+                $evalIds,
+            ))));
+
+            $employees = Employee::whereIn('id', $targetEmployeeIds === [] ? [0] : $targetEmployeeIds)->get();
 
             $employeeKpis = collect();
 
             foreach ($employees as $employee) {
-                $kpi = $this->calculateEmployeeKpi($employee->id, $employee->team_id, $date);
+                $unitId = EmployeeOrganizationalAssignment::query()
+                    ->where('employee_id', $employee->id)
+                    ->activeAt($dateStr)
+                    ->value('organizational_unit_id');
+
+                $teamId = TeamMember::query()
+                    ->where('employee_id', $employee->id)
+                    ->whereDate('joined_at', '<=', $dateStr)
+                    ->where(static function ($q) use ($dateStr): void {
+                        $q->whereNull('left_at')
+                            ->orWhereDate('left_at', '>', $dateStr);
+                    })
+                    ->orderByDesc('joined_at')
+                    ->orderByDesc('id')
+                    ->value('team_id') ?? $employee->team_id;
+
+                $kpi = $this->calculateEmployeeKpi(
+                    (int) $employee->id,
+                    $teamId !== null ? (int) $teamId : null,
+                    $unitId !== null ? (int) $unitId : null,
+                    $date
+                );
                 if ($kpi !== null) {
                     $employeeKpis->push($kpi);
                     $result['employees']++;
@@ -41,9 +78,10 @@ final class CalculateDailyKpisAction
             }
 
             $teamKpis = $this->aggregateByTeam($employeeKpis, $dateStr);
-            foreach ($teamKpis as $kpi) {
-                $result['teams']++;
-            }
+            $result['teams'] = count($teamKpis);
+
+            $unitKpis = $this->aggregateByUnit($employeeKpis, $dateStr);
+            $result['units'] = count($unitKpis);
 
             $globalKpi = $this->calculateGlobal($employeeKpis, $dateStr);
             if ($globalKpi) {
@@ -54,7 +92,7 @@ final class CalculateDailyKpisAction
         return $result;
     }
 
-    private function calculateEmployeeKpi(int $employeeId, ?int $teamId, CarbonInterface $date): ?DailyKpi
+    private function calculateEmployeeKpi(int $employeeId, ?int $teamId, ?int $organizationalUnitId, CarbonInterface $date): ?DailyKpi
     {
         $dateStr = $date->toDateString();
 
@@ -124,9 +162,11 @@ final class CalculateDailyKpisAction
                 'evaluation_date' => $dateStr,
                 'granularity' => 'employee',
                 'dim_employee_id' => $employeeId,
+                'dim_team_id' => $teamId,
+                'organizational_unit_id' => $organizationalUnitId,
+                'dim_queue_id' => null,
             ],
             [
-                'dim_team_id' => $teamId,
                 'occupancy' => round($avgOccupancy, 2),
                 'utilization' => round($avgUtilization, 2),
                 'productivity' => $productivity,
@@ -155,10 +195,11 @@ final class CalculateDailyKpisAction
 
     private function aggregateByTeam(Collection $employeeKpis, string $dateStr): array
     {
-        $byTeam = $employeeKpis->groupBy('dim_team_id')->filter(fn ($items, $teamId) => $teamId !== null);
+        $byTeam = $employeeKpis->groupBy('dim_team_id')->filter(fn ($items, $teamId) => $teamId !== null && $teamId !== '');
         $created = [];
 
         foreach ($byTeam as $teamId => $kpis) {
+            $teamId = (int) $teamId;
             $avgOccupancy = $kpis->avg('occupancy');
             $avgUtilization = $kpis->avg('utilization');
             $avgProductivity = $kpis->avg('productivity');
@@ -176,7 +217,10 @@ final class CalculateDailyKpisAction
                 [
                     'evaluation_date' => $dateStr,
                     'granularity' => 'team',
+                    'dim_employee_id' => null,
                     'dim_team_id' => $teamId,
+                    'organizational_unit_id' => null,
+                    'dim_queue_id' => null,
                 ],
                 [
                     'occupancy' => $avgOccupancy ? round((float) $avgOccupancy, 2) : null,
@@ -208,6 +252,51 @@ final class CalculateDailyKpisAction
         return $created;
     }
 
+    private function aggregateByUnit(Collection $employeeKpis, string $dateStr): array
+    {
+        $byUnit = $employeeKpis->groupBy('organizational_unit_id')->filter(fn ($items, $unitId) => $unitId !== null && $unitId !== '');
+        $created = [];
+
+        foreach ($byUnit as $unitId => $kpis) {
+            DailyKpi::updateOrCreate(
+                [
+                    'evaluation_date' => $dateStr,
+                    'granularity' => 'unit',
+                    'dim_employee_id' => null,
+                    'dim_team_id' => null,
+                    'organizational_unit_id' => (int) $unitId,
+                    'dim_queue_id' => null,
+                ],
+                [
+                    'occupancy' => $kpis->avg('occupancy') ? round((float) $kpis->avg('occupancy'), 2) : null,
+                    'utilization' => $kpis->avg('utilization') ? round((float) $kpis->avg('utilization'), 2) : null,
+                    'productivity' => $kpis->avg('productivity') ? round((float) $kpis->avg('productivity'), 2) : null,
+                    'conformance' => $kpis->avg('conformance') ? round((float) $kpis->avg('conformance'), 2) : null,
+                    'adherence' => $kpis->avg('adherence') ? round((float) $kpis->avg('adherence'), 2) : null,
+                    'aht_seconds' => $kpis->avg('aht_seconds') ? round((float) $kpis->avg('aht_seconds'), 2) : null,
+                    'acw_seconds' => $kpis->avg('acw_seconds') ? round((float) $kpis->avg('acw_seconds'), 2) : null,
+                    'asa_seconds' => $kpis->avg('asa_seconds') ? round((float) $kpis->avg('asa_seconds'), 2) : null,
+                    'service_level' => $kpis->avg('service_level') ? round((float) $kpis->avg('service_level'), 2) : null,
+                    'fcr_pct' => $kpis->avg('fcr_pct') ? round((float) $kpis->avg('fcr_pct'), 2) : null,
+                    'shrinkage_pct' => $kpis->avg('shrinkage_pct') ? round((float) $kpis->avg('shrinkage_pct'), 2) : null,
+                    'quality_score' => $kpis->avg('quality_score') ? round((float) $kpis->avg('quality_score'), 2) : null,
+                    'total_calls' => $kpis->sum('total_calls'),
+                    'total_talk_seconds' => $kpis->sum('total_talk_seconds'),
+                    'total_hold_seconds' => $kpis->sum('total_hold_seconds'),
+                    'total_wrap_seconds' => $kpis->sum('total_wrap_seconds'),
+                    'total_ready_seconds' => $kpis->sum('total_ready_seconds'),
+                    'total_not_ready_seconds' => $kpis->sum('total_not_ready_seconds'),
+                    'total_login_seconds' => $kpis->sum('total_login_seconds'),
+                    'total_scheduled_minutes' => $kpis->sum('total_scheduled_minutes'),
+                ],
+            );
+
+            $created[] = (int) $unitId;
+        }
+
+        return $created;
+    }
+
     private function calculateGlobal(Collection $employeeKpis, string $dateStr): ?DailyKpi
     {
         if ($employeeKpis->isEmpty()) {
@@ -234,6 +323,10 @@ final class CalculateDailyKpisAction
             [
                 'evaluation_date' => $dateStr,
                 'granularity' => 'global',
+                'dim_employee_id' => null,
+                'dim_team_id' => null,
+                'organizational_unit_id' => null,
+                'dim_queue_id' => null,
             ],
             [
                 'occupancy' => $avgOccupancy ? round((float) $avgOccupancy, 2) : null,
