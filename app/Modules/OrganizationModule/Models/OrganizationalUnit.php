@@ -51,6 +51,13 @@ class OrganizationalUnit extends Model
             ->orderBy('name');
     }
 
+    public function responsibilities(): HasMany
+    {
+        return $this->hasMany(OrganizationalUnitResponsibility::class, 'organizational_unit_id')
+            ->orderByDesc('valid_from')
+            ->orderByDesc('id');
+    }
+
     public function scopeActive(Builder $query): Builder
     {
         return $query->where('is_active', true);

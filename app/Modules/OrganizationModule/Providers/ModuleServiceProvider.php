@@ -22,6 +22,7 @@ use App\Modules\OrganizationModule\Livewire\ShowPosition;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Directorate;
 use App\Modules\OrganizationModule\Models\OrganizationalUnit;
+use App\Modules\OrganizationModule\Models\OrganizationalUnitResponsibility;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\OrganizationModule\Observers\DepartmentObserver;
 use App\Modules\OrganizationModule\Observers\DirectorateObserver;
@@ -29,12 +30,15 @@ use App\Modules\OrganizationModule\Observers\PositionObserver;
 use App\Modules\OrganizationModule\Policies\DepartmentPolicy;
 use App\Modules\OrganizationModule\Policies\DirectoratePolicy;
 use App\Modules\OrganizationModule\Policies\OrganizationalUnitPolicy;
+use App\Modules\OrganizationModule\Policies\OrganizationalUnitResponsibilityPolicy;
 use App\Modules\OrganizationModule\Policies\PositionPolicy;
 use App\Modules\OrganizationModule\Services\OrganizationalStructureQueryService;
 use App\Modules\OrganizationModule\Services\OrganizationalUnitLookupService;
+use App\Modules\OrganizationModule\Services\OrganizationalUnitResponsibilityQueryService;
 use App\Modules\OrganizationModule\Services\PositionCatalogQueryService;
 use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use App\Shared\Contracts\Organization\OrganizationalUnitLookupInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use App\Shared\Contracts\Organization\PositionCatalogQueryInterface;
 use Illuminate\Foundation\Support\Providers\AuthServiceProvider;
 use Livewire\Livewire;
@@ -46,6 +50,7 @@ class ModuleServiceProvider extends AuthServiceProvider
         Department::class => DepartmentPolicy::class,
         Position::class => PositionPolicy::class,
         OrganizationalUnit::class => OrganizationalUnitPolicy::class,
+        OrganizationalUnitResponsibility::class => OrganizationalUnitResponsibilityPolicy::class,
     ];
 
     public function boot(): void
@@ -86,6 +91,7 @@ class ModuleServiceProvider extends AuthServiceProvider
     {
         $this->app->bind(OrganizationalStructureQueryInterface::class, OrganizationalStructureQueryService::class);
         $this->app->bind(OrganizationalUnitLookupInterface::class, OrganizationalUnitLookupService::class);
+        $this->app->bind(OrganizationalUnitResponsibilityQueryInterface::class, OrganizationalUnitResponsibilityQueryService::class);
         $this->app->bind(PositionCatalogQueryInterface::class, PositionCatalogQueryService::class);
     }
 }

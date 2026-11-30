@@ -14,6 +14,7 @@ use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Services\ScheduleValidationService;
 use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -389,12 +390,20 @@ class PlanningWorkspace extends Component
             $employees = Employee::active()->where('team_id', $this->teamId)->orderBy('first_name')->get(['id', 'first_name', 'last_name']);
         }
 
+        $selectedTeam = $this->teamId ? Team::find($this->teamId) : null;
+        $selectedUnitResponsible = null;
+        if ($selectedTeam && $selectedTeam->organizational_unit_id && $week) {
+            $selectedUnitResponsible = app(OrganizationalUnitResponsibilityQueryInterface::class)
+                ->getCurrentResponsible((int) $selectedTeam->organizational_unit_id, $week->week_start_date->toDateString());
+        }
+
         return view('wfm::livewire.planning-workspace', [
             'week' => $week,
             'weeks' => $weeks,
             'teams' => $teams,
             'employees' => $employees,
-            'selectedTeam' => $this->teamId ? Team::find($this->teamId) : null,
+            'selectedTeam' => $selectedTeam,
+            'selectedUnitResponsible' => $selectedUnitResponsible,
             'selectedEmployee' => $this->employeeId ? Employee::find($this->employeeId) : null,
             'kpis' => $this->kpis(),
             'summary' => $this->publishSummary(),

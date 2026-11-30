@@ -8,6 +8,7 @@ use App\Modules\OperationsModule\Actions\GetEmployeePerformanceAction;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use App\Shared\Support\Metrics\MetricFormulas;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -231,8 +232,18 @@ class TeamPerformanceSummary extends Component
 
     public function render()
     {
+        $unitResponsible = null;
+        if ($this->teamId) {
+            $team = Team::find($this->teamId);
+            if ($team && $team->organizational_unit_id) {
+                $unitResponsible = app(OrganizationalUnitResponsibilityQueryInterface::class)
+                    ->getCurrentResponsible((int) $team->organizational_unit_id, $this->selectedDate);
+            }
+        }
+
         return view('operations::livewire.team-performance-summary', [
             'teams' => $this->teams,
+            'unitResponsible' => $unitResponsible,
         ])->layout('layouts.app');
     }
 }
