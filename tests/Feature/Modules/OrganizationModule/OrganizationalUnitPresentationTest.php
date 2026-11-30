@@ -128,8 +128,8 @@ it('muestra miembros directos e indirectos por unidad en el árbol', function ()
 
     $counts = Livewire::actingAs($user)->test(OrganizationStructure::class)->viewData('memberCounts');
 
-    expect($counts[$child->id])->toBe(['direct' => 1, 'total' => 1])
-        ->and($counts[$root->id])->toBe(['direct' => 1, 'total' => 2]);
+    expect($counts[$child->id])->toBe(['direct' => 1, 'total' => 0])
+        ->and($counts[$root->id])->toBe(['direct' => 1, 'total' => 1]);
 });
 
 it('exporta la estructura a CSV con cabecera y filas por unidad', function () {

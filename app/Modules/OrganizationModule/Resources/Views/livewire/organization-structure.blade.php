@@ -103,7 +103,7 @@
                                 </td>
                                 <td class="px-2.5 py-1.5">
                                     @php($memberCount = $memberCounts[$unit->id] ?? ['direct' => 0, 'total' => 0])
-                                    <div class="text-xs font-medium tabular-nums text-slate-900" title="Directos + indirectos">{{ $memberCount['total'] }}</div>
+                                    <div class="text-xs font-medium tabular-nums text-slate-900" title="Suma del nivel inferior inmediato">{{ $memberCount['total'] }}</div>
                                     <div class="text-[11px] tabular-nums text-slate-500">{{ $memberCount['direct'] }} directos</div>
                                 </td>
                                 <td class="px-2.5 py-1.5">

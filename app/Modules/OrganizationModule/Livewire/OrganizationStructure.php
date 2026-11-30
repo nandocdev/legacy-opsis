@@ -657,7 +657,8 @@ class OrganizationStructure extends Component
     }
 
     /**
-     * Agrega directos + indirectos (descendientes) por unidad, post-orden.
+     * Agrega directos + nivel inferior inmediato por unidad (sin recursión:
+     * el total de una unidad es la suma de los directos de sus hijas).
      *
      * @param  array<int, OrganizationalTreeNodeDTO>  $nodes
      * @param  array<int, int>  $directCounts
@@ -668,14 +669,16 @@ class OrganizationStructure extends Component
         $counts = [];
         foreach ($nodes as $node) {
             $childCounts = $this->buildMemberCounts($node->children, $directCounts);
-            $total = $directCounts[$node->unit->id] ?? 0;
             foreach ($childCounts as $childId => $child) {
                 $counts[$childId] = $child;
-                $total += $child['total'];
+            }
+            $lowerLevelTotal = 0;
+            foreach ($node->children as $child) {
+                $lowerLevelTotal += $directCounts[$child->unit->id] ?? 0;
             }
             $counts[$node->unit->id] = [
                 'direct' => $directCounts[$node->unit->id] ?? 0,
-                'total' => $total,
+                'total' => $lowerLevelTotal,
             ];
         }
 
