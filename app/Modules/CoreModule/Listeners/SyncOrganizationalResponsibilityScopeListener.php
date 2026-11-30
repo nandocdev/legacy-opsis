@@ -124,8 +124,8 @@ class SyncOrganizationalResponsibilityScopeListener
             ->get();
 
         foreach ($derivedScopes as $scope) {
-            // Si la finalización o el relevo es futuro, el responsable actual conserva vigencia hasta la fecha efectiva
-            if ($effectiveDate > $today) {
+            // Si la finalización o el relevo es futuro y respeta valid_from, el responsable conserva vigencia hasta la fecha efectiva
+            if ($effectiveDate > $today && $effectiveDate >= $scope->valid_from->toDateString()) {
                 $scope->update([
                     'valid_until' => $effectiveDate,
                 ]);
