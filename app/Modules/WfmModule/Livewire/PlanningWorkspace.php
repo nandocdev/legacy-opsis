@@ -13,6 +13,7 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Services\ScheduleValidationService;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\On;
@@ -112,7 +113,30 @@ class PlanningWorkspace extends Component
 
     private function scopedEmployees()
     {
-        return Employee::query()->active()->whereIn('team_id', $this->scopedTeamIds());
+        $user = Auth::user();
+        $context = app(WfmOrganizationalScopeService::class)
+            ->resolveContext((int) $user->id, 'schedules.manage');
+
+        if ($context->allowsAll() || $user->hasRole(['admin', 'wfm', 'director'])) {
+            return Employee::query()->active()->whereIn('team_id', $this->scopedTeamIds());
+        }
+
+        $scopedIds = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.manage');
+
+        $teamIds = $this->scopedTeamIds();
+
+        return Employee::query()->active()->where(function ($q) use ($scopedIds, $teamIds): void {
+            if ($scopedIds !== []) {
+                $q->whereIn('id', $scopedIds);
+            }
+            if ($teamIds !== []) {
+                $q->orWhereIn('team_id', $teamIds);
+            }
+            if ($scopedIds === [] && $teamIds === []) {
+                $q->whereRaw('1 = 0');
+            }
+        });
     }
 
     public function kpis(): array

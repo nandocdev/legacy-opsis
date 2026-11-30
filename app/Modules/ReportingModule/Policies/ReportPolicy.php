@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ReportingModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 
 class ReportPolicy
 {
@@ -37,7 +38,11 @@ class ReportPolicy
 
     public function viewTeam(User $user): bool
     {
-        return $user->hasRole('supervisor') && $user->employee?->team_id !== null;
+        if ($user->hasRole('supervisor') && $user->employee?->team_id !== null) {
+            return true;
+        }
+
+        return app(OrganizationalScopeQueryInterface::class)->getUserScopes((int) $user->id) !== [];
     }
 
     /**
@@ -92,9 +97,32 @@ class ReportPolicy
         }
 
         if ($this->viewTeam($user)) {
-            return (int) $user->employee->team_id;
+            return (int) ($user->employee?->team_id ?? 0);
         }
 
         return 0;
+    }
+
+    /**
+     * Unidades organizacionales accesibles para reportes (`null` = acceso global, `[]` = sin acceso).
+     *
+     * @return array<int, int>|null
+     */
+    public function accessibleOrganizationalUnitIds(User $user): ?array
+    {
+        $context = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id);
+
+        if ($this->viewAll($user) || $context->allowsAll()) {
+            return null;
+        }
+
+        return $context->accessibleUnitIds;
+    }
+
+    public function canAccessUnit(User $user, int $unitId): bool
+    {
+        $allowed = $this->accessibleOrganizationalUnitIds($user);
+
+        return $allowed === null || in_array($unitId, $allowed, true);
     }
 }

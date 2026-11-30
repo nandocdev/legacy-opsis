@@ -25,6 +25,7 @@ use App\Modules\ReportingModule\DTOs\ReportFilterDTO;
 use App\Modules\ReportingModule\Enums\ReportFormatEnum;
 use App\Modules\ReportingModule\Livewire\Forms\ReportGeneratorForm;
 use App\Modules\ReportingModule\Policies\ReportPolicy;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -300,6 +301,33 @@ class ReportGenerator extends Component
             ->orderBy('name')
             ->get(['id', 'name'])
             ->toArray();
+    }
+
+    #[Computed]
+    public function organizationalUnits(): array
+    {
+        $allowed = $this->policy()->accessibleOrganizationalUnitIds($this->authorizedUser());
+        $tree = app(OrganizationalStructureQueryInterface::class)->getTree(true);
+
+        $items = [];
+        $walk = static function (array $nodes) use (&$walk, &$items, $allowed): void {
+            foreach ($nodes as $node) {
+                if ($allowed === null || in_array($node->unit->id, $allowed, true)) {
+                    $items[] = [
+                        'id' => $node->unit->id,
+                        'code' => $node->unit->code,
+                        'name' => $node->unit->name,
+                        'type' => $node->unit->type,
+                    ];
+                }
+                if ($node->children !== []) {
+                    $walk($node->children);
+                }
+            }
+        };
+        $walk($tree->roots);
+
+        return $items;
     }
 
     #[Computed]

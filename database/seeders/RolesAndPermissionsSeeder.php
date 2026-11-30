@@ -33,6 +33,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'roles.view',
             'roles.create',
             'roles.edit',
+            'organizational_scopes.viewAny',
+            'organizational_scopes.manage',
             'admin.system',
 
             // Organization Module

@@ -6,9 +6,9 @@ namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\OperationsModule\Actions\CalculateRealAdherenceAction;
-use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\Organization\PositionCatalogQueryInterface;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\Telemetry\TelemetryServiceInterface;
@@ -516,7 +516,7 @@ class RealtimeMonitoring extends Component
             'teams' => $isPowerUser
                 ? Team::all()
                 : Team::whereIn('id', $employee?->getManagedTeamIds() ?? [])->get(),
-            'positions' => Position::all(),
+            'positions' => app(PositionCatalogQueryInterface::class)->getAll(false),
             'queues' => $realtimeRepo->getAllQueues(),
             'reasons' => $realtimeRepo->getDistinctReasonCodes(),
             'expectedStateOptions' => [

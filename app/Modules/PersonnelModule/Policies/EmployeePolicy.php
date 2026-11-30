@@ -7,6 +7,7 @@ namespace App\Modules\PersonnelModule\Policies;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -133,30 +134,47 @@ class EmployeePolicy
     }
 
     /**
-     * Aplica scoping a la consulta para limitar resultados por jerarquía.
+     * Aplica scoping a la consulta para limitar resultados por ámbito organizacional y supervisión.
      */
     public function scopeForUser(User $user, Builder $query): Builder
     {
-        // 1. Acceso Total: admin, wfm o permisos globales específicos
-        if ($user->hasRole(['admin', 'wfm']) ||
-            $user->hasPermissionTo('employees.view.all') ||
-            $user->hasPermissionTo('employees.edit.all')) {
+        $context = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id, 'employees.view.all');
+
+        if (! $context->isActiveUser) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        // 1. Acceso Total explícito (admin o permiso global)
+        if ($context->allowsAll() || $user->hasPermissionTo('employees.edit.all')) {
             return $query;
         }
 
-        // 2. Acceso Jerárquico: El supervisor ve a sus subalternos (recursivo)
         $user->loadMissing('employee');
-        if ($user->employee) {
-            $subordinateIds = $user->employee->getAllSubordinateIds();
+        $ownEmployeeId = $user->employee?->id;
+        $subordinateIds = $ownEmployeeId !== null
+            ? app(EmployeeSupervisorQueryInterface::class)->getSubtreeIds((int) $ownEmployeeId)
+            : [];
+        $unitIds = $context->accessibleUnitIds;
 
-            return $query->where(function ($q) use ($user, $subordinateIds) {
-                $q->where('id', $user->employee->id) // Ver su propio perfil
-                    ->orWhereIn('id', $subordinateIds); // Ver sus subordinados
-            });
+        if ($ownEmployeeId === null && $subordinateIds === [] && $unitIds === []) {
+            return $query->whereRaw('1 = 0');
         }
 
-        // 3. Fallback: No tiene empleado asociado, no ve a nadie
-        return $query->whereRaw('1 = 0');
+        return $query->where(function (Builder $q) use ($ownEmployeeId, $subordinateIds, $unitIds): void {
+            if ($ownEmployeeId !== null) {
+                $q->where('id', $ownEmployeeId);
+            }
+
+            if ($subordinateIds !== []) {
+                $q->orWhereIn('id', $subordinateIds);
+            }
+
+            if ($unitIds !== []) {
+                $q->orWhereHas('currentOrganizationalAssignment', static function (Builder $sub) use ($unitIds): void {
+                    $sub->whereIn('organizational_unit_id', $unitIds);
+                });
+            }
+        });
     }
 
     /**
