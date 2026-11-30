@@ -19,4 +19,11 @@ interface EmployeeDirectoryQueryInterface
      * @return array<int, EmployeeSummaryDTO>
      */
     public function getActiveByOrganizationalUnit(int $organizationalUnitId): array;
+
+    /**
+     * @return array<int, EmployeeSummaryDTO>
+     */
+    public function searchScoped(int $userId, ?string $term = null, ?int $organizationalUnitId = null, ?bool $isActive = null): array;
+
+    public function findScoped(int $userId, int $employeeId): ?EmployeeSummaryDTO;
 }

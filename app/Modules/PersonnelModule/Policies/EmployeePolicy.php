@@ -6,6 +6,7 @@ namespace App\Modules\PersonnelModule\Policies;
 
 use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
@@ -50,6 +51,10 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.view.others');
         }
 
+        if ($user->hasPermissionTo('employees.view.others')) {
+            return $this->hasOrganizationalScopeAccess($user, $employee, 'employees.view.all');
+        }
+
         return false;
     }
 
@@ -77,6 +82,10 @@ class EmployeePolicy
 
         if ($this->isInSameTeam($user, $employee)) {
             return $user->hasPermissionTo('employees.edit.others');
+        }
+
+        if ($user->hasPermissionTo('employees.edit.others')) {
+            return $this->hasOrganizationalScopeAccess($user, $employee, 'employees.edit.all');
         }
 
         return false;
@@ -168,6 +177,20 @@ class EmployeePolicy
     private function isOwn(User $user, Employee $employee): bool
     {
         return (int) ($user->employee?->id ?? 0) === (int) $employee->id;
+    }
+
+    private function hasOrganizationalScopeAccess(User $user, Employee $employee, string $globalPermission): bool
+    {
+        $unitId = $employee->currentOrganizationalAssignment()->value('organizational_unit_id');
+        if ($unitId === null) {
+            return false;
+        }
+
+        return app(OrganizationalScopeQueryInterface::class)->hasAccessToUnit(
+            (int) $user->id,
+            (int) $unitId,
+            $globalPermission
+        );
     }
 
     /**
