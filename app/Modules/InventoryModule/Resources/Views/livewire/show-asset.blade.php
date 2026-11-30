@@ -41,6 +41,17 @@
             @endforelse
         </div>
         <div class="p-4 border-t border-slate-200">
+            <h2 class="font-semibold mb-2">Historial de mantenimiento</h2>
+            @forelse($maintenances as $maintenance)
+                <div class="text-sm border-t border-slate-100 py-2 flex justify-between">
+                    <span>{{ $maintenance->maintenance_number }} — {{ $maintenance->maintenance_type }} ({{ $maintenance->status }})</span>
+                    <span class="text-slate-500">{{ \Carbon\Carbon::parse($maintenance->requested_at)->format('Y-m-d') }}</span>
+                </div>
+            @empty
+                <p class="text-sm text-slate-500">Sin mantenimientos.</p>
+            @endforelse
+        </div>
+        <div class="p-4 border-t border-slate-200">
             <h2 class="font-semibold mb-2">Historial de movimientos</h2>
             @forelse($asset->movements as $movement)
                 <div class="text-sm border-t border-slate-100 py-2 flex justify-between">
