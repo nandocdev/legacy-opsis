@@ -9,6 +9,7 @@ use App\Modules\OperationsModule\Models\AgentDailyMetric;
 use App\Modules\OperationsModule\Models\QueueDailyMetric;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use App\Shared\Support\CallQueueCache;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -251,10 +252,11 @@ class ComparisonDashboard extends Component
             $data = ['name' => $name];
 
             $teamIds = Team::where('supervisor_id', $id)->pluck('id')->toArray();
-            $employeeIds = Employee::where('parent_id', $id)
-                ->when(! empty($teamIds), fn ($q) => $q->orWhereIn('team_id', $teamIds))
-                ->pluck('id')
-                ->toArray();
+            $subordinateIds = app(EmployeeSupervisorQueryInterface::class)->getSubordinateIds((int) $id);
+            $teamEmployeeIds = ! empty($teamIds)
+                ? Employee::whereIn('team_id', $teamIds)->pluck('id')->toArray()
+                : [];
+            $employeeIds = array_values(array_unique(array_merge($subordinateIds, $teamEmployeeIds)));
 
             $kpis = DailyKpi::whereBetween('evaluation_date', [$this->dateFrom, $this->dateTo])
                 ->where(function ($q) use ($teamIds, $employeeIds) {

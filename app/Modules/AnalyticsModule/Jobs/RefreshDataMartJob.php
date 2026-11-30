@@ -7,7 +7,6 @@ namespace App\Modules\AnalyticsModule\Jobs;
 use App\Modules\ConnectModule\Models\AgentCallPerformance;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\OperationsModule\Models\AgentIntervalMetric;
-use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Skill;
 use App\Modules\PersonnelModule\Models\Team;
@@ -17,6 +16,7 @@ use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -74,9 +74,21 @@ final class RefreshDataMartJob implements ShouldQueue
             DB::statement('TRUNCATE TABLE dim_employee, dim_team, dim_department, dim_queue, dim_shift, dim_skill CASCADE');
         });
 
-        Employee::with(['team', 'department', 'position', 'manager'])->chunk(100, function ($employees): void {
+        $unitNames = [];
+        $walkTree = static function (array $nodes) use (&$walkTree, &$unitNames): void {
+            foreach ($nodes as $node) {
+                $unitNames[$node->unit->id] = $node->unit->name;
+                if ($node->children !== []) {
+                    $walkTree($node->children);
+                }
+            }
+        };
+        $walkTree(app(OrganizationalStructureQueryInterface::class)->getTree(false)->roots);
+
+        Employee::with(['team', 'position', 'currentSupervisor', 'currentOrganizationalAssignment'])->chunk(100, function ($employees) use ($unitNames): void {
             $batch = [];
             foreach ($employees as $e) {
+                $unitId = $e->currentOrganizationalAssignment?->organizational_unit_id;
                 $batch[] = [
                     'employee_id' => $e->id,
                     'employee_number' => $e->employee_number,
@@ -84,11 +96,11 @@ final class RefreshDataMartJob implements ShouldQueue
                     'email' => $e->email,
                     'team_id' => $e->team_id,
                     'team_name' => $e->team?->name,
-                    'department_id' => $e->department_id,
-                    'department_name' => $e->department?->name,
+                    'department_id' => $unitId ?? $e->department_id,
+                    'department_name' => $unitId !== null ? ($unitNames[$unitId] ?? null) : null,
                     'position_id' => $e->position_id,
                     'position_name' => $e->position?->name,
-                    'supervisor_id' => $e->parent_id,
+                    'supervisor_id' => $e->currentSupervisor?->supervisor_employee_id,
                     'supervisor_name' => $e->manager?->full_name,
                     'hire_date' => $e->hire_date,
                     'is_active' => $e->is_active,

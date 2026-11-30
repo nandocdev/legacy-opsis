@@ -17,6 +17,7 @@ use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\EvaluationScore;
 use App\Modules\QualityModule\Models\SamplingTarget;
 use App\Modules\QualityModule\Services\QualityAccessService;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use Carbon\CarbonImmutable;
 
 final class BuildQualityDashboardAction
@@ -36,6 +37,12 @@ final class BuildQualityDashboardAction
         $from = $filters['date_from'] ?? CarbonImmutable::now()->startOfMonth()->toDateString();
         $to = $filters['date_to'] ?? CarbonImmutable::now()->toDateString();
 
+        $unitEmployeeIds = null;
+        if (! empty($filters['organizational_unit_id'])) {
+            $unitEmployeeIds = app(EmployeeOrganizationalAssignmentQueryInterface::class)
+                ->getEmployeeIdsByUnit((int) $filters['organizational_unit_id'], false);
+        }
+
         $base = Evaluation::query()
             ->operational()
             ->when($viewer !== null, fn ($query) => $query->visibleTo($viewer))
@@ -44,6 +51,7 @@ final class BuildQualityDashboardAction
             ->when($filters['queue_id'] ?? null, fn ($query, $value) => $query->where('queue_id', $value))
             ->when($filters['employee_id'] ?? null, fn ($query, $value) => $query->where('employee_id', $value))
             ->when($filters['evaluator_id'] ?? null, fn ($query, $value) => $query->where('evaluator_id', $value))
+            ->when($unitEmployeeIds !== null, fn ($query) => $query->whereIn('employee_id', $unitEmployeeIds))
             ->when($filters['team_id'] ?? null, fn ($query, $value) => $query->whereHas('employee', fn ($employee) => $employee->where('team_id', $value)))
             ->when($filters['channel_id'] ?? null, fn ($query, $value) => $query->whereHas('queue', fn ($queue) => $queue->where('channel_id', $value)));
 

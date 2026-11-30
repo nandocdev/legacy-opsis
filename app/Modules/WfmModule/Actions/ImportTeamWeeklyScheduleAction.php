@@ -122,7 +122,7 @@ class ImportTeamWeeklyScheduleAction
                         ->where('employees.team_id', $t->id)
                         ->where(function ($query) {
                             $query->whereIn('employees.id', function ($sub) {
-                                $sub->select('parent_id')->from('employees')->whereNotNull('parent_id');
+                                $sub->select('supervisor_employee_id')->from('employee_supervisors')->whereNull('valid_until');
                             })
                                 ->orWhere('positions.name', 'Operador Asist. Serv. Aseg. II');
                         })

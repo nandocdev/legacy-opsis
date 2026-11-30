@@ -12,6 +12,8 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\WfmModule\Models\TemporalAssignment;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Collection;
@@ -270,11 +272,23 @@ class DailyReport extends Component
      */
     private function resolveTeamEmployees(?Employee $employee, bool $isPowerUser, Carbon $date): Collection
     {
-        $teamIds = $isPowerUser
+        $userId = (int) auth()->id();
+        $scopeContext = app(OrganizationalScopeQueryInterface::class)
+            ->resolveContext($userId);
+
+        $teamIds = ($isPowerUser || $scopeContext->allowsAll())
             ? ($this->teamId !== null && $this->teamId !== '' ? [(int) $this->teamId] : Team::pluck('id')->all())
             : ($employee?->getManagedTeamIds() ?? []);
 
-        if (empty($teamIds)) {
+        $scopedUnitEmployeeIds = [];
+        if (! $isPowerUser && ! $scopeContext->allowsAll() && $scopeContext->accessibleUnitIds !== []) {
+            $assignQuery = app(EmployeeOrganizationalAssignmentQueryInterface::class);
+            foreach ($scopeContext->accessibleUnitIds as $unitId) {
+                array_push($scopedUnitEmployeeIds, ...$assignQuery->getEmployeeIdsByUnit($unitId, true));
+            }
+        }
+
+        if (empty($teamIds) && empty($scopedUnitEmployeeIds)) {
             return collect();
         }
 
@@ -289,7 +303,7 @@ class DailyReport extends Component
             ->pluck('employee_id')
             ->all();
 
-        $employeeIds = array_values(array_unique(array_merge($currentTeamEmployeeIds, $historicalEmployeeIds)));
+        $employeeIds = array_values(array_unique(array_merge($currentTeamEmployeeIds, $historicalEmployeeIds, $scopedUnitEmployeeIds)));
 
         $teamEmployees = Employee::with('team', 'position')
             ->whereIn('id', $employeeIds)
