@@ -1,0 +1,34 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Modules\InventoryModule\Livewire\CreateAsset;
+use App\Modules\InventoryModule\Livewire\CreateAssignment;
+use App\Modules\InventoryModule\Livewire\CreateTransfer;
+use App\Modules\InventoryModule\Livewire\EditAsset;
+use App\Modules\InventoryModule\Livewire\ListAssets;
+use App\Modules\InventoryModule\Livewire\ListAssignments;
+use App\Modules\InventoryModule\Livewire\ListTransfers;
+use App\Modules\InventoryModule\Livewire\ReturnAsset;
+use App\Modules\InventoryModule\Livewire\ShowAsset;
+use App\Modules\InventoryModule\Livewire\ShowAssignment;
+use App\Modules\InventoryModule\Livewire\ShowTransfer;
+use Illuminate\Support\Facades\Route;
+
+Route::group(['prefix' => 'inventory', 'as' => 'inventory.'], function () {
+    Route::middleware(['web', 'auth'])->group(function () {
+        Route::get('assets', ListAssets::class)->name('assets.index');
+        Route::get('assets/create', CreateAsset::class)->name('assets.create');
+        Route::get('assets/{asset}', ShowAsset::class)->name('assets.show');
+        Route::get('assets/{asset}/edit', EditAsset::class)->name('assets.edit');
+
+        Route::get('assignments', ListAssignments::class)->name('assignments.index');
+        Route::get('assignments/create', CreateAssignment::class)->name('assignments.create');
+        Route::get('assignments/return/{asset}', ReturnAsset::class)->name('assignments.return');
+        Route::get('assignments/{assignment}', ShowAssignment::class)->name('assignments.show');
+
+        Route::get('transfers', ListTransfers::class)->name('transfers.index');
+        Route::get('transfers/create', CreateTransfer::class)->name('transfers.create');
+        Route::get('transfers/{transfer}', ShowTransfer::class)->name('transfers.show');
+    });
+});
