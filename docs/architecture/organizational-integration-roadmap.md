@@ -188,3 +188,17 @@ Fase 0 (fix/org-integrity-security)
 | 4 | `feature/org-f8-reporting-analytics` | Completada | 2026-11-29 | `BuildQualityDashboardAction::filterOptions`/`QualityIntelligence` conservan filtros por equipo operativo; `EloquentReportDataRepository` y `GeneratePdfReportAction` mantienen dependencias de modelos/clases WFM (`WfmModule\Reports\BaseReport`) |
 | 5 | `feature/org-f9-support-integration` | Pendiente | — | — |
 | 6 | `feature/org-f10-legacy-cleanup` | Pendiente | — | — |
+
+## 11. Fase 5T — Consolidación y Verificación Transversal (iniciativa 2026-11-30)
+
+> Colisión de nomenclatura: el plan original reserva "Fase 5/6" para `support-integration`/`legacy-cleanup`. Esta iniciativa transversal se registra como "5T" sin renombrar lo existente.
+
+| Etapa | Estado | Fecha | Evidencia |
+| :---: | :--- | :--- | :--- |
+| F5.0 Auditoría transversal | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5-cross-module-audit.md` (rama `feature/org-f8-reporting-analytics`, commit `635bdd3`, árbol limpio) |
+| F5.1 Integridad organizacional | Completada | 2026-11-30 | Alta con unidad obligatoria + `F51OrganizationalIntegrityTest` (9 tests); empleado 119 documentado sin tocar datos; 3 fallos preexistentes sin cambios |
+| F5.2–F5.5 | Pendientes de aprobación de F5.1 | — | — |
+
+- Baseline F5.0: `F4*OrganizationalIntegrationTest` → 8 passed, 32 assertions (PostgreSQL testing).
+- Hallazgo único de integridad: empleado id 119 activo sin adscripción vigente (pendiente F5.1).
+- Sin cambios funcionales, migraciones ni correcciones de datos en F5.0.
