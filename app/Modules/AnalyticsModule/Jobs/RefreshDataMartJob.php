@@ -112,7 +112,7 @@ final class RefreshDataMartJob implements ShouldQueue
             );
         }
 
-        Employee::with(['team', 'position', 'currentSupervisor.supervisor', 'currentOrganizationalAssignment'])
+        Employee::with(['team', 'department', 'position', 'currentSupervisor.supervisor', 'currentOrganizationalAssignment'])
             ->chunk(100, function ($employees) use ($unitNames): void {
                 $batch = [];
                 foreach ($employees as $e) {
@@ -211,14 +211,14 @@ final class RefreshDataMartJob implements ShouldQueue
                     'name' => $s->name,
                     'start_time' => $s->start_time,
                     'end_time' => $s->end_time,
-                    'duration_minutes' => $s->total_minutes ?? 480,
+                    'total_minutes' => $s->total_minutes ?? 480,
                     'is_active' => $s->is_active ?? true,
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
             }
             if ($batch !== []) {
-                DB::table('dim_shift')->upsert($batch, ['shift_id'], ['name', 'start_time', 'end_time', 'duration_minutes', 'is_active', 'updated_at']);
+                DB::table('dim_shift')->upsert($batch, ['shift_id'], ['name', 'start_time', 'end_time', 'total_minutes', 'is_active', 'updated_at']);
             }
         });
 
