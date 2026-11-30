@@ -90,16 +90,22 @@ class RequestManager extends Component
 
     public function canReviewLeaves(): bool
     {
-        $manager = Auth::user()->employee;
+        $user = Auth::user();
+        $manager = $user?->employee;
 
-        if (! $manager) {
+        if (! $user || ! $manager) {
             return false;
         }
 
-        return $manager->hasCoordinatorRights()
+        $visibleIds = array_diff(
+            app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) $user->id, (int) $manager->id, 'reports.requests'),
+            [(int) $manager->id]
+        );
+
+        return $visibleIds !== []
             || filled(app(EmployeeSupervisorQueryInterface::class)->getSubordinateIds((int) $manager->id))
-            || filled(app(OrganizationalUnitResponsibilityQueryInterface::class)->getUnitsByResponsibleEmployee((int) $manager->id))
-            || filled($manager->getManagedTeamIds());
+            || filled(app(OrganizationalUnitResponsibilityQueryInterface::class)->getUnitsByResponsibleEmployee((int) $manager->id));
     }
 
     public function canSeeGlobal(): bool
@@ -402,10 +408,11 @@ class RequestManager extends Component
 
         $byTeam = [];
         if ($this->canSeeGlobal() || $this->canReviewLeaves()) {
-            $teamScope = $this->canSeeGlobal() ? null : Auth::user()->employee->getManagedTeamIds();
             $teamQuery = LeaveRequest::query();
-            if ($teamScope !== null) {
-                $teamQuery->whereHas('employee', fn ($sq) => $sq->whereIn('team_id', $teamScope));
+            if (! $this->canSeeGlobal()) {
+                $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+                    ->resolveVisibleEmployeeIds((int) Auth::id(), Auth::user()->employee?->id, 'reports.requests');
+                $teamQuery->whereIn('leave_requests.employee_id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds);
             }
             if (filled($this->fromDate)) {
                 $teamQuery->whereDate('leave_requests.created_at', '>=', $this->fromDate);
@@ -414,10 +421,13 @@ class RequestManager extends Component
                 $teamQuery->whereDate('leave_requests.created_at', '<=', $this->toDate);
             }
             $byTeam = $teamQuery
-                ->join('employees', 'employees.id', '=', 'leave_requests.employee_id')
-                ->join('teams', 'teams.id', '=', 'employees.team_id')
-                ->selectRaw('teams.name as team, COUNT(*) as total')
-                ->groupBy('teams.name')
+                ->join('employee_organizational_assignments as eoa', function ($join): void {
+                    $join->on('eoa.employee_id', '=', 'leave_requests.employee_id')
+                        ->whereNull('eoa.valid_until');
+                })
+                ->join('organizational_units as ou', 'ou.id', '=', 'eoa.organizational_unit_id')
+                ->selectRaw('ou.name as team, COUNT(*) as total')
+                ->groupBy('ou.name')
                 ->orderByDesc('total')
                 ->take(6)
                 ->get()
