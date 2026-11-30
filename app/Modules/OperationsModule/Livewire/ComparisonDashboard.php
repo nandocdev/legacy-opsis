@@ -7,6 +7,7 @@ namespace App\Modules\OperationsModule\Livewire;
 use App\Modules\AnalyticsModule\Models\DailyKpi;
 use App\Modules\OperationsModule\Models\AgentDailyMetric;
 use App\Modules\OperationsModule\Models\QueueDailyMetric;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
@@ -60,15 +61,21 @@ class ComparisonDashboard extends Component
 
     public function render()
     {
+        $user = auth()->user();
+        $employee = $user?->employee;
+        $scopeService = app(OperationsOrganizationalScopeService::class);
+        $isGlobal = $user
+            ? $scopeService->resolveContext((int) $user->id)->allowsAll()
+            : false;
+
         /** @var Collection<int, string> $options */
         $options = match ($this->dimension) {
-            'team' => Team::active()->orderBy('name')->pluck('name', 'id'),
-            'queue' => app(CallQueueCache::class)->active()->pluck('name', 'id'),
-            'supervisor' => Employee::where('is_active', true)
-                ->where(fn ($q) => $q->where('is_manager', true)->orWhereHas('team', fn ($t) => $t->where('supervisor_id', DB::raw('employees.id'))))
-                ->orderBy('first_name')
-                ->get()
-                ->mapWithKeys(fn ($e) => [$e->id => $e->full_name]),
+            'team' => $this->teamOptions($scopeService, $user, $employee, $isGlobal),
+            'queue' => $isGlobal
+                ? app(CallQueueCache::class)->active()->pluck('name', 'id')
+                : collect(),
+            'supervisor' => $this->supervisorOptions($scopeService, $user, $employee, $isGlobal),
+            default => collect(),
         };
 
         $results = [];
@@ -99,8 +106,59 @@ class ComparisonDashboard extends Component
                 'team' => 'Equipos',
                 'queue' => 'Colas',
                 'supervisor' => 'Supervisores',
+                default => 'Comparativos',
             },
         ])->layout('layouts.app', ['title' => 'Comparativos']);
+    }
+
+    /**
+     * Equipos dentro del ámbito autorizado (operativos con miembros visibles).
+     *
+     * @return Collection<int, string>
+     */
+    private function teamOptions(
+        OperationsOrganizationalScopeService $scopeService,
+        mixed $user,
+        mixed $employee,
+        bool $isGlobal,
+    ): Collection {
+        $query = Team::active()->orderBy('name');
+
+        if (! $isGlobal) {
+            $allowedIds = $user
+                ? $scopeService->resolveOperationalTeamIds((int) $user->id, $employee?->id)
+                : [];
+
+            $query->whereIn('id', $allowedIds === [] ? [0] : $allowedIds);
+        }
+
+        return $query->pluck('name', 'id');
+    }
+
+    /**
+     * Supervisores visibles dentro del ámbito autorizado.
+     *
+     * @return Collection<int, string>
+     */
+    private function supervisorOptions(
+        OperationsOrganizationalScopeService $scopeService,
+        mixed $user,
+        mixed $employee,
+        bool $isGlobal,
+    ): Collection {
+        $query = Employee::where('is_active', true)
+            ->where(fn ($q) => $q->where('is_manager', true)->orWhereHas('team', fn ($t) => $t->where('supervisor_id', DB::raw('employees.id'))))
+            ->orderBy('first_name');
+
+        if (! $isGlobal) {
+            $visibleIds = $user
+                ? $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id)
+                : [];
+
+            $query->whereIn('id', ($visibleIds ?? []) === [] ? [0] : $visibleIds);
+        }
+
+        return $query->get()->mapWithKeys(fn ($e) => [$e->id => $e->full_name]);
     }
 
     /**
@@ -108,8 +166,14 @@ class ComparisonDashboard extends Component
      */
     private function getComparisonData(Collection $options): array
     {
-        $selected = array_map('intval', $this->selectedIds);
+        // Nunca confiar en los IDs recibidos: intersectar con las opciones ya acotadas al scope.
+        $allowedKeys = $options->keys()->map(static fn ($key): int => (int) $key)->all();
+        $selected = array_values(array_intersect(array_map('intval', $this->selectedIds), $allowedKeys));
         $metrics = ['occupancy', 'utilization', 'productivity', 'adherence', 'conformance', 'shrinkage_pct', 'aht_seconds', 'asa_seconds', 'service_level', 'fcr_pct', 'total_calls'];
+
+        if ($selected === []) {
+            return [];
+        }
 
         if ($this->dimension === 'team') {
             return $this->getTeamComparison($selected, $options, $metrics);
