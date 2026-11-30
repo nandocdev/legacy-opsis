@@ -119,3 +119,47 @@ Componentes: dims (`dim_organizational_unit/employee/team/department`), facts (c
 3. Política ante retroactivas: no reconstruir (propuesto) salvo orden específica con análisis de impacto.
 4. `fact_forecast/fact_staffing`: ¿auditar propietario en otra fase? (propuesto: sí, fuera de F5.3.2).
 5. Confirmar que la verificación de humo post-D4 puede crear un empleado de prueba en dev (o vía suite en testing únicamente).
+
+---
+
+## G. Ejecución CHECKPOINTS 1–3 (2026-11-30)
+
+### G.1 Errata de auditoría (CHECKPOINT 0, §B)
+
+Reinspección del código vigente corrigió un dato del §B: `AssignEmployeeToOrganizationalUnitAction:68-75` **ya despachaba después de su transacción** (igual que `TransferEmployeeAction:71-88`); la supuesta inconsistencia intra-TX no existía. La brecha real era: (i) cero suscriptores y (ii) `End...` sin evento. No hizo falta "unificar" Assign/Transfer.
+
+### G.2 D4 — Migración y compatibilidad (CHECKPOINT 1)
+
+- **Divergencia detectada al iniciar:** `2026_11_29_000010` pasó de Pending a Ran (batch 16, solo esa migración; árbol Git intacto, actor externo no identificado). Regla de detención aplicada: sin `migrate`, solo verificación.
+- **Respaldo (1.2):** sin respaldo previo verificable → `pg_dump -Fc` completo de 29 MB a `/tmp/opencode/opsis_legacy_b16_full.dump` (sha256 `1136cf07…`), + dump de esquema; **restauración verificada en BD aislada** `opsis_legacy_verify` (109 empleados, 149 migraciones) y base eliminada después.
+- **Verificación esquema (1.3/1.5):** `dim_organizational_unit` (13 filas tras refresh), columnas org en 7 tablas + `dim_employee`, 12 índices nuevos, `daily_kpis_unique` con `NULLS NOT DISTINCT`; `migrate --pretend` = "Nothing to migrate"; sin pérdida (109 empleados, 181 asignaciones antes/después).
+- **Smoke controlado en dev + limpieza total:** alta TEST vía `CreateEmployeeAction` → OK (fin del `42703`); snapshot inicial nulo (D3 vivo, esperado); `RefreshDataMartJob` ventana 2026-01-01/02 → OK tras 2 fixes; empleado TEST `forceDelete` (snapshots por observer, asignaciones por `CASCADE`) + fila `dim_employee` derivada → **residuo cero** (109/181).
+- **Fixes mínimos de compatibilidad (criterio "refresco operativo"):** `RefreshDataMartJob:115` +`department` al eager load (violación lazy-load con datos reales, enmascarada en tests por FK nulas); `:214/:221` `duration_minutes`→`total_minutes` (columna inexistente en `dim_shift`, enmascarada por tabla vacía en tests). Commit `22fe58a`. Sin migraciones nuevas, sin `down()`, sin tocar tablas legacy.
+
+### G.3 D3 — Sincronización SCD2 (CHECKPOINT 2)
+
+- **Diseño implementado (alternativa A, sin `afterCommit`):** listener sincrónico `AnalyticsModule/Listeners/SyncEmployeeSnapshotListener` (misma TX que publica el evento → rollback atómico conjunto, testeable; `afterCommit` descartado porque la suite `TestCase` nunca hace commit y lo volvería inobservable) + `SyncEmployeeSnapshotOnAssignmentAction` idempotente (no-op si la unidad coincide; `pg_advisory_xact_lock` + `lockForUpdate`; ignora futuras con `valid_from` posterior a hoy; retroactivas versionan con fecha de registro, sin reescribir historia) + evento nuevo `EmployeeOrganizationalAssignmentEnded` despachado post-TX en `End...` (solo si cerró). Dirección respetada: Personnel publica, Analytics escucha (eventos = contrato, sin Eloquent cross-module).
+- **Semántica documentada (§2.4):** snapshot = estado vigente + historial por fecha de registro (`valid_from` = día del cambio conocido); la atribución histórica analítica sigue viviendo en `employee_organizational_assignments` (el snapshot no tiene lectores hoy).
+- **Cierres (§2.5):** `Ended` → versión sin unidad (estado representado real). **Futuras (§2.6):** no-op hasta vigencia (barrido futuro = deuda, sin scheduler). **Retroactivas:** versión con fecha de hoy, historia intacta.
+- **Tests:** `F53SnapshotLifecycleTest` — **11 passed, 29 assertions** (alta, sin adscripción, tardía, transferencia, cierre, futura, retroactiva, rollback, doble despacho, unicidad/coherencia, compatibilidad job). Commits `c6b3c81`.
+
+### G.4 Regresión (CHECKPOINT 3)
+
+| Suite | Resultado |
+|---|---|
+| AnalyticsModule (8 + 11 nuevos) | 19 passed, 61 assertions |
+| F4 (Analytics/Reporting/Quality) + F5.1 + F5.2 | 40 passed, 129 assertions |
+| F5.3 Quality histórica (+ trends) | 7 passed, 50 assertions |
+| QualityModule | 212 passed + 4 preexistentes sampling/selection |
+| PersonnelModule | 55 passed + 3 preexistentes (TransferEmployeeToTeam, 2× EditEmployeeTeam) |
+| OperationsModule | 67 passed + 1 flake (`RealtimeMonitoring`, pasa aislado) |
+| ReportingModule | 68 passed, 152 assertions |
+| ConnectModule | 36 passed (F5.3.1, sin cambios desde entonces) |
+
+Pint passed · `git diff --check` limpio · 0 migraciones pendientes.
+
+### G.5 Deuda y riesgos residuales
+
+- D3: barrido de asignaciones futuras al llegar su vigencia (sin scheduler); `updated()` del observer conserva campos legacy (no tocar — F5.4 retiro).
+- D4: `dim_shift.total_minutes` vs `duration_minutes` del modelo `Schedule` (mapeo en job, documentado); `fact_forecast/fact_staffing` sin job propietario (deuda independiente).
+- Operativo: batch 16 aplicado por actor no identificado — recomendar control de accesos al `migrate` en dev compartido.

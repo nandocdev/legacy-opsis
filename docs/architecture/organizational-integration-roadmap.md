@@ -201,7 +201,10 @@ Fase 0 (fix/org-integrity-security)
 | F5.2.1 Correcciones de autorización | Completada | 2026-11-30 | C1,C3,C5,C4-EmployeePolicy,C7 corregidos+probados; C4-ReportPolicy/C6-a/C2/DailyReport verificados sin cambio; regresión sin nuevas fallas; Pint passed |
 | F5.3.0 Auditoría Reporting & Analytics | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5.3-reporting-analytics-audit.md`; D1–D5 confirmados (R2 histórico, DataExplorer, SCD2 nulo, migrate pendiente); baseline 4 suites; sin cambios de código/datos |
 | F5.3.1 D1 Quality histórica + D2 DataExplorer | Completada | 2026-11-30 | `unitId` histórico (`EXISTS [)` vs `dteval`), `by_unit`/`unit_distribution` aditivos, DataExplorer con scope C1 + allowlist + `403` en export; 10 tests F53 verdes; regresión sin nuevas fallas; Pint passed |
-| F5.3.2–F5.3.4 (D3 SCD2, D4 migrate, D5 agregados, cierre) | Pendientes de aprobación de F5.3.1 | — | — |
+| F5.3.1-F Autorización ruta DataExplorer | Completada | 2026-11-30 | `can:analytics.view` en ruta explorer; 3 tests de ruta; flake conocido; Pint passed |
+| F5.3.2 CHECKPOINT 0 Auditoría SCD2/migración | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5.3.2-audit.md`; D3 causa raíz + alternativa A; D4 inventario + riesgos; baseline 3 suites |
+| F5.3.2 D4 migración + D3 sincronización | Completada | 2026-11-30 | batch 16 verificada (actor externo) + respaldo/restore OK; 2 fixes compatibilidad refresh; listener+sync idempotente; 11 tests SCD2; regresión sin nuevas fallas; Pint passed |
+| F5.3.3+ (D5 agregados, forecast/staffing) | Pendiente de aprobación | — | — |
 
 - Baseline F5.0: `F4*OrganizationalIntegrationTest` → 8 passed, 32 assertions (PostgreSQL testing).
 - Hallazgo único de integridad: empleado id 119 activo sin adscripción vigente (pendiente F5.1).
