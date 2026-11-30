@@ -64,6 +64,46 @@ class AssetPolicy
         return $user->can('inventory.transferExecute');
     }
 
+    public function maintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenance');
+    }
+
+    public function scheduleMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceSchedule');
+    }
+
+    public function receiveMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceReceive');
+    }
+
+    public function startMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceStart');
+    }
+
+    public function diagnoseMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceDiagnose');
+    }
+
+    public function completeMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceComplete');
+    }
+
+    public function closeMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceClose');
+    }
+
+    public function cancelMaintenance(User $user): bool
+    {
+        return $user->can('inventory.maintenanceCancel');
+    }
+
     public function cancelTransfer(User $user): bool
     {
         return $user->can('inventory.transferCancel');

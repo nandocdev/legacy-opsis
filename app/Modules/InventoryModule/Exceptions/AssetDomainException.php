@@ -117,4 +117,39 @@ class AssetDomainException extends RuntimeException
     {
         return new self("El documento {$fileId} no existe y no puede asociarse a la transferencia.");
     }
+
+    public static function assetNotEligibleForMaintenance(string $code, string $status): self
+    {
+        return new self("El bien {$code} no admite mantenimiento en su estado actual (estado: {$status}).");
+    }
+
+    public static function activeMaintenanceExists(string $code): self
+    {
+        return new self("El bien {$code} ya tiene un mantenimiento activo en proceso.");
+    }
+
+    public static function invalidMaintenanceTransition(string $number, string $from, string $action): self
+    {
+        return new self("El mantenimiento {$number} en estado {$from} no admite la acción {$action}.");
+    }
+
+    public static function maintenanceDiagnosisRequired(string $number): self
+    {
+        return new self("El mantenimiento {$number} exige registrar el diagnóstico antes de completar la intervención.");
+    }
+
+    public static function invalidMaintenanceResult(string $status): self
+    {
+        return new self("Estado operativo resultante inválido: {$status}. Valores admitidos: available, assigned, damaged o retired.");
+    }
+
+    public static function maintenanceResultIncompatibleWithCustody(string $status): self
+    {
+        return new self("El estado {$status} es incompatible con la custodia vigente del bien; use devolución (UC-INV-011) para liberarlo.");
+    }
+
+    public static function maintenanceResolutionRequired(): self
+    {
+        return new self('Cancelar un mantenimiento con el activo recibido exige resolver su estado operativo y condición.');
+    }
 }
