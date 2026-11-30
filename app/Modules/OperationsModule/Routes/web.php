@@ -46,7 +46,9 @@ Route::middleware(['web', 'auth'])->group(function () {
     Route::get('/operations/trends', TrendsDashboard::class)->name('operations.trends');
     Route::get('/operations/skills', SkillsHeatmap::class)->name('operations.skills');
     Route::get('/operations/comparison', ComparisonDashboard::class)->name('operations.comparison');
-    Route::get('/operations/explorer', DataExplorer::class)->name('operations.explorer');
+    Route::get('/operations/explorer', DataExplorer::class)
+        ->middleware('can:analytics.view')
+        ->name('operations.explorer');
     Route::get('/operations/realtime', RealtimeMonitoring::class)->name('operations.realtime');
     Route::get('/operations/reporte-diario', DailyReport::class)->name('operations.daily-report');
     Route::get('/operations/availability', IntradayAvailability::class)->name('operations.availability');
