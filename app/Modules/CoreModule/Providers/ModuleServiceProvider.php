@@ -8,6 +8,7 @@ use App\Modules\CoreModule\Actions\Fortify\CreateNewUser;
 use App\Modules\CoreModule\Actions\Fortify\ResetUserPassword;
 use App\Modules\CoreModule\Console\Commands\SeedNotificationConfigs;
 use App\Modules\CoreModule\Listeners\UpdateLastLoginAtListener;
+use App\Modules\CoreModule\Livewire\Admin\ManageOrganizationalScopes;
 use App\Modules\CoreModule\Livewire\Admin\NotificationAdmin;
 use App\Modules\CoreModule\Livewire\Roles\ListRoles;
 use App\Modules\CoreModule\Livewire\Shared\NotificationBell;
@@ -19,9 +20,13 @@ use App\Modules\CoreModule\Livewire\Users\EditUser;
 use App\Modules\CoreModule\Livewire\Users\ListUsers;
 use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
+use App\Modules\CoreModule\Models\UserOrganizationalScope;
 use App\Modules\CoreModule\Observers\RoleObserver;
 use App\Modules\CoreModule\Policies\RolePolicy;
+use App\Modules\CoreModule\Policies\UserOrganizationalScopePolicy;
 use App\Modules\CoreModule\Policies\UserPolicy;
+use App\Modules\CoreModule\Services\OrganizationalScopeResolverService;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -43,7 +48,10 @@ class ModuleServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Registro de bindings del módulo
+        $this->app->bind(
+            OrganizationalScopeQueryInterface::class,
+            OrganizationalScopeResolverService::class
+        );
     }
 
     public function boot(): void
@@ -86,6 +94,7 @@ class ModuleServiceProvider extends ServiceProvider
     {
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Role::class, RolePolicy::class);
+        Gate::policy(UserOrganizationalScope::class, UserOrganizationalScopePolicy::class);
 
         // Permiso maestro para configuración del sistema (Mantenimiento)
         Gate::define('admin.system', function (User $user) {
@@ -118,6 +127,7 @@ class ModuleServiceProvider extends ServiceProvider
             Livewire::component('core.shared.notification-history', NotificationHistory::class);
             Livewire::component('core.shared.user-tour-progress', UserTourProgress::class);
             Livewire::component('core.admin.notification-admin', NotificationAdmin::class);
+            Livewire::component('core.admin.manage-organizational-scopes', ManageOrganizationalScopes::class);
         }
     }
 

@@ -273,6 +273,7 @@ class MenuHelper
                             ['label' => __('Ubicaciones'), 'route' => 'location.index', 'pattern' => 'location*', 'permission' => 'directorates.viewAny', 'icon' => 'map-pin'],
                             ['label' => __('Usuarios'), 'route' => 'users.index', 'pattern' => 'admin/users*', 'permission' => 'users.view', 'icon' => 'user-circle'],
                             ['label' => __('Roles y Permisos'), 'route' => 'roles.index', 'pattern' => 'admin/roles*', 'permission' => 'roles.view', 'icon' => 'shield-check'],
+                            ['label' => __('Ámbitos Organizacionales'), 'route' => 'admin.organizational-scopes', 'pattern' => 'admin/organizational-scopes*', 'permission' => 'roles.view', 'icon' => 'shield-check'],
                         ],
                     ],
                     [

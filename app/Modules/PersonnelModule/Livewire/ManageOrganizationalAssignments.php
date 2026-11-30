@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Queries\GetEmployeeOrganizationalHistoryQuery;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 use App\Shared\Contracts\Employees\EmployeeDirectoryQueryInterface;
 use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use App\Shared\DTOs\Organization\OrganizationalTreeNodeDTO;
@@ -43,8 +44,10 @@ class ManageOrganizationalAssignments extends Component
         $this->errorMessage = '';
     }
 
-    public function transfer(TransferEmployeeAction $action): void
-    {
+    public function transfer(
+        TransferEmployeeAction $action,
+        OrganizationalScopeQueryInterface $scopeQuery,
+    ): void {
         if ($this->selectedEmployeeId === null) {
             return;
         }
@@ -58,6 +61,10 @@ class ManageOrganizationalAssignments extends Component
             'validFrom' => ['required', 'date'],
             'reason' => ['nullable', 'string', 'max:500'],
         ]);
+
+        if (! $scopeQuery->hasAccessToUnit((int) Auth::id(), (int) $this->targetUnitId, 'employees.edit.all')) {
+            abort(403, 'No tienes ámbito organizacional sobre la unidad de destino.');
+        }
 
         try {
             $action->execute(AssignEmployeeToOrganizationalUnitDTO::fromArray([
@@ -79,10 +86,16 @@ class ManageOrganizationalAssignments extends Component
         EmployeeDirectoryQueryInterface $directoryQuery,
         OrganizationalStructureQueryInterface $structureQuery,
         GetEmployeeOrganizationalHistoryQuery $historyQuery,
+        OrganizationalScopeQueryInterface $scopeQuery,
     ) {
-        $employees = $directoryQuery->search($this->search, null, true);
+        $userId = (int) Auth::id();
+        $employees = $directoryQuery->searchScoped($userId, $this->search, null, true);
+        $context = $scopeQuery->resolveContext($userId, 'employees.view.all');
         $tree = $structureQuery->getTree(true);
-        $units = $this->flattenTree($tree->roots);
+        $units = array_values(array_filter(
+            $this->flattenTree($tree->roots),
+            static fn (array $item): bool => $context->allowsUnit($item['id'])
+        ));
         $history = $this->selectedEmployeeId !== null
             ? $historyQuery->execute($this->selectedEmployeeId)
             : [];
