@@ -75,7 +75,6 @@ class TeamDashboard extends Component
             }
         }
 
-        $this->teams = collect();
         $this->loadDashboard();
     }
 
