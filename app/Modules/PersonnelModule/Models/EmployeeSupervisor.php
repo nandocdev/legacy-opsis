@@ -40,4 +40,16 @@ class EmployeeSupervisor extends Model
     {
         return $query->whereNull('valid_until');
     }
+
+    public function scopeActiveAt(Builder $query, ?string $date = null): Builder
+    {
+        $targetDate = $date ?? now()->toDateString();
+
+        return $query
+            ->whereDate('valid_from', '<=', $targetDate)
+            ->where(static function (Builder $sub) use ($targetDate): void {
+                $sub->whereNull('valid_until')
+                    ->orWhereDate('valid_until', '>', $targetDate);
+            });
+    }
 }

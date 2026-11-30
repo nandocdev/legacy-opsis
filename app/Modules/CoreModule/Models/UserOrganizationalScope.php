@@ -56,7 +56,7 @@ class UserOrganizationalScope extends Model
             ->whereDate('valid_from', '<=', $targetDate)
             ->where(static function (Builder $sub) use ($targetDate): void {
                 $sub->whereNull('valid_until')
-                    ->orWhereDate('valid_until', '>=', $targetDate);
+                    ->orWhereDate('valid_until', '>', $targetDate);
             });
     }
 }
