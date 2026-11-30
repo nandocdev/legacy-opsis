@@ -26,6 +26,8 @@ class OrganizationalUnitForm extends Form
 
     public bool $is_active = true;
 
+    public ?int $responsible_employee_id = null;
+
     /**
      * @return array<string, mixed>
      */
@@ -40,6 +42,7 @@ class OrganizationalUnitForm extends Form
             'description' => ['nullable', 'string', 'max:2000'],
             'sort_order' => ['integer', 'min:0'],
             'is_active' => ['boolean'],
+            'responsible_employee_id' => ['nullable', 'integer'],
         ];
     }
 }
