@@ -84,8 +84,8 @@
 
         <div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <flux:select label="Departamento *" wire:model="form.department_id" placeholder="Seleccionar departamento">
-                    @foreach($selectOptions['departments'] as $id => $name)
+                <flux:select label="Unidad Organizacional" wire:model="form.organizational_unit_id" placeholder="Seleccionar unidad organizacional">
+                    @foreach($selectOptions['organizational_units'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
                 </flux:select>

@@ -6,6 +6,7 @@ namespace App\Modules\PersonnelModule\Actions;
 
 use App\Modules\PersonnelModule\DTOs\EmployeeExportDTO;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Policies\EmployeePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
@@ -35,8 +36,14 @@ final class ExportEmployeesAction
 
     private function buildQuery(EmployeeExportDTO $dto): Builder
     {
-        return Employee::query()
-            ->with(['team', 'position', 'status', 'department'])
+        $query = Employee::query()
+            ->with(['team', 'position', 'status', 'department', 'currentOrganizationalAssignment']);
+
+        if (auth()->check()) {
+            app(EmployeePolicy::class)->scopeForUser(auth()->user(), $query);
+        }
+
+        return $query
             ->when($dto->search, function (Builder $query) use ($dto) {
                 $query->where(function (Builder $q) use ($dto) {
                     $q->where('first_name', 'ilike', "%{$dto->search}%")

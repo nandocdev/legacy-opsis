@@ -39,6 +39,7 @@ class UpdateEmployeeDTO
         public ?bool $is_active = null,
         public ?bool $is_manager = null,
         public ?array $metadata = null,
+        public ?int $organizational_unit_id = null,
     ) {
         // Constructor vacío - no inicializar data aquí
         // Se usará fromArray() para poblar correctamente

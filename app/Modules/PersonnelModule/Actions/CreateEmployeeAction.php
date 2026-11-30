@@ -63,24 +63,26 @@ class CreateEmployeeAction
 
             $validFrom = $dto->hire_date ?? now()->toDateString();
 
-            if ($dto->department_id !== null) {
-                $unitId = DB::table('organizational_units')
+            $unitId = $dto->organizational_unit_id;
+            if ($unitId === null && $dto->department_id !== null) {
+                $resolvedUnitId = DB::table('organizational_units')
                     ->whereNull('deleted_at')
                     ->whereRaw("metadata->>'legacy_table' = 'departments'")
                     ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dto->department_id])
                     ->value('id');
+                $unitId = $resolvedUnitId !== null ? (int) $resolvedUnitId : null;
+            }
 
-                if ($unitId !== null) {
-                    app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
-                        AssignEmployeeToOrganizationalUnitDTO::fromArray([
-                            'employee_id' => $employee->id,
-                            'organizational_unit_id' => (int) $unitId,
-                            'valid_from' => $validFrom,
-                            'assigned_by' => Auth::id(),
-                            'reason' => 'Asignación inicial en alta de empleado',
-                        ])
-                    );
-                }
+            if ($unitId !== null) {
+                app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+                    AssignEmployeeToOrganizationalUnitDTO::fromArray([
+                        'employee_id' => $employee->id,
+                        'organizational_unit_id' => $unitId,
+                        'valid_from' => $validFrom,
+                        'assigned_by' => Auth::id(),
+                        'reason' => 'Asignación inicial en alta de empleado',
+                    ])
+                );
             }
 
             if ($dto->parent_id !== null) {

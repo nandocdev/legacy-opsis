@@ -9,6 +9,7 @@ use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Actions\SyncEmployeeDataWithCiscoAction;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
+use App\Modules\PersonnelModule\Policies\EmployeePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -104,8 +105,14 @@ class ListEmployees extends Component
      */
     public function getEmployeesProperty()
     {
-        return Employee::query()
-            ->with(['team', 'position', 'status', 'department', 'township'])
+        $query = Employee::query()
+            ->with(['team', 'position', 'status', 'department', 'township', 'currentOrganizationalAssignment']);
+
+        if (auth()->check()) {
+            app(EmployeePolicy::class)->scopeForUser(auth()->user(), $query);
+        }
+
+        return $query
             ->when($this->search, function (Builder $query) {
                 $query->where(function (Builder $q) {
                     $q->where('first_name', 'ilike', "%{$this->search}%")

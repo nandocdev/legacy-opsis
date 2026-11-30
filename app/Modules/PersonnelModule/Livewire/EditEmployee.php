@@ -9,6 +9,7 @@ use App\Modules\GeoModule\Models\District;
 use App\Modules\GeoModule\Models\Province;
 use App\Modules\GeoModule\Models\Township;
 use App\Modules\OrganizationModule\Models\Department;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Actions\AssignEmployeeSupervisorAction;
 use App\Modules\PersonnelModule\Actions\RemoveEmployeeSupervisorAction;
@@ -18,6 +19,8 @@ use App\Modules\PersonnelModule\DTOs\UpdateEmployeeDTO;
 use App\Modules\PersonnelModule\Livewire\Forms\EmployeeForm;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
+use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Livewire\Component;
 
@@ -58,6 +61,7 @@ class EditEmployee extends Component
             'gender' => $employee->gender,
             'blood_type' => $employee->blood_type,
             'department_id' => $employee->department_id,
+            'organizational_unit_id' => $employee->currentOrganizationalAssignment()->value('organizational_unit_id'),
             'position_id' => $employee->position_id,
             'employment_status_id' => $employee->employment_status_id,
             'parent_id' => app(EmployeeSupervisorQueryInterface::class)
@@ -78,6 +82,7 @@ class EditEmployee extends Component
         $this->selectOptions = [
             'users' => User::orderBy('name')->limit(200)->pluck('name', 'id')->toArray(),
             'departments' => Department::orderBy('name')->pluck('name', 'id')->toArray(),
+            'organizational_units' => OrganizationalUnit::where('is_active', true)->orderBy('name')->pluck('name', 'id')->toArray(),
             'positions' => Position::orderBy('name')->pluck('name', 'id')->toArray(),
             'employment_statuses' => EmploymentStatus::orderBy('name')->pluck('name', 'id')->toArray(),
             'employees' => Employee::where('id', '!=', $this->employee->id)
@@ -135,6 +140,7 @@ class EditEmployee extends Component
             'address' => $this->form->address,
             'township_id' => $this->form->township_id,
             'department_id' => $this->form->department_id,
+            'organizational_unit_id' => $this->form->organizational_unit_id,
             'position_id' => $this->form->position_id,
             'employment_status_id' => $this->form->employment_status_id,
             'user_id' => $this->form->user_id,
