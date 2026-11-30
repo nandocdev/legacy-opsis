@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\OperationsModule\Livewire;
 
 use App\Modules\OperationsModule\Models\AttendanceIncident;
+use App\Modules\OperationsModule\Services\OperationsOrganizationalScopeService;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Models\AbsenceReasonCode;
@@ -37,7 +38,19 @@ class Dashboard extends Component
 
     protected function resolveEmployeeIds(): array
     {
-        return Employee::where('is_active', true)->pluck('id')->toArray();
+        $user = $this->getCurrentUser();
+        if (! $user) {
+            return [];
+        }
+
+        $visibleIds = app(OperationsOrganizationalScopeService::class)
+            ->resolveVisibleEmployeeIds((int) $user->id, $this->getEmployee()?->id, null, $this->selectedDate ?: now()->toDateString());
+
+        if ($visibleIds === null) {
+            return Employee::where('is_active', true)->pluck('id')->toArray();
+        }
+
+        return $visibleIds;
     }
 
     public function mount(): void
@@ -119,23 +132,29 @@ class Dashboard extends Component
             ['label' => 'Vacaciones', 'value' => $scheduleQueries->getLeaveCounts(null, $today)['pending']],
         ];
 
-        $teams = Team::withCount([
-            'employees' => fn ($q) => $q->where('is_active', true),
-        ])->get()->map(function ($team) use ($now, $today) {
-            $teamIds = [$team->id];
-            $teamEmployeeIds = Employee::whereIn('team_id', $teamIds)->pluck('id');
-            $total = $teamEmployeeIds->count();
-            $assigned = DB::table('weekly_schedule_assignments')
-                ->whereIn('employee_id', $teamEmployeeIds)
-                ->where('day_of_week', $now->dayOfWeekIso)
-                ->join('weekly_schedules', 'weekly_schedule_assignments.weekly_schedule_id', '=', 'weekly_schedules.id')
-                ->where('weekly_schedules.week_start_date', '<=', $today)
-                ->where('weekly_schedules.week_end_date', '>=', $today)
-                ->count();
-            $score = $total > 0 ? round(($assigned / max($total, 1)) * 100) : 0;
+        $scopedTeamIds = $user
+            ? app(OperationsOrganizationalScopeService::class)->resolveOperationalTeamIds((int) $user->id, $employee?->id)
+            : [];
 
-            return ['name' => $team->name, 'value' => min(100, $score)];
-        })->sortByDesc('value')->take(5)->values();
+        $teams = Team::whereIn('id', $scopedTeamIds === [] ? [0] : $scopedTeamIds)
+            ->get()
+            ->map(function ($team) use ($now, $today, $employeeIds) {
+                $teamEmployeeIds = $team->members()
+                    ->where('is_active', true)
+                    ->whereIn('employee_id', $employeeIds === [] ? [0] : $employeeIds)
+                    ->pluck('employee_id');
+                $total = $teamEmployeeIds->count();
+                $assigned = DB::table('weekly_schedule_assignments')
+                    ->whereIn('employee_id', $teamEmployeeIds)
+                    ->where('day_of_week', $now->dayOfWeekIso)
+                    ->join('weekly_schedules', 'weekly_schedule_assignments.weekly_schedule_id', '=', 'weekly_schedules.id')
+                    ->where('weekly_schedules.week_start_date', '<=', $today)
+                    ->where('weekly_schedules.week_end_date', '>=', $today)
+                    ->count();
+                $score = $total > 0 ? round(($assigned / max($total, 1)) * 100) : 0;
+
+                return ['name' => $team->name, 'value' => min(100, $score)];
+            })->sortByDesc('value')->take(5)->values();
 
         $alerts = collect();
         $queues->each(function ($q) use ($alerts) {

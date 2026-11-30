@@ -251,22 +251,12 @@ class ComparisonDashboard extends Component
             $name = $options->get($id) ?? "#{$id}";
             $data = ['name' => $name];
 
-            $teamIds = Team::where('supervisor_id', $id)->pluck('id')->toArray();
             $subordinateIds = app(EmployeeSupervisorQueryInterface::class)->getSubordinateIds((int) $id);
-            $teamEmployeeIds = ! empty($teamIds)
-                ? Employee::whereIn('team_id', $teamIds)->pluck('id')->toArray()
-                : [];
-            $employeeIds = array_values(array_unique(array_merge($subordinateIds, $teamEmployeeIds)));
+            $employeeIds = array_values(array_unique($subordinateIds));
 
             $kpis = DailyKpi::whereBetween('evaluation_date', [$this->dateFrom, $this->dateTo])
-                ->where(function ($q) use ($teamIds, $employeeIds) {
-                    if (! empty($teamIds)) {
-                        $q->where(fn ($sub) => $sub->where('granularity', 'team')->whereIn('dim_team_id', $teamIds));
-                    }
-                    if (! empty($employeeIds)) {
-                        $q->orWhere(fn ($sub) => $sub->where('granularity', 'employee')->whereIn('dim_employee_id', $employeeIds));
-                    }
-                })
+                ->when(! empty($employeeIds), fn ($q) => $q->where('granularity', 'employee')->whereIn('dim_employee_id', $employeeIds))
+                ->when(empty($employeeIds), fn ($q) => $q->whereRaw('1 = 0'))
                 ->get();
 
             if ($kpis->isNotEmpty()) {
