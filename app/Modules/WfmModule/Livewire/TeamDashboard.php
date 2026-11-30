@@ -61,8 +61,8 @@ class TeamDashboard extends Component
 
         if ($employee) {
             $scopeService = app(WfmOrganizationalScopeService::class);
-            $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
-            $managedIds = $user->hasRole(['admin', 'wfm', 'director'])
+            $globalPerm = ($user?->can('schedules.view_all') ?? false) ? 'schedules.view_all' : null;
+            $managedIds = ($user?->can('schedules.view_all') ?? false)
                 ? null
                 : $scopeService->resolveVisibleUnitIds((int) $user->id, (int) $employee->id);
 
@@ -139,11 +139,11 @@ class TeamDashboard extends Component
         $user = auth()->user();
         $employee = $user->employee;
 
-        if (! $employee && ! $user->hasRole(['admin', 'wfm', 'director'])) {
+        if (! $employee && ! ($user?->can('schedules.view_all') ?? false)) {
             return collect();
         }
 
-        $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
+        $globalPerm = ($user?->can('schedules.view_all') ?? false) ? 'schedules.view_all' : null;
         $units = app(WfmOrganizationalScopeService::class)
             ->resolveVisibleUnits((int) $user->id, $employee?->id, $globalPerm);
 

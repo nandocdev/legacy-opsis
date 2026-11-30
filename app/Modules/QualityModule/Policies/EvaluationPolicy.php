@@ -122,7 +122,7 @@ class EvaluationPolicy
             return false;
         }
 
-        if ($this->hasGlobalScope($user) || $user->hasRole('auditor')) {
+        if ($this->hasGlobalScope($user)) {
             return true;
         }
 

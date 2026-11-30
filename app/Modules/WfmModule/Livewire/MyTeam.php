@@ -68,7 +68,7 @@ class MyTeam extends Component
             abort(403, 'No tienes un perfil de empleado asociado.');
         }
 
-        $isPowerUser = Auth::user()->hasAnyRole(['admin', 'wfm', 'superuser', 'chief']);
+        $isPowerUser = (bool) (Auth::user()?->can('schedules.view_all') ?? false);
         $scopeService = app(WfmOrganizationalScopeService::class);
 
         if ($this->selectedTeam && ! $isPowerUser) {
@@ -232,7 +232,7 @@ class MyTeam extends Component
         $weekEnd = Carbon::parse($this->weekEnd);
         $employee = Auth::user()->employee;
         $user = Auth::user();
-        $isPowerUser = $user->hasAnyRole(['admin', 'wfm', 'superuser', 'chief']);
+        $isPowerUser = (bool) ($user?->can('schedules.view_all') ?? false);
         $scopeService = app(WfmOrganizationalScopeService::class);
         $globalPerm = $isPowerUser ? 'schedules.view_all' : null;
 

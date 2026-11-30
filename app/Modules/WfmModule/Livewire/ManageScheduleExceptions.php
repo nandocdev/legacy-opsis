@@ -121,7 +121,7 @@ class ManageScheduleExceptions extends Component
 
         $user = Auth::user();
         $employee = $user->employee;
-        if ($user && ! $user->hasRole(['admin', 'wfm', 'director'])) {
+        if ($user && ! $user->can('schedules.view_all')) {
             $this->teamFilter = app(WfmOrganizationalScopeService::class)
                 ->resolveDefaultUnitId((int) $user->id, $employee?->id);
         }
@@ -333,7 +333,7 @@ class ManageScheduleExceptions extends Component
         $user = Auth::user();
         $employee = $user->employee;
         $scopeService = app(WfmOrganizationalScopeService::class);
-        $isGlobal = $user->hasRole(['admin', 'wfm', 'director']);
+        $isGlobal = (bool) ($user?->can('schedules.view_all') ?? false);
         $visibleEmployeeIds = $isGlobal
             ? null
             : $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
@@ -399,7 +399,7 @@ class ManageScheduleExceptions extends Component
             ->orderBy('start_at', 'desc')
             ->paginate(15);
 
-        $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
+        $globalPerm = ($user?->can('schedules.view_all') ?? false) ? 'schedules.view_all' : null;
         $scopeService = app(WfmOrganizationalScopeService::class);
         $managedTeams = collect($scopeService->resolveVisibleUnits((int) $user->id, $employee?->id, $globalPerm))
             ->map(static fn ($unit): object => (object) [
@@ -407,7 +407,7 @@ class ManageScheduleExceptions extends Component
                 'name' => "{$unit->code} · {$unit->name}",
             ]);
 
-        $visibleEmployeeIds = $user->hasRole(['admin', 'wfm', 'director'])
+        $visibleEmployeeIds = ($user?->can('schedules.view_all') ?? false)
             ? null
             : $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
 

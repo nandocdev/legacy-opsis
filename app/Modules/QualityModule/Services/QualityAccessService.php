@@ -13,30 +13,28 @@ use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterfac
 use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Spatie\Permission\Exceptions\PermissionDoesNotExist;
 
 final class QualityAccessService
 {
-    /**
-     * @return string[]
-     */
-    private const GLOBAL_ROLES = [
-        'admin',
-        'wfm',
-        'director',
-        'quality-admin',
-        'quality-coordinator',
-        'auditor',
-    ];
-
     public function hasGlobalScope(User $user): bool
     {
-        if ($user->hasAnyRole(self::GLOBAL_ROLES)) {
+        if ($this->hasQualityAccessAll($user)) {
             return true;
         }
 
         return app(OrganizationalScopeQueryInterface::class)
             ->resolveContext((int) $user->id)
             ->allowsAll();
+    }
+
+    private function hasQualityAccessAll(User $user): bool
+    {
+        try {
+            return $user->hasPermissionTo('quality.access.all');
+        } catch (PermissionDoesNotExist) {
+            return false;
+        }
     }
 
     /**
