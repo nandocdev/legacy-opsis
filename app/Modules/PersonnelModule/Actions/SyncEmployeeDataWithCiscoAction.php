@@ -101,11 +101,9 @@ class SyncEmployeeDataWithCiscoAction
             if ($teamIdFromCisco) {
                 $mappedTeam = $teamsCache->get($teamIdFromCisco);
 
-                if ($mappedTeam) {
+                if ($mappedTeam && $mappedTeam->is_active) {
                     if ($employee->team_id !== $mappedTeam->id) {
                         $employee->team_id = $mappedTeam->id;
-                        // supervisor_id es users.id; parent_id es employees.id.
-                        $employee->parent_id = Employee::where('user_id', $mappedTeam->supervisor_id)->value('id');
                         $updated = true;
                         $stats['team_mismatches']++;
                     }

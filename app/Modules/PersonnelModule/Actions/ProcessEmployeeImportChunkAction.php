@@ -99,7 +99,6 @@ class ProcessEmployeeImportChunkAction
                         'position_id' => $positionId,
                         'team_id' => $teamId,
                         'employment_status_id' => $statusId,
-                        'parent_id' => $this->toNullableInt(Arr::get($normalized, 'parent_id')),
                         'user_id' => $this->toNullableInt(Arr::get($normalized, 'user_id')),
                         'hire_date' => Arr::get($normalized, 'hire_date') ?: null,
                         'salary' => Arr::get($normalized, 'salary') ?: null,

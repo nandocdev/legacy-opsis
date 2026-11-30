@@ -97,7 +97,7 @@ class EmployeeObserver
                 'team_id' => $employee->team_id,
                 'department_id' => $employee->department_id,
                 'position_id' => $employee->position_id,
-                'supervisor_id' => $employee->parent_id,
+                'supervisor_id' => $employee->currentSupervisor?->supervisor_employee_id,
                 'employment_status_id' => $employee->employment_status_id,
                 'is_active' => $employee->is_active ?? true,
                 'metadata' => [
@@ -115,7 +115,7 @@ class EmployeeObserver
                 'team_id' => $employee->team_id,
                 'department_id' => $employee->department_id,
                 'position_id' => $employee->position_id,
-                'supervisor_id' => $employee->parent_id,
+                'supervisor_id' => $employee->currentSupervisor?->supervisor_employee_id,
                 'employment_status_id' => $employee->employment_status_id,
                 'is_active' => $employee->is_active ?? true,
                 'metadata' => [

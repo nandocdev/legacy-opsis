@@ -61,7 +61,7 @@ readonly class EmployeeDTO
             department_id: $employee->department_id,
             position_id: $employee->position_id,
             employment_status_id: $employee->employment_status_id,
-            parent_id: $employee->parent_id,
+            parent_id: $employee->currentSupervisor?->supervisor_employee_id,
             user_id: $employee->user_id,
             hire_date: $employee->hire_date->format('Y-m-d'),
             salary: $employee->salary,

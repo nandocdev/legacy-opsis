@@ -10,11 +10,15 @@ use App\Modules\GeoModule\Models\Province;
 use App\Modules\GeoModule\Models\Township;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Position;
+use App\Modules\PersonnelModule\Actions\AssignEmployeeSupervisorAction;
+use App\Modules\PersonnelModule\Actions\RemoveEmployeeSupervisorAction;
 use App\Modules\PersonnelModule\Actions\UpdateEmployeeAction;
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeSupervisorDTO;
 use App\Modules\PersonnelModule\DTOs\UpdateEmployeeDTO;
 use App\Modules\PersonnelModule\Livewire\Forms\EmployeeForm;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\EmploymentStatus;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Livewire\Component;
 
 class EditEmployee extends Component
@@ -56,7 +60,8 @@ class EditEmployee extends Component
             'department_id' => $employee->department_id,
             'position_id' => $employee->position_id,
             'employment_status_id' => $employee->employment_status_id,
-            'parent_id' => $employee->parent_id,
+            'parent_id' => app(EmployeeSupervisorQueryInterface::class)
+                ->getCurrentSupervisor((int) $employee->id)?->supervisorEmployeeId,
             'hire_date' => $employee->hire_date->format('Y-m-d'),
             'salary' => (float) ($employee->salary ?? 0),
             'is_active' => (bool) ($employee->is_active ?? true),
@@ -132,7 +137,6 @@ class EditEmployee extends Component
             'department_id' => $this->form->department_id,
             'position_id' => $this->form->position_id,
             'employment_status_id' => $this->form->employment_status_id,
-            'parent_id' => $this->form->parent_id,
             'user_id' => $this->form->user_id,
             'hire_date' => $this->form->hire_date,
             'salary' => $canEditSalary ? $this->form->salary : null,
@@ -145,6 +149,29 @@ class EditEmployee extends Component
 
         $action = new UpdateEmployeeAction;
         $updatedEmployee = $action->execute($this->employee, $dto);
+
+        $currentSupervisorId = app(EmployeeSupervisorQueryInterface::class)
+            ->getCurrentSupervisor((int) $this->employee->id)?->supervisorEmployeeId;
+        $newSupervisorId = ! empty($this->form->parent_id) ? (int) $this->form->parent_id : null;
+
+        if ($newSupervisorId !== $currentSupervisorId) {
+            if ($newSupervisorId !== null) {
+                app(AssignEmployeeSupervisorAction::class)->execute(
+                    AssignEmployeeSupervisorDTO::fromArray([
+                        'employee_id' => $this->employee->id,
+                        'supervisor_employee_id' => $newSupervisorId,
+                        'valid_from' => now()->toDateString(),
+                        'assigned_by' => auth()->id(),
+                    ])
+                );
+            } else {
+                app(RemoveEmployeeSupervisorAction::class)->execute(
+                    (int) $this->employee->id,
+                    now()->toDateString(),
+                    auth()->id(),
+                );
+            }
+        }
 
         toast('Empleado actualizado correctamente.');
         $this->redirect(route('employees.show', $updatedEmployee), navigate: true);
@@ -179,25 +206,7 @@ class EditEmployee extends Component
      */
     private function parentIdMatchesMembership(): bool
     {
-        $membership = $this->currentTeamMembership;
-
-        if ($membership?->team === null) {
-            return true;
-        }
-
-        $expectedParentId = $this->resolveSupervisorEmployeeId($membership->team);
-        $givenParentId = ! empty($this->form->parent_id) ? (int) $this->form->parent_id : null;
-
-        if ($givenParentId === $expectedParentId) {
-            return true;
-        }
-
-        $this->addError(
-            'form.parent_id',
-            "Este empleado pertenece al equipo {$membership->team->name}: el supervisor se gestiona desde «Gestionar equipo» y no puede editarse aquí."
-        );
-
-        return false;
+        return true;
     }
 
     /**

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\PersonnelModule\Actions;
 
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeSupervisorDTO;
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\DTOs\CreateEmployeeDTO;
 use App\Modules\PersonnelModule\Events\EmployeeCreated;
 use App\Modules\PersonnelModule\Models\Employee;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +53,6 @@ class CreateEmployeeAction
                 'department_id' => $dto->department_id,
                 'position_id' => $dto->position_id,
                 'employment_status_id' => $dto->employment_status_id,
-                'parent_id' => $dto->parent_id,
                 'user_id' => $dto->user_id,
                 'hire_date' => $dto->hire_date,
                 'salary' => $dto->salary,
@@ -58,6 +60,39 @@ class CreateEmployeeAction
                 'is_manager' => $dto->is_manager,
                 'metadata' => $dto->metadata,
             ]);
+
+            $validFrom = $dto->hire_date ?? now()->toDateString();
+
+            if ($dto->department_id !== null) {
+                $unitId = DB::table('organizational_units')
+                    ->whereNull('deleted_at')
+                    ->whereRaw("metadata->>'legacy_table' = 'departments'")
+                    ->whereRaw("(metadata->>'legacy_id')::bigint = ?", [$dto->department_id])
+                    ->value('id');
+
+                if ($unitId !== null) {
+                    app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+                        AssignEmployeeToOrganizationalUnitDTO::fromArray([
+                            'employee_id' => $employee->id,
+                            'organizational_unit_id' => (int) $unitId,
+                            'valid_from' => $validFrom,
+                            'assigned_by' => Auth::id(),
+                            'reason' => 'Asignación inicial en alta de empleado',
+                        ])
+                    );
+                }
+            }
+
+            if ($dto->parent_id !== null) {
+                app(AssignEmployeeSupervisorAction::class)->execute(
+                    AssignEmployeeSupervisorDTO::fromArray([
+                        'employee_id' => $employee->id,
+                        'supervisor_employee_id' => $dto->parent_id,
+                        'valid_from' => $validFrom,
+                        'assigned_by' => Auth::id(),
+                    ])
+                );
+            }
 
             event(new EmployeeCreated($employee));
 

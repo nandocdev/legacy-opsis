@@ -50,18 +50,7 @@ class ManageTeamAssignments extends Component
             $team->update(['supervisor_id' => $this->supervisor_id]);
         }
 
-        // Sincronizar parent_id: supervisor_id es users.id; parent_id es employees.id.
-        $supervisorEmployeeId = $this->supervisor_id
-            ? (int) (Employee::where('user_id', $this->supervisor_id)->value('id') ?? 0)
-            : 0;
-
-        Employee::whereHas('currentTeamMember', function ($q) {
-            $q->where('team_id', $this->selectedTeamId);
-        })
-            ->when($supervisorEmployeeId > 0, fn ($q) => $q->where('id', '!=', $supervisorEmployeeId))
-            ->update(['parent_id' => $supervisorEmployeeId ?: null]);
-
-        session()->flash('success', 'Supervisor del equipo actualizado y jerarquía sincronizada.');
+        session()->flash('success', 'Supervisor del equipo operativo actualizado.');
     }
 
     /**

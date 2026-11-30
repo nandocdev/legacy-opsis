@@ -61,7 +61,6 @@ class TransferEmployeeToTeamAction
             if ($team === null) {
                 $employee->update([
                     'team_id' => null,
-                    'parent_id' => null,
                 ]);
 
                 event(new EmployeeUpdated($employee->fresh()));
@@ -69,11 +68,8 @@ class TransferEmployeeToTeamAction
                 return null;
             }
 
-            // Puente supervisor: Team.supervisor_id es users.id,
-            // Employee.parent_id es employees.id.
             $employee->update([
                 'team_id' => $team->id,
-                'parent_id' => $this->expectedParentIdForTeam($team->id, (int) $employee->id),
             ]);
 
             $membership = TeamMember::updateOrCreate(
@@ -109,17 +105,13 @@ class TransferEmployeeToTeamAction
             ->first();
 
         $expectedTeamId = $active?->team_id;
-        $expectedParentId = $active?->team_id
-            ? $this->expectedParentIdForTeam((int) $active->team_id, (int) $employee->id)
-            : null;
 
-        if ($employee->team_id === $expectedTeamId && $employee->parent_id === $expectedParentId) {
+        if ($employee->team_id === $expectedTeamId) {
             return false;
         }
 
         $employee->update([
             'team_id' => $expectedTeamId,
-            'parent_id' => $expectedParentId,
         ]);
 
         event(new EmployeeUpdated($employee->fresh()));
