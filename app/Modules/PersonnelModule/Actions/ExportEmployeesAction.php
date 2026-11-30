@@ -10,11 +10,14 @@ use App\Modules\PersonnelModule\Policies\EmployeePolicy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Response;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 final class ExportEmployeesAction
 {
     public function execute(EmployeeExportDTO $dto): Response
     {
+        Gate::authorize('export', [Employee::class]);
+
         $employees = $this->buildQuery($dto)->orderBy('last_name')->orderBy('first_name')->get();
 
         if ($dto->format === 'excel') {
