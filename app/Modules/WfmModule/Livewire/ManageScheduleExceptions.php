@@ -121,8 +121,9 @@ class ManageScheduleExceptions extends Component
 
         $user = Auth::user();
         $employee = $user->employee;
-        if ($employee && $employee->team_id) {
-            $this->teamFilter = $employee->team_id;
+        if ($user && ! $user->hasRole(['admin', 'wfm', 'director'])) {
+            $this->teamFilter = app(WfmOrganizationalScopeService::class)
+                ->resolveDefaultUnitId((int) $user->id, $employee?->id);
         }
     }
 
