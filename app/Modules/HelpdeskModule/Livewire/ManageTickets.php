@@ -49,9 +49,9 @@ class ManageTickets extends Component
 
     public function render()
     {
-        $employee = Auth::user()->employee;
+        $userId = Auth::id();
 
-        $query = HelpdeskTicket::with(['category', 'creator.position', 'assignedAgent'])
+        $query = HelpdeskTicket::with(['category', 'creator.employee.position', 'assignedAgent'])
             ->orderByRaw("
                 CASE priority
                     WHEN 'urgent' THEN 1
@@ -68,8 +68,11 @@ class ManageTickets extends Component
                 $q->where('subject', 'ilike', '%'.$this->search.'%')
                     ->orWhere('id', (int) $this->search)
                     ->orWhereHas('creator', function ($q2) {
-                        $q2->where('first_name', 'ilike', '%'.$this->search.'%')
-                            ->orWhere('last_name', 'ilike', '%'.$this->search.'%');
+                        $q2->where('name', 'ilike', '%'.$this->search.'%')
+                            ->orWhereHas('employee', function ($q3) {
+                                $q3->where('first_name', 'ilike', '%'.$this->search.'%')
+                                    ->orWhere('last_name', 'ilike', '%'.$this->search.'%');
+                            });
                     });
             });
         }
@@ -91,8 +94,8 @@ class ManageTickets extends Component
                 $query->whereIn('status', ['new', 'open'])->whereNull('assigned_agent_id');
                 break;
             case 'my_assigned':
-                if ($employee) {
-                    $query->where('assigned_agent_id', $employee->id)->whereNotIn('status', ['resolved', 'closed']);
+                if ($userId) {
+                    $query->where('assigned_agent_id', $userId)->whereNotIn('status', ['resolved', 'closed']);
                 }
                 break;
             case 'all_active':

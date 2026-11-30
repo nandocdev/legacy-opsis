@@ -171,14 +171,14 @@ class RequestManager extends Component
 
     private function workflowTaskScope()
     {
-        $employee = Auth::user()->employee;
+        $userId = Auth::id();
         $query = WorkflowRequest::with(['requester', 'approvals']);
 
-        if (! $employee) {
+        if (! $userId) {
             return $query->whereRaw('1 = 0');
         }
 
-        return $query->forApprover($employee->id);
+        return $query->forApprover((int) $userId);
     }
 
     private function applyCommonFilters($query, string $dateColumn)
@@ -260,7 +260,7 @@ class RequestManager extends Component
 
         if ($this->typeFilter === '' || $this->typeFilter === 'workflow') {
             $workflows = WorkflowRequest::with(['requester', 'approvals'])
-                ->forApprover(Auth::user()->employee?->id ?? 0);
+                ->forApprover((int) (Auth::id() ?? 0));
 
             if (filled($this->search)) {
                 $term = '%'.strtolower(trim($this->search)).'%';
@@ -622,11 +622,12 @@ class RequestManager extends Component
 
                 $this->authorize($this->decisionAction === 'reject' ? 'reject' : 'approve', $workflow);
 
+                $actorUserId = (int) Auth::id();
                 if ($this->decisionAction === 'reject') {
-                    $rejectWorkflow->execute($workflow, $manager->id, $this->decisionComment);
+                    $rejectWorkflow->execute($workflow, $actorUserId, $this->decisionComment);
                     \Flux::toast('Solicitud rechazada.');
                 } else {
-                    $approveWorkflow->execute($workflow, $manager->id, $this->decisionComment ?: null);
+                    $approveWorkflow->execute($workflow, $actorUserId, $this->decisionComment ?: null);
                     \Flux::toast('Solicitud aprobada correctamente.', variant: 'success');
                 }
             }
@@ -651,7 +652,7 @@ class RequestManager extends Component
         $cutoff = filled($this->fromDate) ? Carbon::parse($this->fromDate)->startOfDay() : now()->subDays(7)->startOfDay();
 
         $pendingLeaves = $manager ? (clone $this->leaveReviewScope())->where('status', 'pending')->count() : 0;
-        $pendingTasks = $manager ? WorkflowRequest::forApprover($manager->id)->count() : 0;
+        $pendingTasks = Auth::id() ? WorkflowRequest::forApprover((int) Auth::id())->count() : 0;
         $resolved = $manager ? (clone $this->leaveFollowScope())->whereIn('status', ['approved', 'rejected'])->where('updated_at', '>=', $cutoff)->count() : 0;
         $following = $manager ? (clone $this->leaveFollowScope())->where('status', 'pending')->count() : 0;
 
