@@ -1,0 +1,120 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\InventoryModule\Exceptions;
+
+use RuntimeException;
+
+class AssetDomainException extends RuntimeException
+{
+    public static function duplicateCode(string $code): self
+    {
+        return new self("Ya existe un bien con el código {$code}.");
+    }
+
+    public static function duplicateAssetNumber(string $assetNumber): self
+    {
+        return new self("Ya existe un bien con el número patrimonial {$assetNumber}.");
+    }
+
+    public static function categoryNotFound(int $categoryId): self
+    {
+        return new self("La categoría {$categoryId} no existe o está inactiva.");
+    }
+
+    public static function locationNotFound(int $locationId): self
+    {
+        return new self("La ubicación {$locationId} no existe o está inactiva.");
+    }
+
+    public static function unitNotFound(int $unitId): self
+    {
+        return new self("La unidad organizativa {$unitId} no existe o está inactiva.");
+    }
+
+    public static function invalidCustodian(): self
+    {
+        return new self('Custodia inválida: employee exige custodian_employee_id y organizational_unit exige custodian_unit_id.');
+    }
+
+    public static function retiredIsImmutable(): self
+    {
+        return new self('Un bien en baja (retired) no admite edición descriptiva; use reversión auditada.');
+    }
+
+    public static function assetNotAssignable(string $code, string $status): self
+    {
+        return new self("El bien {$code} no está disponible para asignación (estado: {$status}).");
+    }
+
+    public static function activeAssignmentExists(string $code): self
+    {
+        return new self("El bien {$code} ya tiene una asignación vigente.");
+    }
+
+    public static function employeeNotFound(int $employeeId): self
+    {
+        return new self("El empleado {$employeeId} no existe o está inactivo.");
+    }
+
+    public static function userNotFound(int $userId): self
+    {
+        return new self("El usuario {$userId} no existe.");
+    }
+
+    public static function noActiveAssignment(string $code): self
+    {
+        return new self("El bien {$code} no tiene asignación vigente para devolver.");
+    }
+
+    public static function invalidReturnStatus(string $status): self
+    {
+        return new self("Estado de retorno inválido: {$status}. La devolución la define el responsable (available, in_maintenance o damaged).");
+    }
+
+    public static function transferNotCompatible(string $code, string $status): self
+    {
+        return new self("El bien {$code} no admite transferencias en su estado actual (estado: {$status}).");
+    }
+
+    public static function openTransferExists(string $code): self
+    {
+        return new self("El bien {$code} ya tiene una transferencia pendiente o aprobada en proceso.");
+    }
+
+    public static function transferWithoutChanges(string $code): self
+    {
+        return new self("La transferencia de {$code} no propone ningún cambio de unidad, ubicación o custodia.");
+    }
+
+    public static function invalidTransferTransition(string $number, string $from, string $action): self
+    {
+        return new self("La transferencia {$number} en estado {$from} no admite la acción {$action}.");
+    }
+
+    public static function staleTransferOrigin(string $number): self
+    {
+        return new self("El origen de la transferencia {$number} cambió desde la solicitud; revise y genere una nueva solicitud.");
+    }
+
+    public static function selfApprovalNotAllowed(): self
+    {
+        return new self('El solicitante no puede aprobar su propia transferencia.');
+    }
+
+    public static function rejectionReasonRequired(): self
+    {
+        return new self('El rechazo de una transferencia exige registrar el motivo.');
+    }
+
+    public static function cancellationReasonRequired(): self
+    {
+        return new self('La cancelación de una transferencia exige registrar el motivo.');
+    }
+
+    public static function documentNotFound(int $fileId): self
+    {
+        return new self("El documento {$fileId} no existe y no puede asociarse a la transferencia.");
+    }
+}
