@@ -6,6 +6,8 @@ use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\OrganizationModule\Enums\OrganizationalUnitType;
 use App\Modules\OrganizationModule\Models\OrganizationalUnit;
+use App\Modules\PersonnelModule\Actions\AssignEmployeeToOrganizationalUnitAction;
+use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\Livewire\ManageOrganizationalAssignments;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
@@ -83,4 +85,74 @@ it('permite asignar un empleado sin unidad, moverlo entre unidades del árbol y 
         ->assertHasNoErrors();
 
     expect($assignmentQuery->getCurrentAssignment($this->unassignedEmployee->id))->toBeNull();
+});
+
+it('permite elegir el origen desde el desplegable y limpia la selección previa', function () {
+    $component = Livewire::actingAs($this->admin)
+        ->test(ManageOrganizationalAssignments::class)
+        ->set('selectedLeftIds', [$this->unassignedEmployee->id])
+        ->set('sourceUnitId', $this->unitA->id)
+        ->assertSet('selectedLeftIds', []);
+
+    expect($component->viewData('sourceEmployees'))->toBeEmpty();
+
+    $component->set('sourceUnitId', null);
+
+    expect(collect($component->viewData('sourceEmployees'))->pluck('id')->all())
+        ->toContain($this->unassignedEmployee->id);
+});
+
+it('selecciona y deselecciona todos los colaboradores visibles en origen', function () {
+    $second = Employee::factory()->create(['is_active' => true, 'first_name' => 'Ana', 'last_name' => 'Libre']);
+
+    $component = Livewire::actingAs($this->admin)
+        ->test(ManageOrganizationalAssignments::class)
+        ->call('toggleSelectAllLeft');
+
+    expect(array_map('intval', $component->get('selectedLeftIds')))
+        ->toContain($this->unassignedEmployee->id, $second->id);
+
+    $component->call('toggleSelectAllLeft');
+
+    expect($component->get('selectedLeftIds'))->toBeEmpty();
+
+    // Respeta el filtro de búsqueda: solo selecciona los visibles.
+    $component->set('search', 'Carlos')->call('toggleSelectAllLeft');
+
+    expect(array_map('intval', $component->get('selectedLeftIds')))
+        ->toEqual([$this->unassignedEmployee->id]);
+});
+
+it('selecciona y deselecciona todos los colaboradores visibles en destino', function () {
+    app(AssignEmployeeToOrganizationalUnitAction::class)->execute(
+        new AssignEmployeeToOrganizationalUnitDTO(
+            employeeId: $this->unassignedEmployee->id,
+            organizationalUnitId: $this->unitB->id,
+            validFrom: '2026-01-01',
+        )
+    );
+
+    $component = Livewire::actingAs($this->admin)
+        ->test(ManageOrganizationalAssignments::class)
+        ->set('targetUnitId', $this->unitB->id)
+        ->call('toggleSelectAllRight');
+
+    expect(array_map('intval', $component->get('selectedRightIds')))
+        ->toEqual([$this->unassignedEmployee->id]);
+
+    $component->call('toggleSelectAllRight');
+
+    expect($component->get('selectedRightIds'))->toBeEmpty();
+});
+
+it('muestra todos los colaboradores al elegir Todos en el origen', function () {
+    $second = Employee::factory()->create(['is_active' => true, 'first_name' => 'Ana', 'last_name' => 'Libre']);
+
+    $component = Livewire::actingAs($this->admin)
+        ->test(ManageOrganizationalAssignments::class)
+        ->set('sourceUnitId', 0);
+
+    $ids = collect($component->viewData('sourceEmployees'))->pluck('id')->all();
+
+    expect($ids)->toContain($this->unassignedEmployee->id, $second->id);
 });

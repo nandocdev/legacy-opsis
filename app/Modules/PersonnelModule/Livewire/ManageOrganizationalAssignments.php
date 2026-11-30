@@ -25,7 +25,7 @@ class ManageOrganizationalAssignments extends Component
 
     public string $targetSearch = '';
 
-    /** null = Sin unidad asignada, int = ID de unidad origen */
+    /** null = Sin unidad asignada, 0 = Todos, int = ID de unidad origen */
     public ?int $sourceUnitId = null;
 
     public ?int $selectedEmployeeId = null;
@@ -44,30 +44,12 @@ class ManageOrganizationalAssignments extends Component
     /** @var array<int, int> */
     public array $selectedRightIds = [];
 
-    /** @var array<int, int> */
-    public array $expandedUnitIds = [];
-
     public bool $showHistoryModal = false;
 
-    public function mount(OrganizationalStructureQueryInterface $structureQuery): void
+    public function mount(): void
     {
         $this->authorize('viewAny', Employee::class);
         $this->validFrom = now()->toDateString();
-
-        $tree = $structureQuery->getTree(true);
-        $this->expandedUnitIds = array_map(
-            static fn (OrganizationalTreeNodeDTO $node): int => $node->unit->id,
-            $tree->roots
-        );
-    }
-
-    public function toggleExpandUnit(int $unitId): void
-    {
-        if (in_array($unitId, $this->expandedUnitIds, true)) {
-            $this->expandedUnitIds = array_values(array_diff($this->expandedUnitIds, [$unitId]));
-        } else {
-            $this->expandedUnitIds[] = $unitId;
-        }
     }
 
     public function selectSourceUnit(?int $unitId): void
@@ -77,11 +59,144 @@ class ManageOrganizationalAssignments extends Component
         $this->errorMessage = '';
     }
 
+    public function updatedSourceUnitId(): void
+    {
+        $this->selectedLeftIds = [];
+        $this->errorMessage = '';
+    }
+
     public function selectTargetUnit(?int $unitId): void
     {
         $this->targetUnitId = $unitId;
         $this->selectedRightIds = [];
         $this->errorMessage = '';
+    }
+
+    public function updatedTargetUnitId(): void
+    {
+        $this->selectedRightIds = [];
+        $this->errorMessage = '';
+    }
+
+    public function toggleSelectAllLeft(): void
+    {
+        $ids = $this->resolveSourceEmployeeIds(app(EmployeeDirectoryQueryInterface::class));
+
+        $this->selectedLeftIds = $this->allIdsSelected($this->selectedLeftIds, $ids) ? [] : $ids;
+    }
+
+    public function toggleSelectAllRight(): void
+    {
+        $ids = $this->resolveTargetEmployeeIds(app(EmployeeDirectoryQueryInterface::class));
+
+        $this->selectedRightIds = $this->allIdsSelected($this->selectedRightIds, $ids) ? [] : $ids;
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function resolveSourceEmployeeIds(EmployeeDirectoryQueryInterface $directoryQuery): array
+    {
+        $allScopedEmployees = $directoryQuery->searchScoped((int) Auth::id(), null, null, true);
+
+        return array_map(
+            static fn (EmployeeSummaryDTO $emp): int => $emp->id,
+            $this->filterSourceEmployees($allScopedEmployees)
+        );
+    }
+
+    /**
+     * @return array<int, int>
+     */
+    private function resolveTargetEmployeeIds(EmployeeDirectoryQueryInterface $directoryQuery): array
+    {
+        $allScopedEmployees = $directoryQuery->searchScoped((int) Auth::id(), null, null, true);
+
+        return array_map(
+            static fn (EmployeeSummaryDTO $emp): int => $emp->id,
+            $this->filterTargetEmployees($allScopedEmployees)
+        );
+    }
+
+    /**
+     * @param  array<int, EmployeeSummaryDTO>  $allScopedEmployees
+     * @return array<int, EmployeeSummaryDTO>
+     */
+    private function filterSourceEmployees(array $allScopedEmployees): array
+    {
+        $leftSearchNeedle = mb_strtolower(trim($this->search));
+
+        return array_values(array_filter(
+            $allScopedEmployees,
+            function (EmployeeSummaryDTO $emp) use ($leftSearchNeedle): bool {
+                if ($this->sourceUnitId === null) {
+                    if ($emp->organizationalUnitId !== null) {
+                        return false;
+                    }
+                } elseif ($this->sourceUnitId !== 0 && $emp->organizationalUnitId !== $this->sourceUnitId) {
+                    return false;
+                }
+
+                if ($leftSearchNeedle === '') {
+                    return true;
+                }
+
+                $haystack = mb_strtolower($emp->fullName.' '.$emp->employeeNumber.' '.$emp->email);
+
+                return str_contains($haystack, $leftSearchNeedle);
+            }
+        ));
+    }
+
+    /**
+     * @param  array<int, EmployeeSummaryDTO>  $allScopedEmployees
+     * @return array<int, EmployeeSummaryDTO>
+     */
+    private function filterTargetEmployees(array $allScopedEmployees): array
+    {
+        if ($this->targetUnitId === null) {
+            return [];
+        }
+
+        $rightSearchNeedle = mb_strtolower(trim($this->targetSearch));
+
+        return array_values(array_filter(
+            $allScopedEmployees,
+            function (EmployeeSummaryDTO $emp) use ($rightSearchNeedle): bool {
+                if ($emp->organizationalUnitId !== $this->targetUnitId) {
+                    return false;
+                }
+
+                if ($rightSearchNeedle === '') {
+                    return true;
+                }
+
+                $haystack = mb_strtolower($emp->fullName.' '.$emp->employeeNumber.' '.$emp->email);
+
+                return str_contains($haystack, $rightSearchNeedle);
+            }
+        ));
+    }
+
+    /**
+     * @param  array<int, int>  $selected
+     * @param  array<int, int>  $visible
+     */
+    private function allIdsSelected(array $selected, array $visible): bool
+    {
+        if ($visible === []) {
+            return false;
+        }
+
+        $selected = array_map('intval', $selected);
+
+        foreach ($visible as $id) {
+            if (! in_array($id, $selected, true)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     public function selectEmployee(int $employeeId): void
@@ -285,53 +400,12 @@ class ManageOrganizationalAssignments extends Component
             $unitLabels[$u['id']] = $u['rawLabel'];
         }
 
-        $leftSearchNeedle = mb_strtolower(trim($this->search));
-        $sourceEmployees = array_values(array_filter(
-            $allScopedEmployees,
-            function (EmployeeSummaryDTO $emp) use ($leftSearchNeedle): bool {
-                if ($this->sourceUnitId === null) {
-                    if ($emp->organizationalUnitId !== null) {
-                        return false;
-                    }
-                } elseif ($emp->organizationalUnitId !== $this->sourceUnitId) {
-                    return false;
-                }
-
-                if ($leftSearchNeedle === '') {
-                    return true;
-                }
-
-                $haystack = mb_strtolower($emp->fullName.' '.$emp->employeeNumber.' '.$emp->email);
-
-                return str_contains($haystack, $leftSearchNeedle);
-            }
-        ));
-
-        $rightSearchNeedle = mb_strtolower(trim($this->targetSearch));
-        $targetEmployees = $this->targetUnitId === null
-            ? []
-            : array_values(array_filter(
-                $allScopedEmployees,
-                function (EmployeeSummaryDTO $emp) use ($rightSearchNeedle): bool {
-                    if ($emp->organizationalUnitId !== $this->targetUnitId) {
-                        return false;
-                    }
-
-                    if ($rightSearchNeedle === '') {
-                        return true;
-                    }
-
-                    $haystack = mb_strtolower($emp->fullName.' '.$emp->employeeNumber.' '.$emp->email);
-
-                    return str_contains($haystack, $rightSearchNeedle);
-                }
-            ));
+        $sourceEmployees = $this->filterSourceEmployees($allScopedEmployees);
+        $targetEmployees = $this->filterTargetEmployees($allScopedEmployees);
 
         $targetResponsible = $this->targetUnitId !== null
             ? $responsibilityQuery->getCurrentResponsible($this->targetUnitId)
             : null;
-
-        $visibleTreeNodes = $this->buildVisibleTreeNodes($tree->roots, $context);
 
         $history = $this->selectedEmployeeId !== null
             ? $historyQuery->execute($this->selectedEmployeeId)
@@ -349,7 +423,6 @@ class ManageOrganizationalAssignments extends Component
             'unitLabels' => $unitLabels,
             'unitCounts' => $unitCounts,
             'unassignedCount' => $unassignedCount,
-            'visibleTreeNodes' => $visibleTreeNodes,
             'targetResponsible' => $targetResponsible,
             'history' => $history,
             'selectedEmployee' => $selectedEmployee,
@@ -376,34 +449,5 @@ class ManageOrganizationalAssignments extends Component
         }
 
         return $items;
-    }
-
-    /**
-     * @param  array<int, OrganizationalTreeNodeDTO>  $nodes
-     * @return array<int, array{node: OrganizationalTreeNodeDTO, hasChildren: bool, isExpanded: bool, allowed: bool}>
-     */
-    private function buildVisibleTreeNodes(array $nodes, $context): array
-    {
-        $rows = [];
-        foreach ($nodes as $node) {
-            $isExpanded = in_array($node->unit->id, $this->expandedUnitIds, true);
-            $childRows = $this->buildVisibleTreeNodes($node->children, $context);
-            $allowed = $context->allowsUnit($node->unit->id);
-
-            if ($allowed || $childRows !== []) {
-                $rows[] = [
-                    'node' => $node,
-                    'hasChildren' => $node->children !== [],
-                    'isExpanded' => $isExpanded,
-                    'allowed' => $allowed,
-                ];
-
-                if ($isExpanded && $childRows !== []) {
-                    array_push($rows, ...$childRows);
-                }
-            }
-        }
-
-        return $rows;
     }
 }

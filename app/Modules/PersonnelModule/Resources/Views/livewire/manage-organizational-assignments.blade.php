@@ -25,70 +25,29 @@
         {{-- PANEL IZQUIERDO: Árbol origen + Colaboradores del origen --}}
         <div class="xl:col-span-5 flex flex-col gap-4">
             <x-wfm.section title="1. Origen en Árbol Organizacional">
-                <div class="max-h-60 overflow-y-auto divide-y divide-wfm-hairline rounded border border-wfm-hairline">
-                    <button
-                        type="button"
-                        wire:click="selectSourceUnit(null)"
-                        class="flex w-full items-center justify-between px-3 py-2 text-left text-xs transition-colors {{ $sourceUnitId === null ? 'bg-slate-900 text-white' : 'bg-white text-slate-800 hover:bg-slate-50' }}"
-                    >
-                        <span class="flex items-center gap-2 font-medium">
-                            <flux:icon name="user-minus" class="size-3.5" />
-                            Sin unidad asignada
-                        </span>
-                        <span class="rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $sourceUnitId === null ? 'bg-white/15 text-white' : 'bg-amber-50 text-amber-700' }}">
-                            {{ $unassignedCount }}
-                        </span>
-                    </button>
-
-                    @foreach($visibleTreeNodes as $row)
-                        @php
-                            $node = $row['node'];
-                            $unit = $node->unit;
-                            $isSelected = $sourceUnitId === $unit->id;
-                            $count = $unitCounts[$unit->id] ?? 0;
-                        @endphp
-                        <div
-                            wire:key="tree-src-{{ $unit->id }}"
-                            class="flex items-center justify-between px-2 py-1.5 text-xs transition-colors {{ $isSelected ? 'bg-slate-900 text-white' : 'bg-white text-slate-800 hover:bg-slate-50' }}"
-                        >
-                            <div class="flex min-w-0 flex-1 items-center gap-1" style="padding-left: {{ $node->depth * 14 }}px;">
-                                @if($row['hasChildren'])
-                                    <button
-                                        type="button"
-                                        wire:click="toggleExpandUnit({{ $unit->id }})"
-                                        class="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded {{ $isSelected ? 'text-white hover:bg-white/10' : 'text-slate-500 hover:bg-slate-100' }}"
-                                    >
-                                        <flux:icon :name="$row['isExpanded'] ? 'chevron-down' : 'chevron-right'" class="size-3.5" />
-                                    </button>
-                                @else
-                                    <span class="inline-block w-5 shrink-0"></span>
-                                @endif
-
-                                @if($row['allowed'])
-                                    <button
-                                        type="button"
-                                        wire:click="selectSourceUnit({{ $unit->id }})"
-                                        class="flex min-w-0 flex-1 items-center gap-1.5 text-left"
-                                    >
-                                        <span class="truncate font-medium">{{ $unit->name }}</span>
-                                        <span class="shrink-0 text-[10px] tabular-nums {{ $isSelected ? 'text-slate-300' : 'text-slate-400' }}">{{ $unit->code }}</span>
-                                    </button>
-                                @else
-                                    <span class="truncate text-slate-400">{{ $unit->name }}</span>
-                                @endif
-                            </div>
-
-                            <span class="ml-2 shrink-0 rounded px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $isSelected ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-700' }}">
-                                {{ $count }}
-                            </span>
-                        </div>
+                <flux:select wire:model.live="sourceUnitId" label="Seleccionar Unidad Origen">
+                    <flux:select.option value="0">Todos ({{ count($employees) }})</flux:select.option>
+                    <flux:select.option value="">Sin unidad asignada ({{ $unassignedCount }})</flux:select.option>
+                    @foreach($units as $u)
+                        <flux:select.option value="{{ $u['id'] }}">{{ $u['label'] }} ({{ $unitCounts[$u['id']] ?? 0 }})</flux:select.option>
                     @endforeach
-                </div>
+                </flux:select>
             </x-wfm.section>
 
             <x-wfm.section :title="'Colaboradores en Origen (' . count($sourceEmployees) . ')'">
                 <x-slot:actions>
-                    <flux:input wire:model.live.debounce.250ms="search" placeholder="Filtrar origen..." class="w-44" />
+                    <div class="flex items-center gap-2">
+                        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                            <input
+                                type="checkbox"
+                                wire:change="toggleSelectAllLeft"
+                                @checked(count($selectedLeftIds) === count($sourceEmployees) && count($sourceEmployees) > 0)
+                                class="h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                            />
+                            Todos
+                        </label>
+                        <flux:input wire:model.live.debounce.250ms="search" placeholder="Filtrar origen..." class="w-44" />
+                    </div>
                 </x-slot:actions>
 
                 <div class="max-h-80 overflow-y-auto divide-y divide-wfm-hairline rounded border border-wfm-hairline">
@@ -187,7 +146,18 @@
 
             <x-wfm.section :title="'Colaboradores en Destino (' . count($targetEmployees) . ')'">
                 <x-slot:actions>
-                    <flux:input wire:model.live.debounce.250ms="targetSearch" placeholder="Filtrar destino..." class="w-44" />
+                    <div class="flex items-center gap-2">
+                        <label class="flex cursor-pointer items-center gap-1.5 text-xs text-slate-600">
+                            <input
+                                type="checkbox"
+                                wire:change="toggleSelectAllRight"
+                                @checked(count($selectedRightIds) === count($targetEmployees) && count($targetEmployees) > 0)
+                                class="h-3.5 w-3.5 rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                            />
+                            Todos
+                        </label>
+                        <flux:input wire:model.live.debounce.250ms="targetSearch" placeholder="Filtrar destino..." class="w-44" />
+                    </div>
                 </x-slot:actions>
 
                 @if($targetUnitId === null)
