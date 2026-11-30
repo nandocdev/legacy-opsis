@@ -6,6 +6,18 @@
 
 ---
 
+## 0. Baseline PostgreSQL (F3.0)
+
+- **Configuración de pruebas (`phpunit.xml`):** `DB_CONNECTION=pgsql`, `DB_DATABASE=opsis_legacy_testing`.
+- **SQLite:** 0 suites usando SQLite (`tests/Feature/Employees/EmploymentIndexesTest.php:15` solo contiene un guard defensivo).
+- **Ejecución baseline (`tests/Feature/Modules/Operations`, `OperationsModule`, `ConnectModule`, `CiscoSyncCommandTest`):**
+  - Resultado: **`95 passed, 2 failed (332 assertions)`** en `13.71s`.
+  - Fallos preexistentes documentados:
+    1. `tests/Feature/Modules/OperationsModule/RealtimeMonitoringOrganizationalTest.php:106` (`assertSee('Diego RealtimeB')`).
+    2. `tests/Feature/Modules/ConnectModule/SyncFinesseAgentStatesActionTest.php:94` (`QueueFake`: `CiscoSync` no despachado).
+
+---
+
 ## 1. Resumen de Búsqueda Exhaustiva
 
 - **`employees.department_id` / `department_id`:** 0 coincidencias en `OperationsModule` y `ConnectModule`.
