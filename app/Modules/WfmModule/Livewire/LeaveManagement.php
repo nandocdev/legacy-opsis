@@ -15,6 +15,7 @@ use App\Modules\WfmModule\Enums\AbsenceReasonType;
 use App\Modules\WfmModule\Livewire\Forms\LeaveRequestForm;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Services\LeavePeriodResolver;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -112,30 +113,35 @@ class LeaveManagement extends Component
 
     public function canManage(): bool
     {
-        $manager = Auth::user()->employee;
+        $user = Auth::user();
+        $manager = $user?->employee;
 
-        if (! $manager) {
+        if (! $user || ! $manager) {
             return false;
         }
 
-        return $manager->hasCoordinatorRights()
-            || filled($manager->getAllSubordinateIds())
-            || filled($manager->getManagedTeamIds());
+        $visibleIds = array_diff(
+            app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) $user->id, (int) $manager->id, 'schedules.approve_requests'),
+            [(int) $manager->id]
+        );
+
+        return $visibleIds !== [];
     }
 
     private function applyManageScope(Builder $query, $manager): Builder
     {
-        $subordinateIds = $manager->getAllSubordinateIds();
-        $managedTeamIds = $manager->getManagedTeamIds();
+        $visibleIds = array_values(array_diff(
+            app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
+            [(int) $manager->id]
+        ));
 
-        return $query->where(function ($q) use ($manager, $subordinateIds, $managedTeamIds) {
-            if ($manager->hasCoordinatorRights()) {
-                $q->whereIn('employee_id', $subordinateIds)
-                    ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
-            } else {
-                $q->whereIn('employee_id', $subordinateIds);
-            }
-        });
+        if ($visibleIds === []) {
+            return $query->whereRaw('1 = 0');
+        }
+
+        return $query->whereIn('employee_id', $visibleIds);
     }
 
     private function baseQuery(): Builder

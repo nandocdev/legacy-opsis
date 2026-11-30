@@ -23,7 +23,6 @@ class ManagerApprovals extends Component
             return;
         }
 
-        $managedTeamIds = $manager->getManagedTeamIds();
         $visibleIds = array_values(array_diff(
             $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
             [(int) $manager->id]
@@ -31,10 +30,7 @@ class ManagerApprovals extends Component
 
         $leave = LeaveRequest::where('id', $leaveId)
             ->where('status', 'pending')
-            ->where(function ($q) use ($visibleIds, $managedTeamIds) {
-                $q->whereIn('employee_id', $visibleIds)
-                    ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
-            })
+            ->whereIn('employee_id', $visibleIds === [] ? [0] : $visibleIds)
             ->firstOrFail();
 
         $action->execute((int) $leave->id, (int) $manager->user_id, (int) auth()->id(), $comment);
@@ -49,7 +45,6 @@ class ManagerApprovals extends Component
             return;
         }
 
-        $managedTeamIds = $manager->getManagedTeamIds();
         $visibleIds = array_values(array_diff(
             $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
             [(int) $manager->id]
@@ -57,10 +52,7 @@ class ManagerApprovals extends Component
 
         $leave = LeaveRequest::where('id', $leaveId)
             ->where('status', 'pending')
-            ->where(function ($q) use ($visibleIds, $managedTeamIds) {
-                $q->whereIn('employee_id', $visibleIds)
-                    ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
-            })
+            ->whereIn('employee_id', $visibleIds === [] ? [0] : $visibleIds)
             ->firstOrFail();
 
         $action->execute((int) $leave->id, (int) $manager->user_id, (int) auth()->id(), $comment);
@@ -78,21 +70,10 @@ class ManagerApprovals extends Component
                 $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
                 [(int) $manager->id]
             ));
-            $managedTeamIds = $manager->getManagedTeamIds();
 
             $query = LeaveRequest::with(['employee', 'employee.position', 'employee.team'])
-                ->where('status', 'pending');
-
-            if ($manager->hasCoordinatorRights()) {
-                // Ve solicitudes de sus subordinados O de cualquier miembro de sus equipos gestionados
-                $query->where(function ($q) use ($subordinateIds, $managedTeamIds) {
-                    $q->whereIn('employee_id', $subordinateIds)
-                        ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
-                });
-            } else {
-                // Solo ve solicitudes de sus subordinados
-                $query->whereIn('employee_id', $subordinateIds);
-            }
+                ->where('status', 'pending')
+                ->whereIn('employee_id', $subordinateIds === [] ? [0] : $subordinateIds);
 
             $requests = $query->orderBy('start_time', 'asc')->paginate(15);
         }
