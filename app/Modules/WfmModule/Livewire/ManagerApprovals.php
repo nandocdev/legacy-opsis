@@ -7,6 +7,7 @@ namespace App\Modules\WfmModule\Livewire;
 use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\RejectLeaveRequestAction;
 use App\Modules\WfmModule\Models\LeaveRequest;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -15,7 +16,7 @@ class ManagerApprovals extends Component
 {
     use WithPagination;
 
-    public function approveLeave($leaveId, ApproveLeaveRequestAction $action, $comment = 'Aprobado por Jefe Inmediato')
+    public function approveLeave($leaveId, ApproveLeaveRequestAction $action, WfmOrganizationalScopeService $wfmScope, $comment = 'Aprobado por Jefe Inmediato')
     {
         $manager = Auth::user()->employee;
         if (! $manager) {
@@ -23,11 +24,15 @@ class ManagerApprovals extends Component
         }
 
         $managedTeamIds = $manager->getManagedTeamIds();
+        $visibleIds = array_values(array_diff(
+            $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
+            [(int) $manager->id]
+        ));
 
         $leave = LeaveRequest::where('id', $leaveId)
             ->where('status', 'pending')
-            ->where(function ($q) use ($manager, $managedTeamIds) {
-                $q->whereIn('employee_id', $manager->getAllSubordinateIds())
+            ->where(function ($q) use ($visibleIds, $managedTeamIds) {
+                $q->whereIn('employee_id', $visibleIds)
                     ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
             })
             ->firstOrFail();
@@ -37,7 +42,7 @@ class ManagerApprovals extends Component
         \Flux::toast('Permiso aprobado correctamente.', variant: 'success');
     }
 
-    public function rejectLeave($leaveId, RejectLeaveRequestAction $action, $comment = 'Rechazado por Jefe Inmediato')
+    public function rejectLeave($leaveId, RejectLeaveRequestAction $action, WfmOrganizationalScopeService $wfmScope, $comment = 'Rechazado por Jefe Inmediato')
     {
         $manager = Auth::user()->employee;
         if (! $manager) {
@@ -45,11 +50,15 @@ class ManagerApprovals extends Component
         }
 
         $managedTeamIds = $manager->getManagedTeamIds();
+        $visibleIds = array_values(array_diff(
+            $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
+            [(int) $manager->id]
+        ));
 
         $leave = LeaveRequest::where('id', $leaveId)
             ->where('status', 'pending')
-            ->where(function ($q) use ($manager, $managedTeamIds) {
-                $q->whereIn('employee_id', $manager->getAllSubordinateIds())
+            ->where(function ($q) use ($visibleIds, $managedTeamIds) {
+                $q->whereIn('employee_id', $visibleIds)
                     ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds));
             })
             ->firstOrFail();
@@ -59,13 +68,16 @@ class ManagerApprovals extends Component
         \Flux::toast('Permiso rechazado.');
     }
 
-    public function render()
+    public function render(WfmOrganizationalScopeService $wfmScope)
     {
         $manager = Auth::user()->employee;
         $requests = collect();
 
         if ($manager) {
-            $subordinateIds = $manager->getAllSubordinateIds();
+            $subordinateIds = array_values(array_diff(
+                $wfmScope->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests'),
+                [(int) $manager->id]
+            ));
             $managedTeamIds = $manager->getManagedTeamIds();
 
             $query = LeaveRequest::with(['employee', 'employee.position', 'employee.team'])

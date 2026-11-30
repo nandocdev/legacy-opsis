@@ -10,6 +10,7 @@ use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\RejectLeaveRequestAction;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Modules\WorkflowsModule\Actions\ApproveWorkflowAction;
 use App\Modules\WorkflowsModule\Actions\RejectWorkflowAction;
 use App\Modules\WorkflowsModule\Models\WorkflowRequest;
@@ -161,7 +162,9 @@ class RequestManager extends Component
 
         $userIds = [$manager->user_id];
         if ($this->canReviewLeaves()) {
-            $subordinates = Employee::whereIn('id', $manager->getAllSubordinateIds())->pluck('user_id')->filter()->all();
+            $scopedEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests');
+            $subordinates = Employee::whereIn('id', $scopedEmployeeIds)->pluck('user_id')->filter()->all();
             $teamMembers = Employee::whereIn('team_id', $manager->getManagedTeamIds())->pluck('user_id')->filter()->all();
             $userIds = array_unique(array_merge($userIds, $subordinates, $teamMembers));
         }

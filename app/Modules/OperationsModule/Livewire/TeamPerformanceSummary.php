@@ -7,6 +7,7 @@ namespace App\Modules\OperationsModule\Livewire;
 use App\Modules\OperationsModule\Actions\GetEmployeePerformanceAction;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 use App\Shared\Support\Metrics\MetricFormulas;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -55,7 +56,10 @@ class TeamPerformanceSummary extends Component
             return;
         }
 
-        $managedIds = $user->hasRole(['admin', 'wfm', 'director'])
+        $context = app(OrganizationalScopeQueryInterface::class)
+            ->resolveContext((int) $user->id);
+
+        $managedIds = ($user->hasRole(['admin', 'wfm', 'director']) || $context->allowsAll())
             ? null
             : $employee->getManagedTeamIds();
 

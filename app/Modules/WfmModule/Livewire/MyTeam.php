@@ -17,6 +17,7 @@ use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use Carbon\Carbon;
 use Illuminate\Http\Response;
@@ -228,7 +229,10 @@ class MyTeam extends Component
             ? Team::with('supervisor')->active()->get()
             : Team::with('supervisor')->whereIn('id', $employee->getManagedTeamIds())->get();
 
-        $subordinateIds = $isPowerUser ? [] : $employee->getAllSubordinateIds();
+        $subordinateIds = $isPowerUser
+            ? []
+            : app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
 
         $query = Employee::query()->active();
 
