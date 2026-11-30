@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\GenerateFormPdfAction;
 use App\Modules\WfmModule\DTOs\AbsenceReportDTO;
 use App\Modules\WfmModule\Enums\AbsenceReasonType;
@@ -15,6 +14,7 @@ use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -329,9 +329,20 @@ class ManageScheduleExceptions extends Component
     private function filteredQuery(bool $withStatus = true)
     {
         $now = now();
+        $user = Auth::user();
+        $employee = $user->employee;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $isGlobal = $user->hasRole(['admin', 'wfm', 'director']);
+        $visibleEmployeeIds = $isGlobal
+            ? null
+            : $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
+        $teamEmployeeIds = $this->teamFilter
+            ? $scopeService->resolveUnitEmployeeIds((int) $this->teamFilter, true)
+            : null;
 
         return ScheduleException::query()
             ->with(['employee', 'reason', 'creator'])
+            ->when($visibleEmployeeIds !== null, fn ($q) => $q->whereIn('employee_id', $visibleEmployeeIds))
             ->when($this->search, function ($query) {
                 $query->whereHas('employee', function ($q) {
                     $q->where('first_name', 'ilike', '%'.$this->search.'%')
@@ -339,7 +350,7 @@ class ManageScheduleExceptions extends Component
                         ->orWhere('username', 'ilike', '%'.$this->search.'%');
                 });
             })
-            ->when($this->teamFilter, fn ($q) => $q->whereHas('employee', fn ($sq) => $sq->where('team_id', $this->teamFilter)))
+            ->when($teamEmployeeIds !== null, fn ($q) => $q->whereIn('employee_id', $teamEmployeeIds))
             ->when($this->dateFrom, fn ($q) => $q->whereDate('end_at', '>=', $this->dateFrom))
             ->when($this->dateTo, fn ($q) => $q->whereDate('start_at', '<=', $this->dateTo))
             ->when($this->reasonFilter, fn ($q) => $q->where('absence_reason_code_id', $this->reasonFilter))
@@ -387,13 +398,24 @@ class ManageScheduleExceptions extends Component
             ->orderBy('start_at', 'desc')
             ->paginate(15);
 
-        $managedTeams = $user->hasRole(['admin', 'wfm', 'director'])
-            ? Team::active()->orderBy('name')->get()
-            : Team::whereIn('id', $employee?->getManagedTeamIds() ?? [])->active()->orderBy('name')->get();
+        $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $managedTeams = collect($scopeService->resolveVisibleUnits((int) $user->id, $employee?->id, $globalPerm))
+            ->map(static fn ($unit): object => (object) [
+                'id' => $unit->id,
+                'name' => "{$unit->code} · {$unit->name}",
+            ]);
+
+        $visibleEmployeeIds = $user->hasRole(['admin', 'wfm', 'director'])
+            ? null
+            : $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id);
 
         return view('wfm::livewire.manage-schedule-exceptions', [
             'exceptions' => $exceptions,
-            'employees' => Employee::active()->orderBy('first_name')->get(),
+            'employees' => Employee::active()
+                ->when($visibleEmployeeIds !== null, fn ($q) => $q->whereIn('id', $visibleEmployeeIds))
+                ->orderBy('first_name')
+                ->get(),
             'reasons' => AbsenceReasonCode::all(),
             'managedTeams' => $managedTeams,
             'now' => $now,

@@ -7,12 +7,12 @@ namespace App\Modules\WfmModule\Livewire;
 use App\Modules\ConnectModule\Models\AgentCallPerformance;
 use App\Modules\OperationsModule\Actions\GetEmployeePerformanceAction;
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\ScheduleException;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Shared\Contracts\Schedules\DashboardScheduleQueriesInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\WfmModule\ExpectedAgentStateInterface;
@@ -60,16 +60,18 @@ class TeamDashboard extends Component
         $employee = $user->employee;
 
         if ($employee) {
+            $scopeService = app(WfmOrganizationalScopeService::class);
+            $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
             $managedIds = $user->hasRole(['admin', 'wfm', 'director'])
                 ? null
-                : $employee->getManagedTeamIds();
+                : $scopeService->resolveVisibleUnitIds((int) $user->id, (int) $employee->id);
 
-            if ($this->teamId && $managedIds !== null && ! in_array($this->teamId, $managedIds)) {
+            if ($this->teamId && $managedIds !== null && ! in_array($this->teamId, $managedIds, true)) {
                 $this->teamId = null;
             }
 
-            if ($this->teamId === null && $employee->team_id) {
-                $this->teamId = $employee->team_id;
+            if ($this->teamId === null) {
+                $this->teamId = $scopeService->resolveDefaultUnitId((int) $user->id, (int) $employee->id, $globalPerm);
             }
         }
 
@@ -109,10 +111,15 @@ class TeamDashboard extends Component
         $date = Carbon::parse($today);
         $dayOfWeek = $date->dayOfWeekIso;
 
-        $employees = Employee::where('team_id', $this->teamId)
-            ->active()
-            ->orderBy('first_name')
-            ->get();
+        $unitEmployeeIds = app(WfmOrganizationalScopeService::class)
+            ->resolveUnitEmployeeIds((int) $this->teamId, true);
+
+        $employees = $unitEmployeeIds === []
+            ? collect()
+            : Employee::whereIn('id', $unitEmployeeIds)
+                ->active()
+                ->orderBy('first_name')
+                ->get();
 
         $employeeIds = $employees->pluck('id')->toArray();
 
@@ -133,17 +140,18 @@ class TeamDashboard extends Component
         $user = auth()->user();
         $employee = $user->employee;
 
-        if (! $employee) {
+        if (! $employee && ! $user->hasRole(['admin', 'wfm', 'director'])) {
             return collect();
         }
 
-        if ($user->hasRole(['admin', 'wfm', 'director'])) {
-            return Team::active()->orderBy('name')->get();
-        }
+        $globalPerm = $user->hasRole(['admin', 'wfm', 'director']) ? 'schedules.view_all' : null;
+        $units = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleUnits((int) $user->id, $employee?->id, $globalPerm);
 
-        $managedIds = $employee->getManagedTeamIds();
-
-        return Team::whereIn('id', $managedIds)->active()->orderBy('name')->get();
+        return collect($units)->map(static fn ($unit): object => (object) [
+            'id' => $unit->id,
+            'name' => "{$unit->code} · {$unit->name}",
+        ]);
     }
 
     private function buildHeadcount(Collection $employees, string $today, int $dayOfWeek): void

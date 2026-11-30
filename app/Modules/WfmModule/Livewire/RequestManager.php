@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
-use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\RejectLeaveRequestAction;
 use App\Modules\WfmModule\Models\LeaveRequest;
@@ -14,6 +13,8 @@ use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Modules\WorkflowsModule\Actions\ApproveWorkflowAction;
 use App\Modules\WorkflowsModule\Actions\RejectWorkflowAction;
 use App\Modules\WorkflowsModule\Models\WorkflowRequest;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
+use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
@@ -96,7 +97,8 @@ class RequestManager extends Component
         }
 
         return $manager->hasCoordinatorRights()
-            || filled($manager->getAllSubordinateIds())
+            || filled(app(EmployeeSupervisorQueryInterface::class)->getSubordinateIds((int) $manager->id))
+            || filled(app(OrganizationalUnitResponsibilityQueryInterface::class)->getUnitsByResponsibleEmployee((int) $manager->id))
             || filled($manager->getManagedTeamIds());
     }
 
@@ -114,12 +116,10 @@ class RequestManager extends Component
             return $query->where('employee_id', $manager?->id ?? 0);
         }
 
-        $subordinateIds = $manager->getAllSubordinateIds();
-        $managedTeamIds = $manager->getManagedTeamIds();
+        $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id);
 
-        return $query->where(fn ($q) => $q
-            ->whereIn('employee_id', $subordinateIds)
-            ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds)));
+        return $query->whereIn('employee_id', $visibleEmployeeIds);
     }
 
     private function leaveFollowScope()
@@ -136,12 +136,10 @@ class RequestManager extends Component
         }
 
         if ($this->canReviewLeaves()) {
-            $subordinateIds = array_merge([$manager->id], $manager->getAllSubordinateIds());
-            $managedTeamIds = $manager->getManagedTeamIds();
+            $visibleEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests');
 
-            return $query->where(fn ($q) => $q
-                ->whereIn('employee_id', $subordinateIds)
-                ->orWhereHas('employee', fn ($sq) => $sq->whereIn('team_id', $managedTeamIds)));
+            return $query->whereIn('employee_id', $visibleEmployeeIds);
         }
 
         return $query->where('employee_id', $manager->id);
@@ -165,8 +163,7 @@ class RequestManager extends Component
             $scopedEmployeeIds = app(WfmOrganizationalScopeService::class)
                 ->resolveVisibleEmployeeIds((int) Auth::id(), (int) $manager->id, 'schedules.approve_requests');
             $subordinates = Employee::whereIn('id', $scopedEmployeeIds)->pluck('user_id')->filter()->all();
-            $teamMembers = Employee::whereIn('team_id', $manager->getManagedTeamIds())->pluck('user_id')->filter()->all();
-            $userIds = array_unique(array_merge($userIds, $subordinates, $teamMembers));
+            $userIds = array_unique(array_merge($userIds, $subordinates));
         }
 
         return $query->where(fn ($q) => $q->whereIn('requester_id', $userIds)->orWhereIn('recipient_id', $userIds));
@@ -203,8 +200,9 @@ class RequestManager extends Component
         }
 
         if (filled($this->teamFilter)) {
-            $teamId = (int) $this->teamFilter;
-            $query->whereHas('employee', fn ($sq) => $sq->where('team_id', $teamId));
+            $unitEmployeeIds = app(WfmOrganizationalScopeService::class)
+                ->resolveUnitEmployeeIds((int) $this->teamFilter, true);
+            $query->whereHas('employee', fn ($sq) => $sq->whereIn('id', $unitEmployeeIds));
         }
 
         if (filled($this->fromDate)) {
@@ -220,19 +218,16 @@ class RequestManager extends Component
 
     private function teamsForFilter()
     {
-        if ($this->canSeeGlobal()) {
-            return Team::active()->orderBy('name')->get(['id', 'name']);
-        }
+        $user = Auth::user();
+        $manager = $user->employee;
+        $globalPerm = $this->canSeeGlobal() ? 'schedules.view_all' : null;
+        $units = app(WfmOrganizationalScopeService::class)
+            ->resolveVisibleUnits((int) $user->id, $manager?->id, $globalPerm);
 
-        $manager = Auth::user()->employee;
-
-        if ($manager && $this->canReviewLeaves()) {
-            return Team::whereIn('id', $manager->getManagedTeamIds())->active()->orderBy('name')->get(['id', 'name']);
-        }
-
-        $team = $manager?->team;
-
-        return $team ? collect([$team]) : collect();
+        return collect($units)->map(static fn ($unit): object => (object) [
+            'id' => $unit->id,
+            'name' => "{$unit->code} · {$unit->name}",
+        ]);
     }
 
     // ── Bandejas ─────────────────────────────────────────────
