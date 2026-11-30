@@ -26,7 +26,9 @@ use App\Modules\ConnectModule\Policies\CallRecordPolicy;
 use App\Modules\ConnectModule\Policies\CaseSubtypePolicy;
 use App\Modules\ConnectModule\Policies\ChannelPolicy;
 use App\Modules\ConnectModule\Repositories\EloquentTelemetryRealtimeRepository;
+use App\Modules\ConnectModule\Services\CallQueueLookupService;
 use App\Modules\ConnectModule\Services\TelemetryService;
+use App\Shared\Contracts\Connect\CallQueueLookupInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\Telemetry\TelemetryServiceInterface;
 use App\Shared\Events\SyncFailed;
@@ -41,6 +43,11 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->singleton(
             TelemetryServiceInterface::class,
             TelemetryService::class
+        );
+
+        $this->app->singleton(
+            CallQueueLookupInterface::class,
+            CallQueueLookupService::class
         );
 
         $this->app->singleton(
