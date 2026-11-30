@@ -178,7 +178,7 @@
                                     />
                                     <div class="min-w-0">
                                         <div class="truncate font-medium text-slate-900">{{ $emp->fullName }}</div>
-                                        <div class="truncate text-[11px] tabular-nums text-slate-500">{{ $emp->employeeNumber }}</div>
+                                        <div class="truncate text-[11px] tabular-nums text-slate-500">{{ $emp->employeeNumber }} · {{ $emp->teamId !== null ? ($teamNames[$emp->teamId] ?? 'Equipo #'.$emp->teamId) : 'Sin equipo' }}</div>
                                     </div>
                                 </label>
 

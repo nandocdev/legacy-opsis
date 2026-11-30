@@ -3,7 +3,9 @@
         <x-slot:actions>
             <flux:button wire:click="expandAll" variant="ghost" size="sm">Expandir todo</flux:button>
             <flux:button wire:click="collapseAll" variant="ghost" size="sm">Contraer todo</flux:button>
+            <flux:button wire:click="exportCsv" variant="ghost" size="sm" icon="arrow-down-tray">Exportar</flux:button>
             @can('create', \App\Modules\OrganizationModule\Models\OrganizationalUnit::class)
+                <flux:button wire:click="openImportModal" variant="ghost" size="sm" icon="arrow-up-tray">Importar CSV</flux:button>
                 <flux:button wire:click="openCreateModal" variant="primary" size="sm" icon="plus">Nueva Unidad</flux:button>
             @endcan
         </x-slot:actions>
@@ -52,6 +54,7 @@
                             <th scope="col" class="table-wfm-head-cell text-left">Código</th>
                             <th scope="col" class="table-wfm-head-cell text-left">Tipo</th>
                             <th scope="col" class="table-wfm-head-cell text-left">Responsable</th>
+                            <th scope="col" class="table-wfm-head-cell text-left">Miembros</th>
                             <th scope="col" class="table-wfm-head-cell text-left">Estado</th>
                             <th scope="col" class="table-wfm-head-cell text-right">Acciones</th>
                         </tr>
@@ -99,6 +102,11 @@
                                     @endif
                                 </td>
                                 <td class="px-2.5 py-1.5">
+                                    @php($memberCount = $memberCounts[$unit->id] ?? ['direct' => 0, 'total' => 0])
+                                    <div class="text-xs font-medium tabular-nums text-slate-900" title="Directos + indirectos">{{ $memberCount['total'] }}</div>
+                                    <div class="text-[11px] tabular-nums text-slate-500">{{ $memberCount['direct'] }} directos</div>
+                                </td>
+                                <td class="px-2.5 py-1.5">
                                     <x-wfm.agent-status
                                         :status="$unit->isActive ? 'available' : 'offline'"
                                         :label="$unit->isActive ? 'Activa' : 'Inactiva'"
@@ -123,7 +131,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="p-4">
+                                <td colspan="7" class="p-4">
                                     <x-wfm.empty icon="building-office-2" message="No se encontraron unidades organizacionales con los filtros actuales." />
                                 </td>
                             </tr>
@@ -266,6 +274,44 @@
             <div class="flex justify-end gap-2 pt-2">
                 <flux:button type="button" wire:click="$set('showMoveModal', false)" variant="ghost">Cancelar</flux:button>
                 <flux:button type="submit" variant="primary">Confirmar traslado</flux:button>
+            </div>
+        </form>
+    </flux:modal>
+
+    <flux:modal wire:model="showImportModal" class="w-full max-w-lg">
+        <form wire:submit="importCsv" class="space-y-4">
+            <flux:heading size="lg">Importar unidades (CSV)</flux:heading>
+            <p class="type-body-dense text-slate-500">
+                Columnas: <span class="tabular-nums font-medium">code, parent_code, name, acronym, type, sort_order, description, is_active</span>.
+                El <span class="font-medium">code</span> existente actualiza la unidad; uno nuevo la crea (el padre solo aplica al crear).
+            </p>
+
+            <input
+                type="file"
+                wire:model="importFile"
+                accept=".csv,.txt"
+                class="block w-full text-xs text-slate-600 file:mr-3 file:rounded file:border file:border-wfm-hairline file:bg-slate-50 file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-slate-700"
+            />
+            <flux:error name="importFile" />
+
+            @if($importSummary !== '')
+                <flux:callout variant="success" icon="check-circle">{{ $importSummary }}</flux:callout>
+            @endif
+
+            @if($importErrors !== [])
+                <div class="rounded border border-red-200 bg-red-50 p-3 text-xs text-red-800">
+                    <div class="mb-1 font-semibold">Filas con errores ({{ count($importErrors) }}):</div>
+                    <ul class="max-h-40 list-disc space-y-0.5 overflow-y-auto pl-5">
+                        @foreach($importErrors as $importError)
+                            <li>{{ $importError }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+            <div class="flex justify-end gap-2 border-t border-wfm-hairline pt-3">
+                <flux:button type="button" wire:click="$set('showImportModal', false)" variant="ghost" size="sm">Cerrar</flux:button>
+                <flux:button type="submit" variant="primary" size="sm">Importar</flux:button>
             </div>
         </form>
     </flux:modal>

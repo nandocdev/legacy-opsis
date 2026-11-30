@@ -31,11 +31,16 @@ use App\Shared\Contracts\Organization\OrganizationalUnitResponsibilityQueryInter
 use App\Shared\DTOs\Organization\OrganizationalTreeNodeDTO;
 use App\Shared\DTOs\Organization\OrganizationalUnitDTO;
 use App\Shared\DTOs\Organization\OrganizationalUnitResponsibleDTO;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
+use Livewire\WithFileUploads;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrganizationStructure extends Component
 {
+    use WithFileUploads;
+
     public OrganizationalUnitForm $form;
 
     public string $search = '';
@@ -62,6 +67,15 @@ class OrganizationStructure extends Component
     public ?int $targetParentId = null;
 
     public string $errorMessage = '';
+
+    public $importFile = null;
+
+    public bool $showImportModal = false;
+
+    /** @var array<int, string> */
+    public array $importErrors = [];
+
+    public string $importSummary = '';
 
     public function mount(GetOrganizationalTreeQuery $treeQuery): void
     {
@@ -343,6 +357,260 @@ class OrganizationStructure extends Component
         }
     }
 
+    public function openImportModal(): void
+    {
+        $this->authorize('create', OrganizationalUnit::class);
+        $this->importFile = null;
+        $this->importErrors = [];
+        $this->importSummary = '';
+        $this->showImportModal = true;
+    }
+
+    public function exportCsv(GetOrganizationalTreeQuery $treeQuery): StreamedResponse
+    {
+        $this->authorize('viewAny', OrganizationalUnit::class);
+
+        $order = array_column($this->flattenNodes($treeQuery->execute()->roots), 'id');
+        $units = OrganizationalUnit::query()
+            ->with('parent:id,code')
+            ->whereIn('id', $order !== [] ? $order : [0])
+            ->get()
+            ->keyBy('id');
+
+        $rows = [];
+        foreach ($order as $id) {
+            $unit = $units->get($id);
+            if ($unit === null) {
+                continue;
+            }
+            $rows[] = [
+                $unit->code,
+                $unit->parent?->code ?? '',
+                $unit->name,
+                $unit->acronym ?? '',
+                $unit->getRawOriginal('type'),
+                $unit->sort_order,
+                $unit->description ?? '',
+                $unit->is_active ? '1' : '0',
+            ];
+        }
+
+        return response()->streamDownload(function () use ($rows): void {
+            $handle = fopen('php://output', 'w');
+            fputcsv($handle, ['code', 'parent_code', 'name', 'acronym', 'type', 'sort_order', 'description', 'is_active']);
+            foreach ($rows as $row) {
+                fputcsv($handle, $row);
+            }
+            fclose($handle);
+        }, 'estructura_organizacional_'.now()->format('Ymd_His').'.csv', [
+            'Content-Type' => 'text/csv',
+        ]);
+    }
+
+    public function importCsv(
+        CreateOrganizationalUnitAction $createAction,
+        UpdateOrganizationalUnitAction $updateAction,
+        ActivateOrganizationalUnitAction $activateAction,
+        DeactivateOrganizationalUnitAction $deactivateAction,
+    ): void {
+        $this->importErrors = [];
+        $this->importSummary = '';
+
+        $this->validate(['importFile' => 'required|file|max:2048']);
+
+        $rows = $this->parseImportCsv();
+        if ($rows === null) {
+            return;
+        }
+
+        $created = 0;
+        $updated = 0;
+
+        foreach ($rows as $index => $row) {
+            $line = $index + 2;
+            try {
+                $result = $this->applyImportRow($row, $createAction, $updateAction, $activateAction, $deactivateAction);
+                if ($result === 'created') {
+                    $created++;
+                } elseif ($result === 'updated') {
+                    $updated++;
+                }
+            } catch (OrganizationalUnitHierarchyException|OrganizationalUnitResponsibilityException $e) {
+                $this->importErrors[] = "Fila {$line}: {$e->getMessage()}";
+            } catch (AuthorizationException) {
+                $this->importErrors[] = "Fila {$line}: sin permiso para esta operación.";
+            }
+        }
+
+        $this->importFile = null;
+        $this->importSummary = "Importación completada: {$created} creadas, {$updated} actualizadas, ".count($this->importErrors).' con errores.';
+    }
+
+    /**
+     * @return array<int, array<string, string>>|null filas(parseadas) o null si el archivo es inválido
+     */
+    private function parseImportCsv(): ?array
+    {
+        $raw = @file_get_contents($this->importFile->getRealPath());
+        if ($raw === false || trim($raw) === '') {
+            $this->importErrors[] = 'El archivo está vacío.';
+            $this->importSummary = 'Importación sin cambios.';
+
+            return null;
+        }
+
+        $lines = preg_split('/\r\n|\n|\r/', trim($raw));
+        $delimiter = str_contains($lines[0], ';') ? ';' : ',';
+        $headers = array_map(static fn ($h): string => mb_strtolower(trim((string) $h, " \t\n\r\0\x0B\"'")), str_getcsv($lines[0], $delimiter));
+
+        $required = ['code', 'name'];
+        foreach ($required as $column) {
+            if (! in_array($column, $headers, true)) {
+                $this->importErrors[] = "Falta la columna requerida: {$column}.";
+            }
+        }
+        if ($this->importErrors !== []) {
+            $this->importSummary = 'Importación sin cambios.';
+
+            return null;
+        }
+
+        $rows = [];
+        foreach (array_slice($lines, 1) as $line) {
+            if (trim($line) === '') {
+                continue;
+            }
+            $values = str_getcsv($line, $delimiter);
+            $row = [];
+            foreach ($headers as $i => $header) {
+                $row[$header] = trim((string) ($values[$i] ?? ''));
+            }
+            if ($row['code'] === '' && $row['name'] === '') {
+                continue;
+            }
+            $rows[] = $row;
+        }
+
+        return $rows;
+    }
+
+    /**
+     * @param  array<string, string>  $row
+     */
+    private function applyImportRow(
+        array $row,
+        CreateOrganizationalUnitAction $createAction,
+        UpdateOrganizationalUnitAction $updateAction,
+        ActivateOrganizationalUnitAction $activateAction,
+        DeactivateOrganizationalUnitAction $deactivateAction,
+    ): ?string {
+        $code = trim($row['code'] ?? '');
+        if ($code === '') {
+            throw new OrganizationalUnitHierarchyException('Código vacío.');
+        }
+
+        $existing = OrganizationalUnit::query()->withTrashed()->where('code', $code)->first();
+
+        if ($existing === null) {
+            $this->authorize('create', OrganizationalUnit::class);
+
+            $name = trim($row['name'] ?? '');
+            if ($name === '') {
+                throw new OrganizationalUnitHierarchyException("Unidad {$code}: el nombre es obligatorio para crear.");
+            }
+
+            $type = trim($row['type'] ?? '') !== '' ? trim($row['type']) : OrganizationalUnitType::Unit->value;
+            if (OrganizationalUnitType::tryFrom($type) === null) {
+                throw new OrganizationalUnitHierarchyException("Unidad {$code}: tipo inválido '{$type}'.");
+            }
+
+            $parentId = null;
+            $parentCode = trim($row['parent_code'] ?? '');
+            if ($parentCode !== '') {
+                $parentId = OrganizationalUnit::query()->where('code', $parentCode)->value('id');
+                if ($parentId === null) {
+                    throw new OrganizationalUnitHierarchyException("Unidad {$code}: unidad superior '{$parentCode}' no existe.");
+                }
+            }
+
+            $createAction->execute(CreateOrganizationalUnitDTO::fromArray([
+                'parent_id' => $parentId,
+                'code' => $code,
+                'name' => $name,
+                'acronym' => trim($row['acronym'] ?? '') !== '' ? trim($row['acronym']) : null,
+                'type' => $type,
+                'description' => trim($row['description'] ?? '') !== '' ? trim($row['description']) : null,
+                'sort_order' => is_numeric(trim($row['sort_order'] ?? '')) ? (int) trim($row['sort_order']) : 0,
+                'is_active' => $this->parseImportBool($row['is_active'] ?? '1', true),
+            ]));
+
+            return 'created';
+        }
+
+        if ($existing->trashed()) {
+            throw new OrganizationalUnitHierarchyException("Unidad {$code}: está eliminada, no se puede actualizar por importación.");
+        }
+
+        $this->authorize('update', $existing);
+
+        $payload = [];
+        foreach (['name' => 'name', 'acronym' => 'acronym', 'description' => 'description'] as $csv => $field) {
+            if (trim($row[$csv] ?? '') !== '') {
+                $payload[$field] = trim($row[$csv]);
+            }
+        }
+        if (trim($row['type'] ?? '') !== '') {
+            if (OrganizationalUnitType::tryFrom(trim($row['type'])) === null) {
+                throw new OrganizationalUnitHierarchyException("Unidad {$code}: tipo inválido '".trim($row['type'])."'.");
+            }
+            $payload['type'] = trim($row['type']);
+        }
+        if (is_numeric(trim($row['sort_order'] ?? ''))) {
+            $payload['sort_order'] = (int) trim($row['sort_order']);
+        }
+
+        $touched = false;
+        if ($payload !== []) {
+            $updateAction->execute((int) $existing->id, UpdateOrganizationalUnitDTO::fromArray(array_merge(
+                [
+                    'code' => $existing->code,
+                    'name' => $existing->name,
+                    'type' => $existing->getRawOriginal('type'),
+                    'sort_order' => $existing->sort_order,
+                ],
+                $payload
+            )));
+            $touched = true;
+        }
+
+        // parent_code solo aplica al crear; en actualización se ignora para no mover jerarquías por accidente.
+        if (trim($row['is_active'] ?? '') !== '') {
+            $desired = $this->parseImportBool($row['is_active'], $existing->is_active);
+            if ($desired && ! $existing->is_active) {
+                $activateAction->execute((int) $existing->id);
+                $touched = true;
+            } elseif (! $desired && $existing->is_active) {
+                $deactivateAction->execute((int) $existing->id);
+                $touched = true;
+            }
+        }
+
+        return $touched ? 'updated' : null;
+    }
+
+    private function parseImportBool(string $value, bool $default): bool
+    {
+        $normalized = mb_strtolower(trim($value));
+        if (in_array($normalized, ['1', 'true', 'sí', 'si', 's'], true)) {
+            return true;
+        }
+        if (in_array($normalized, ['0', 'false', 'no', 'n'], true)) {
+            return false;
+        }
+
+        return $default;
+    }
+
     public function render(
         GetOrganizationalTreeQuery $treeQuery,
         OrganizationalUnitResponsibilityQueryInterface $responsibilityQuery,
@@ -352,6 +620,7 @@ class OrganizationStructure extends Component
         $allIds = $this->collectAllIds($tree->roots);
         $responsibles = $responsibilityQuery->getCurrentResponsiblesForUnits($allIds);
         $unitsWithoutResponsibleCount = count($responsibilityQuery->getUnitsWithoutResponsible());
+        $memberCounts = $this->buildMemberCounts($tree->roots, $this->directMemberCounts($employeeDirectory));
         $flatUnits = $this->flattenNodes($tree->roots);
         $visibleRows = $this->buildVisibleRows($tree->roots, $responsibles);
         $activeEmployees = $this->showUnitModal
@@ -364,9 +633,53 @@ class OrganizationStructure extends Component
             'totalUnits' => $tree->totalUnits,
             'typeOptions' => OrganizationalUnitType::options(),
             'responsibles' => $responsibles,
+            'memberCounts' => $memberCounts,
             'unitsWithoutResponsibleCount' => $unitsWithoutResponsibleCount,
             'activeEmployees' => $activeEmployees,
         ]);
+    }
+
+    /**
+     * Miembros directos por unidad (adscripción vigente), en una sola consulta.
+     *
+     * @return array<int, int> unit_id => cantidad directa
+     */
+    private function directMemberCounts(EmployeeDirectoryQueryInterface $employeeDirectory): array
+    {
+        $counts = [];
+        foreach ($employeeDirectory->search() as $member) {
+            if ($member->organizationalUnitId !== null) {
+                $counts[$member->organizationalUnitId] = ($counts[$member->organizationalUnitId] ?? 0) + 1;
+            }
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Agrega directos + indirectos (descendientes) por unidad, post-orden.
+     *
+     * @param  array<int, OrganizationalTreeNodeDTO>  $nodes
+     * @param  array<int, int>  $directCounts
+     * @return array<int, array{direct: int, total: int}>
+     */
+    private function buildMemberCounts(array $nodes, array $directCounts): array
+    {
+        $counts = [];
+        foreach ($nodes as $node) {
+            $childCounts = $this->buildMemberCounts($node->children, $directCounts);
+            $total = $directCounts[$node->unit->id] ?? 0;
+            foreach ($childCounts as $childId => $child) {
+                $counts[$childId] = $child;
+                $total += $child['total'];
+            }
+            $counts[$node->unit->id] = [
+                'direct' => $directCounts[$node->unit->id] ?? 0,
+                'total' => $total,
+            ];
+        }
+
+        return $counts;
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\Actions\TransferEmployeeAction;
 use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\PersonnelModule\Queries\GetEmployeeOrganizationalHistoryQuery;
 use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
 use App\Shared\Contracts\Employees\EmployeeDirectoryQueryInterface;
@@ -403,6 +404,16 @@ class ManageOrganizationalAssignments extends Component
         $sourceEmployees = $this->filterSourceEmployees($allScopedEmployees);
         $targetEmployees = $this->filterTargetEmployees($allScopedEmployees);
 
+        $teamIds = collect($sourceEmployees)
+            ->map(static fn (EmployeeSummaryDTO $emp): ?int => $emp->teamId)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        $teamNames = $teamIds === []
+            ? []
+            : Team::query()->whereIn('id', $teamIds)->pluck('name', 'id')->all();
+
         $targetResponsible = $this->targetUnitId !== null
             ? $responsibilityQuery->getCurrentResponsible($this->targetUnitId)
             : null;
@@ -419,6 +430,7 @@ class ManageOrganizationalAssignments extends Component
             'employees' => $allScopedEmployees,
             'sourceEmployees' => $sourceEmployees,
             'targetEmployees' => $targetEmployees,
+            'teamNames' => $teamNames,
             'units' => $units,
             'unitLabels' => $unitLabels,
             'unitCounts' => $unitCounts,
