@@ -152,4 +152,64 @@ class AssetDomainException extends RuntimeException
     {
         return new self('Cancelar un mantenimiento con el activo recibido exige resolver su estado operativo y condición.');
     }
+
+    public static function invalidAuditTransition(string $number, string $from, string $action): self
+    {
+        return new self("La auditoría {$number} en estado {$from} no admite la acción {$action}.");
+    }
+
+    public static function auditScopeInvalid(string $detail): self
+    {
+        return new self("Alcance de auditoría inválido: {$detail}.");
+    }
+
+    public static function auditSnapshotEmpty(string $number): self
+    {
+        return new self("La auditoría {$number} no incluye ningún activo en su alcance.");
+    }
+
+    public static function auditFindingDuplicate(): self
+    {
+        return new self('Ya existe un hallazgo con el mismo código o número de serie en esta auditoría.');
+    }
+
+    public static function auditResolutionNotRequired(): self
+    {
+        return new self('Solo las discrepancias y hallazgos admiten resolución.');
+    }
+
+    public static function auditHasPendingItems(string $number): self
+    {
+        return new self("La auditoría {$number} tiene verificaciones pendientes.");
+    }
+
+    public static function auditHasOpenResolutions(string $number): self
+    {
+        return new self("La auditoría {$number} tiene discrepancias con resolución abierta.");
+    }
+
+    public static function auditVerificationClosed(string $number): self
+    {
+        return new self("La auditoría {$number} no admite verificaciones en su estado actual.");
+    }
+
+    public static function auditCorrectionReasonRequired(): self
+    {
+        return new self('Corregir una verificación registrada exige indicar el motivo.');
+    }
+
+    public static function auditRejectionReasonRequired(): self
+    {
+        return new self('Devolver una auditoría a ejecución exige registrar el motivo.');
+    }
+
+    public static function auditCancellationReasonRequired(): self
+    {
+        return new self('Cancelar una auditoría exige registrar el motivo.');
+    }
+
+    public static function auditCorrectiveReferenceInvalid(string $type, int $id): self
+    {
+        return new self("La referencia correctiva {$type} #{$id} no existe.");
+    }
 }
