@@ -140,3 +140,59 @@ F5.3.1: D1 + D2 + tests (fallan antes, pasan después). F5.3.2: D3 (listener + t
 - ✅ Consumidores inventariados (9 filas).
 - ✅ Baseline registrado (4 suites + migración pendiente).
 - ⏳ Correcciones y pruebas → F5.3.1/F5.3.2 tras aprobación.
+
+---
+
+## 18. Ejecución F5.3.1 — D1 (Quality histórica) + D2 (DataExplorer)
+
+**Fecha:** 2026-11-30 · **Rama:** `feature/org-f8-reporting-analytics` · **Base:** `b6b26f0` · **Commits:** `eacedca` (D1), `fa46205` (D2).
+
+### D1 — Atribución histórica de Quality (R2)
+
+**Problema:** consultas analíticas agrupadas por adscripción/equipo **actual** (`team_id` vigente); transferidos mal atribuidos en dashboard, inteligencia y tendencias.
+
+**Estrategia:** filtro puntual `EXISTS` contra `employee_organizational_assignments` con semántica `[valid_from, valid_until)` sobre la fecha de negocio (`dteval`); sin `fallback` a unidad actual; sin adscripción válida → `null` (no resuelto). Centralizado en `QualityModule/Queries/HistoricalUnitAttributionQuery.php` (tabla literal, sin Eloquent cross-module, sin segundo mecanismo).
+
+**Archivos:**
+- `DTOs/Intelligence/AnalyticalContextDTO.php`: `+?int $unitId` (`unit_id`/`organizational_unit_id` en `fromFilters`).
+- `Queries/HistoricalUnitAttributionQuery.php` (nuevo): `applyEvaluationInUnit`, `employeeIdsInUnitRange` (solo consultas sin fecha de evento), `unitMapForEvaluations` (bulk, sin joins que multipliquen).
+- `Actions/Intelligence/BuildAnalyticalBaseQueryAction.php`: filtro histórico `unitId`; `teamId` operativo conservado.
+- `Actions/Intelligence/AnalyzeQualityTrendsAction.php`: `by_unit` aditivo (histórico); `by_team` operativo intacto (tests previos fijan su semántica).
+- `Actions/Dashboard/BuildQualityDashboardAction.php`: base/inProgress/critical puntuales; pending/overdue/available/alertas resto por solapamiento de rango; `unit_distribution` aditivo; `team_distribution` intacto; `plannedEvaluations` sin cambio (targets por cola, sin granularidad de unidad — limitación documentada).
+
+**Tests:** `tests/Feature/Modules/QualityModule/F53QualityHistoricalAttributionTest.php` — 5 tests, 31 assertions (A transferido, B post-transfer, C límites `[)`, D no resuelto, E consistencia base↔tendencias↔dashboard, F scopes sin ampliación). PostgreSQL. Verde.
+
+### D2 — Autorización de DataExplorer (R1/R7, clase C1)
+
+**Problema:** `fact_*` a nivel empleado consultable y exportable sin `authorize` ni scope; parámetros libres (tabla/columna/operador); meta con columnas inexistentes (`employee_id/date` vs `dim_employee_id/dim_date_id` reales → 500 en PostgreSQL).
+
+**Estrategia (patrón C1):** `OperationsOrganizationalScopeService::resolveContext` en `buildQuery()` (negar por defecto; global → sin restricción; scoped → `whereIn dim_employee_id`; resto → `1 = 0`); agregados sin empleado (`forecast/staffing`) solo globales; `exportCsv` con `abort(403)` si denegado + mismo scope (límite 10k filas); allowlist de tablas/columnas/operadores; sanitización de tabla/límite; meta corregida al esquema real.
+
+**Archivos:** `OperationsModule/Livewire/DataExplorer.php` (reescrito en su lugar; vista sin cambios).
+
+**Tests:** `tests/Feature/Modules/OperationsModule/F53DataExplorerScopeTest.php` — 5 tests, 15 assertions (A sin scope/403, B filas acotadas, C manipulación tabla/empleado/columna/operador, D global + agregados, E/F export directo y consistencia). PostgreSQL. Verde.
+
+**No se añadió permiso nuevo** (la ruta solo exigía `auth`; precedente C1 = negación por scope). Mapeo de permiso de ruta → residual F5.4.
+
+### Regresión F5.3.1 (PostgreSQL `opsis_legacy_testing`)
+
+| Suite | Resultado | Observaciones |
+|---|---|---|
+| F53 nuevos (D1+D2) | 10 passed, 46 assertions | — |
+| F4 Reporting+Quality+Analytics | 8 passed, 32 assertions | = baseline |
+| AnalyticsModule | 8 passed, 32 assertions | = baseline |
+| ReportingModule | 68 passed, 152 assertions | = baseline |
+| QualityModule | 212 passed + 4 fallos | 4 = preexistentes sampling/selection (F5.3.0) |
+| OperationsModule | 64 passed + 1 fallo | flake `RealtimeMonitoringOrganizationalTest` (pasa aislado, 2 passed) |
+| F5.1 + F5.2 | 40 passed, 129 assertions | sin regresión |
+| PersonnelModule | 55 passed + 3 fallos | preexistentes (`TransferEmployeeToTeam`, 2× `EditEmployeeTeam`) |
+| ConnectModule | 36 passed | — |
+
+Pint passed · `git diff --check` limpio · migración `2026_11_29_000010` sigue **Pending** en dev (D4, no ejecutada — fuera de alcance).
+
+### Deuda pendiente confirmada
+- **D3** SCD2 snapshot inicial nulo → F5.3.2.
+- **D4** migrate pendiente → F5.3.2 con aprobación.
+- **D5** agregados: `teamId` actual como filtro operativo (documentado en etiquetas UI pendiente); `by_team`/`team_distribution` conservados a propósito.
+- Residuales nuevos: señales de riesgo (`DetectQualityRiskSignalsAction`) aún no consideran `by_unit`; UI de Quality sin filtro de unidad (DTO lo soporta); permiso de ruta para explorer/DataExplorer agregado.
+

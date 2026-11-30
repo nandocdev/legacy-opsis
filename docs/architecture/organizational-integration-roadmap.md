@@ -200,7 +200,8 @@ Fase 0 (fix/org-integrity-security)
 | F5.2.0 Auditoría de autorización | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5-authorization-audit.md`; C1,C3,C4,C5 confirmados; DailyReport:283 no reproducido; baseline 74 passed (+1 transitorio no reproducido) |
 | F5.2.1 Correcciones de autorización | Completada | 2026-11-30 | C1,C3,C5,C4-EmployeePolicy,C7 corregidos+probados; C4-ReportPolicy/C6-a/C2/DailyReport verificados sin cambio; regresión sin nuevas fallas; Pint passed |
 | F5.3.0 Auditoría Reporting & Analytics | Completada (solo lectura) | 2026-11-30 | `docs/architecture/phase-5.3-reporting-analytics-audit.md`; D1–D5 confirmados (R2 histórico, DataExplorer, SCD2 nulo, migrate pendiente); baseline 4 suites; sin cambios de código/datos |
-| F5.3.1–F5.3.4 | Pendientes de aprobación de F5.3.0 | — | — |
+| F5.3.1 D1 Quality histórica + D2 DataExplorer | Completada | 2026-11-30 | `unitId` histórico (`EXISTS [)` vs `dteval`), `by_unit`/`unit_distribution` aditivos, DataExplorer con scope C1 + allowlist + `403` en export; 10 tests F53 verdes; regresión sin nuevas fallas; Pint passed |
+| F5.3.2–F5.3.4 (D3 SCD2, D4 migrate, D5 agregados, cierre) | Pendientes de aprobación de F5.3.1 | — | — |
 
 - Baseline F5.0: `F4*OrganizationalIntegrationTest` → 8 passed, 32 assertions (PostgreSQL testing).
 - Hallazgo único de integridad: empleado id 119 activo sin adscripción vigente (pendiente F5.1).
