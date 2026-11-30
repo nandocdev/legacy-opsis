@@ -27,6 +27,9 @@ test('it renders comparison dashboard successfully', function () {
 });
 
 test('it toggles team selection and computes comparison results from daily kpis', function () {
+    // Acceso global legítimo: conserva la funcionalidad para usuarios autorizados.
+    $this->user->assignRole('admin');
+
     $teamA = Team::create(['name' => 'Team Alpha', 'is_active' => true]);
     $teamB = Team::create(['name' => 'Team Beta', 'is_active' => true]);
 
@@ -63,6 +66,9 @@ test('it toggles team selection and computes comparison results from daily kpis'
 });
 
 test('it switches dimension and computes queue comparison correctly', function () {
+    // Acceso global legítimo: conserva la funcionalidad para usuarios autorizados.
+    $this->user->assignRole('admin');
+
     $queue = CallQueue::create([
         'name' => 'Soporte VIP',
         'finesse_id' => 9991,
