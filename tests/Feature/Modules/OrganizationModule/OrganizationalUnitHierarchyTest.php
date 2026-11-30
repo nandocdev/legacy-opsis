@@ -28,10 +28,7 @@ use App\Shared\DTOs\Organization\OrganizationalUnitDTO;
 use App\Shared\DTOs\Organization\PositionCatalogDTO;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-
-uses(RefreshDatabase::class);
 
 it('crea jerarquia variable y consulta arbol, descendientes y antecesores en PostgreSQL', function () {
     $create = app(CreateOrganizationalUnitAction::class);

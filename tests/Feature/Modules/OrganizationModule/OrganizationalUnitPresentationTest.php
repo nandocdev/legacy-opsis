@@ -8,10 +8,7 @@ use App\Modules\OrganizationModule\Actions\CreateOrganizationalUnitAction;
 use App\Modules\OrganizationModule\DTOs\CreateOrganizationalUnitDTO;
 use App\Modules\OrganizationModule\Livewire\OrganizationalUnitDetail;
 use App\Modules\OrganizationModule\Livewire\OrganizationStructure;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
-
-uses(RefreshDatabase::class);
 
 beforeEach(function () {
     foreach ([
