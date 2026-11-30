@@ -13,6 +13,7 @@ use App\Modules\PersonnelModule\DTOs\UpdateEmployeeDTO;
 use App\Modules\PersonnelModule\Http\Requests\StoreEmployeeRequest;
 use App\Modules\PersonnelModule\Http\Requests\UpdateEmployeeRequest;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Shared\Contracts\Employees\EmployeeSupervisorQueryInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 
@@ -78,7 +79,7 @@ class EmployeeController extends Controller
     /**
      * Muestra los detalles de un empleado.
      */
-    public function show(Employee $employee): View
+    public function show(Employee $employee, EmployeeSupervisorQueryInterface $supervisorQuery): View
     {
         $this->authorize('view', $employee);
 
@@ -86,12 +87,20 @@ class EmployeeController extends Controller
             'department',
             'position',
             'employmentStatus',
-            'township',
-            'manager',
-            'subordinates.position',
+            'township.district.province',
         ]);
 
-        return view('employees::show', compact('employee'));
+        $supervisorDto = $supervisorQuery->getCurrentSupervisor((int) $employee->id);
+        $currentSupervisor = $supervisorDto !== null
+            ? Employee::with('position')->find($supervisorDto->supervisorEmployeeId)
+            : null;
+
+        $subordinateIds = $supervisorQuery->getSubordinateIds((int) $employee->id);
+        $subordinates = $subordinateIds !== []
+            ? Employee::with('position')->whereIn('id', $subordinateIds)->orderBy('first_name')->get()
+            : collect();
+
+        return view('employees::show', compact('employee', 'currentSupervisor', 'subordinates'));
     }
 
     /**
