@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\OrganizationModule\Providers;
 
+use App\Modules\OrganizationModule\Console\Commands\NormalizeOrganizationalDataCommand;
 use App\Modules\OrganizationModule\Livewire\CreateDepartment;
 use App\Modules\OrganizationModule\Livewire\CreateDirectorate;
 use App\Modules\OrganizationModule\Livewire\CreatePosition;
@@ -73,6 +74,12 @@ class ModuleServiceProvider extends AuthServiceProvider
         Directorate::observe(DirectorateObserver::class);
         Department::observe(DepartmentObserver::class);
         Position::observe(PositionObserver::class);
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                NormalizeOrganizationalDataCommand::class,
+            ]);
+        }
     }
 
     public function register(): void
