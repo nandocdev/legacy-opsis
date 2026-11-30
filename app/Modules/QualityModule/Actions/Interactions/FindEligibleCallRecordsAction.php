@@ -6,11 +6,12 @@ namespace App\Modules\QualityModule\Actions\Interactions;
 
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\CoreModule\Models\User;
-use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\SamplingTarget;
 use App\Modules\QualityModule\Services\QualityAccessService;
+use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Employees\EmployeeOrganizationalAssignmentQueryInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -184,17 +185,21 @@ final class FindEligibleCallRecordsAction
             return [];
         }
 
-        if ($this->access->hasGlobalScope($user)) {
+        $scopeContext = app(OrganizationalScopeQueryInterface::class)->resolveContext((int) $user->id);
+
+        if ($this->access->hasGlobalScope($user) || $scopeContext->allowsAll()) {
             return null;
         }
 
-        $hasLinkage = $this->access->teamIdsFor($user)->isNotEmpty()
-            || Employee::where('user_id', $user->id)->exists();
+        $visibleIds = $this->access->employeesVisibleTo($user)->pluck('id')->map(fn ($id) => (int) $id)->all();
 
-        if (! $hasLinkage) {
-            return null;
+        if ($scopeContext->accessibleUnitIds !== []) {
+            $assignmentQuery = app(EmployeeOrganizationalAssignmentQueryInterface::class);
+            foreach ($scopeContext->accessibleUnitIds as $unitId) {
+                $visibleIds = array_merge($visibleIds, $assignmentQuery->getEmployeeIdsByUnit((int) $unitId, false));
+            }
         }
 
-        return $this->access->employeesVisibleTo($user)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        return array_values(array_unique($visibleIds));
     }
 }
