@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\CoreModule\Models\User;
+use App\Modules\PersonnelModule\Models\TeamMember;
 use App\Modules\WfmModule\DTOs\IntradayActivityDTO;
 use App\Modules\WfmModule\Models\ApprovedIntradayPeriod;
 use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\ScheduledActivityDefinition;
 use App\Modules\WfmModule\Notifications\IntradayActivityNotification;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -90,11 +93,33 @@ class AssignIntradayActivityAction
             $createdActivities = [];
             $errors = [];
 
+            $allowedEmployeeIds = null;
+            if (Auth::check()) {
+                $user = Auth::user();
+                $scopeService = app(WfmOrganizationalScopeService::class);
+                $context = $scopeService->resolveContext((int) $user->id, 'wfm.intraday.periods.manage');
+                if (! $context->allowsAll()) {
+                    $allowedEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'wfm.intraday.periods.manage');
+                }
+            }
+
             foreach ($dto->employee_ids as $employeeId) {
-                // Validar que el empleado pertenezca al equipo del periodo aprobado
+                if ($allowedEmployeeIds !== null && ! in_array((int) $employeeId, $allowedEmployeeIds, true)) {
+                    $errors[] = "No tienes alcance organizacional sobre el empleado ID {$employeeId}.";
+
+                    continue;
+                }
+
+                // Validar que el empleado pertenezca al equipo operativo del periodo aprobado
                 if ($approvedPeriod !== null) {
                     $employee = $this->employeeRepo->find($employeeId);
-                    if (! $employee || (int) $employee->getTeamId() !== (int) $approvedPeriod->team_id) {
+                    $isMember = TeamMember::where('team_id', $approvedPeriod->team_id)
+                        ->where('employee_id', $employeeId)
+                        ->where('is_active', true)
+                        ->exists()
+                        || ($employee && (int) $employee->getTeamId() === (int) $approvedPeriod->team_id);
+
+                    if (! $employee || ! $isMember) {
                         $errors[] = "El empleado ID {$employeeId} no pertenece al equipo del periodo aprobado.";
 
                         continue;

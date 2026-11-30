@@ -15,6 +15,7 @@ use App\Modules\WfmModule\DTOs\IntradayActivityDTO;
 use App\Modules\WfmModule\Models\ApprovedIntradayPeriod;
 use App\Modules\WfmModule\Models\IntradayActivity;
 use App\Modules\WfmModule\Models\ScheduledActivityDefinition;
+use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -279,17 +280,36 @@ class ManageIntradayActivities extends Component
 
     public function render()
     {
+        $user = auth()->user();
         $isWfm = $this->isWfm;
         $coordinatorTeamId = $this->coordinatorTeamId;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+        $context = $user ? $scopeService->resolveContext((int) $user->id, 'wfm.intraday.periods.manage') : null;
+        $hasGlobalScope = $isWfm || ($context?->allowsAll() ?? false);
 
-        // WFM ve todos los periodos; coordinador solo los de su equipo
+        $visibleEmployeeIds = (! $hasGlobalScope && $user)
+            ? $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'wfm.intraday.periods.manage')
+            : [];
+
+        $scopedTeamIds = [];
+        if (! $hasGlobalScope) {
+            $scopedTeamIds = $visibleEmployeeIds === []
+                ? []
+                : Team::where('is_active', true)
+                    ->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds))
+                    ->pluck('id')
+                    ->map(fn ($id) => (int) $id)
+                    ->all();
+        }
+
+        // WFM ve todos los periodos; coordinador solo los de equipos en su alcance organizacional
         $periodsQuery = ApprovedIntradayPeriod::with(['team', 'activityDefinition'])
             ->withCount('assignments')
             ->whereDate('date', $this->date ?: now()->toDateString())
             ->orderBy('start_time');
 
-        if (! $isWfm && $coordinatorTeamId) {
-            $periodsQuery->where('team_id', $coordinatorTeamId);
+        if (! $hasGlobalScope) {
+            $periodsQuery->whereIn('team_id', $scopedTeamIds === [] ? [0] : $scopedTeamIds);
         } elseif ($this->selectedTeamId) {
             $periodsQuery->where('team_id', $this->selectedTeamId);
         }
@@ -308,22 +328,23 @@ class ManageIntradayActivities extends Component
                 ]);
         }
 
-        if (! $isWfm && $coordinatorTeamId) {
-            $activitiesQuery->whereHas('employee', fn ($q) => $q->where('team_id', $coordinatorTeamId));
+        if (! $hasGlobalScope) {
+            $activitiesQuery->whereIn('employee_id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds);
         } elseif ($this->selectedTeamId) {
-            $activitiesQuery->whereHas('employee', fn ($q) => $q->where('team_id', $this->selectedTeamId));
+            $activitiesQuery->whereHas('employee.currentTeamMember', fn ($q) => $q->where('team_id', $this->selectedTeamId)->where('is_active', true));
         }
 
         $activities = $activitiesQuery->get();
 
-        // Empleados disponibles para asignar (filtrados al equipo del periodo seleccionado)
+        // Empleados disponibles para asignar (filtrados al equipo operativo del periodo seleccionado y al alcance)
         $availableEmployees = collect();
         if ($this->assigningPeriodId) {
             $assigningPeriod = ApprovedIntradayPeriod::find($this->assigningPeriodId);
-            if ($assigningPeriod) {
+            if ($assigningPeriod && ($hasGlobalScope || in_array((int) $assigningPeriod->team_id, $scopedTeamIds, true))) {
                 $alreadyAssignedIds = $assigningPeriod->assignments()->pluck('employee_id')->toArray();
                 $availableEmployees = Employee::with('team')
-                    ->where('team_id', $assigningPeriod->team_id)
+                    ->whereHas('currentTeamMember', fn ($q) => $q->where('team_id', $assigningPeriod->team_id)->where('is_active', true))
+                    ->when(! $hasGlobalScope, fn ($q) => $q->whereIn('id', $visibleEmployeeIds === [] ? [0] : $visibleEmployeeIds))
                     ->where('is_active', true)
                     ->whereNotIn('id', $alreadyAssignedIds)
                     ->orderBy('last_name')
