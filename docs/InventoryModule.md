@@ -1395,34 +1395,32 @@ Propósito: representar una jornada o proceso de verificación física.
 
 | Campo                    | Tipo         | Restricción |
 | ------------------------ | ------------ | ----------- |
-| `id`                     | ULID         | PK          |
-| `code`                   | VARCHAR(30)  | Unique      |
+| `id`                     | BIGINT       | PK          |
+| `audit_number`           | VARCHAR(30)  | Unique (AUD-000001) |
 | `name`                   | VARCHAR(150) | Required    |
-| `scope_type`             | VARCHAR(20)  | Required    |
-| `organizational_unit_id` | ULID         | Nullable    |
-| `location_id`            | ULID         | Nullable    |
-| `status`                 | VARCHAR(20)  | Required    |
-| `scheduled_at`           | TIMESTAMP    | Nullable    |
-| `started_at`             | TIMESTAMP    | Nullable    |
-| `completed_at`           | TIMESTAMP    | Nullable    |
-| `responsible_user_id`    | ULID         | Required    |
-| `created_by`             | ULID         | Required    |
+| `description`            | TEXT         | Nullable    |
+| `scope_type`             | VARCHAR(20)  | CHECK all/unit/location/selection |
+| `scope_unit_id`          | BIGINT       | Nullable, FK restrict (solo scope unit) |
+| `scope_location_id`      | BIGINT       | Nullable, FK restrict (solo scope location) |
+| `scope_asset_ids`        | JSONB        | Nullable (solo scope selection) |
+| `status`                 | VARCHAR(20)  | CHECK draft/planned/in_progress/under_review/approved/closed/cancelled |
+| Actores/fechas           | —            | scheduled/started/completed/approved/closed/cancelled + usuarios; approval/rejection/cancellation reasons |
+| `responsible_user_id`    | BIGINT       | FK users restrict |
+| `created_by`             | BIGINT       | FK users restrict |
 | `observations`           | TEXT         | Nullable    |
 | `created_at`             | TIMESTAMP    |             |
 | `updated_at`             | TIMESTAMP    |             |
 
-### **Scope**
+### **Scope (implementado)**
 
-- `all`
-- `unit`
-- `location`
+- `all` (excluye retirados y eliminados), `unit`, `location`, `selection` (conjunto explícito validado).
 
-### **Estado**
+### **Estado (implementado)**
 
-- `draft`
-- `in_progress`
-- `completed`
-- `cancelled`
+- `draft` → `planned` → `in_progress` → `under_review` → `approved` → `closed`, más `cancelled` desde no-terminales.
+- Ver §23 para la matriz de transiciones.
+
+> **Nota de implementación (UC-INV-040):** PKs `BIGINT` con FKs reales; sin `code` genérico (se usa `audit_number`); alcance excluyente validado por `CHECK`; contadores NO persistidos (se calculan).
 
 La jornada tiene un alcance definido, y los bienes que forman parte de la jornada se registran en `asset_audit_items`.
 
@@ -1433,45 +1431,40 @@ Propósito: registrar la verificación individual de cada bien en una jornada.
 | Campo                     | Tipo        | Restricción        |
 | ------------------------- | ----------- | ------------------ |
 | `id`                      | ULID        | PK                 |
-| `audit_id`                | ULID        | FK asset_audits    |
-| `asset_id`                | ULID        | FK assets nullable |
-| `result`                  | VARCHAR(30) | Required           |
-| `verified_at`             | TIMESTAMP   | Nullable           |
-| `verified_by`             | ULID        | Nullable           |
-| `observed_location_id`    | ULID        | Nullable           |
-| `observed_unit_id`        | ULID        | Nullable           |
-| `observed_custodian_type` | VARCHAR(20) | Nullable           |
-| `observed_custodian_id`   | ULID        | Nullable           |
-| `observed_condition`      | VARCHAR(30) | Nullable           |
-| `observations`            | TEXT        | Nullable           |
-| `resolution_status`       | VARCHAR(20) | Required           |
-| `resolved_at`             | TIMESTAMP   | Nullable           |
-| `resolved_by`             | ULID        | Nullable           |
-| `created_at`              | TIMESTAMP   |                    |
-| `updated_at`              | TIMESTAMP   |                    |
+| `audit_id`                | BIGINT      | FK asset_audits cascade |
+| `asset_id`                | BIGINT      | Nullable, FK assets restrict (null = hallazgo) |
+| `result`                  | VARCHAR(30) | CHECK pending/verified/not_found/location|custodian|condition|identification_mismatch/multiple_mismatches/requires_review/unregistered |
+| `verified_at` / `verified_by` | TIMESTAMP/BIGINT | FK users set null |
+| `observed_location_id`    | BIGINT       | Nullable, FK restrict |
+| `observed_custodian_employee_id` / `observed_custodian_unit_id` | BIGINT | Nullable, FKs restrict + CHECK exclusiva |
+| `observed_condition`      | VARCHAR(30)  | Nullable    |
+| `observed_code/serial/description` | VARCHAR | Datos observados (comparan con snapshots) |
+| `correction_*`           | —            | `corrected_by/at` + `correction_reason` (trazabilidad de correcciones) |
+| `document_file_ids`      | JSONB        | Nullable, refs a files |
+| `resolution_status`       | VARCHAR(20)  | CHECK open/resolved/dismissed |
+| `corrective_action`      | TEXT         | Obligatoria al resolver |
+| `corrective_reference_*` | VARCHAR/BIGINT | Tipo (transfer/maintenance/assignment/disposal/other) + id validado |
+| `resolved_*`             | —            | `resolved_by/at` + `resolution_notes` |
+| `finding_type`           | VARCHAR(30)  | Solo hallazgos: out_of_scope_identified/unidentified/unknown_identification/possible_duplicate |
+| Snapshots esperados      | —            | code/asset_number/serial/description/unit/location/custodios/status/condition congelados al iniciar |
+| `created_at` / `updated_at` | TIMESTAMP  |             |
 
-### **Resultado**
+### **Resultado (implementado)**
 
-- `verified`
-- `location_mismatch`
-- `custodian_mismatch`
-- `condition_mismatch`
-- `not_found`
-- `unregistered`
+- `pending`, `verified`, `not_found`, `location_mismatch`, `custodian_mismatch`, `condition_mismatch`, `identification_mismatch`, `multiple_mismatches`, `requires_review` (explícito), `unregistered` (solo hallazgos).
 
-### **Resolución**
+### **Resolución (implementada)**
 
-- `open`
-- `resolved`
-- `dismissed`
+- `open`, `resolved` (exige acción correctiva + referencia salvo `other`), `dismissed` (exige justificación). Columnas en la fila del ítem; el cierre exige cero resoluciones abiertas en discrepancias.
 
-### **Reglas**
+### **Reglas (implementadas)**
 
-- Un activo no puede repetirse dentro de la misma jornada.
-- El bien debe estar dentro del alcance, salvo una inclusión excepcional autorizada.
-- El resultado de verificación no modifica automáticamente el activo.
-- La regularización debe ejecutarse mediante las acciones correspondientes.
-- Los bienes no registrados pueden reportarse sin un `asset_id` hasta que sean regularizados.
+- Un activo no se repite por jornada (unique parcial + `asset_id` not null).
+- Hallazgos con `asset_id` null + `finding_type`; unique parciales por código/serie observados.
+- El resultado se auto-compara en Application; `requires_review` es override explícito.
+- Re-verificar exige motivo y resetea la resolución (nueva evidencia supersede).
+- Verificar/cerrar solo en estados de campo; cerradas son inmutables.
+- La conciliación referencia operaciones patrimoniales reales sin ejecutarlas.
 
 ## **7.10.&#x20;**`asset_disposals`
 
@@ -2444,3 +2437,55 @@ Estados terminales: `closed`, `cancelled`. Diagnóstico no cambia estado (difier
 3. `retired` directo en cierre (decisión aprobada arriba) en lugar de solo recomendar baja.
 4. **Defecto detectado y corregido antes de testear:** `Receive` re-validaba elegibilidad y fallaba por su propio mantenimiento abierto → `assertEligibleForNewMaintenance($asset, $excludeMaintenanceId)`.
 5. Alcance organizacional no aplicado (solo permisos); pendiente como en UC-INV-020/021.
+
+# **23. Notas de implementación — UC-INV-040 (2026-12-04)**
+
+## **23.1. Modelo de datos real**
+
+- Tablas `asset_audits` (`2026_12_04_000001`) + `asset_audit_items` (`2026_12_04_000002`): BIGINT, FKs reales, `CHECK`s de estados/tipos/consistencia de alcance/fechas, índices únicos parciales (1 detalle por activo; 1 hallazgo por código/serie), observer anti-borrado.
+- Snapshot congelado al iniciar (código, placa, serie, descripción, unidad, ubicación, custodios, estado, condición); nunca se actualiza silenciosamente (verificado por test).
+- Hallazgos: `asset_id` null + `finding_type`; no crean activos.
+
+## **23.2. Matriz de estados y transiciones (validada en Actions)**
+
+| Desde | Acción | Hacia | Regla |
+| --- | --- | --- | --- |
+| — | Crear | `draft` | Alcance válido (unit/location/selection/all); responsable y creador existen |
+| `draft` | Actualizar | `draft` | Solo borrador |
+| `draft`/`planned` | Programar | `planned` | Fecha requerida |
+| `draft`/`planned` | Iniciar | `in_progress` | Genera snapshot (0 activos → error); `lockForUpdate` anti-doble-inicio |
+| `in_progress` | Completar | `under_review` | Cero ítems `pending`; evento SubmittedForReview |
+| `under_review` | Aprobar | `approved` | Comentarios opcionales |
+| `under_review` | Rechazar | `in_progress` | Motivo obligatorio |
+| `approved` | Cerrar | `closed` | Cero pendientes + cero resoluciones abiertas en discrepancias |
+| `draft/planned/in_progress/under_review` | Cancelar | `cancelled` | Motivo obligatorio; sin efectos patrimoniales |
+
+Cerradas/canceladas son terminales e inmutables. Re-verificar permitido en `in_progress`/`under_review` con motivo de corrección (audita quién/cuándo/por qué).
+
+## **23.3. Verificación y conciliación**
+
+- Resultado auto-calculado por comparación (ubicación, custodio, condición, identificación); `multiple_mismatches` si >1; `not_found` explícito; `requires_review` como override; re-verificación resetea resolución.
+- Verificar exige ubicación y condición observadas; custodio observado exclusivo; referencias validadas (`DB::table`, sin Eloquent cross-module).
+- Conciliación en la fila: `open` → `resolved` (acción correctiva + referencia validada; `dismissed` exige notas). Cierre bloqueado con resoluciones abiertas. Referencias a `transfer/maintenance/assignment` validadas por existencia; `disposal/other` sin FK (bajas aún no implementadas).
+- La auditoría NUNCA modifica activos: verificado por test (snapshot y activo intactos tras ciclo completo).
+
+## **23.4. Actions, DTOs, eventos, policies**
+
+- 16 Actions: `Create/Update/Schedule/Start/CancelAssetAuditAction`, `VerifyAssetAuditItemAction`, `RegisterAssetAuditFindingAction`, `ResolveAssetAuditItemAction`, `Complete/Approve/Reject/CloseAssetAuditAction`, `SearchAssetAuditsAction` (+find), `GetAssetAuditSummaryAction`, `GetAssetAuditItemsAction`, `GetAssetAuditDiscrepanciesAction`, `GetAssetAuditHistoryAction`.
+- 11 DTOs; 11 eventos post-commit (`Created/Scheduled/Started/ItemVerified/FindingRegistered/SubmittedForReview/Approved/Rejected/Closed/Cancelled/FindingResolved`).
+- `AssetAuditPolicy` (`inventory.audit.*`, 15 abilities); authorize en Livewire contra `AssetAudit::class`.
+- Vistas: `audits.index/create/show/execute` (ejecución con búsqueda por código/serie, panel de verificación y formulario de hallazgos); historial por activo en `inventory.assets.show` (paginado, 1 query + count).
+
+## **23.5. Tests**
+
+- `AssetAuditTest.php`: 15 casos (creación + unicidad + alcance, auth, update/cancel, snapshot por unidad + exclusiones, snapshot congelado, verificación + clasificación múltiple, no localizados + revisión explícita, hallazgos + anti-duplicado (app + constraint), bloqueo fuera de campo, ciclo completo con conciliación, referencias inválidas, auth de ejecución + ficha, rendimiento ≤3 queries, anti-borrado, unique de hallazgo a nivel DB).
+- Resultado: 78 passed (module + regresión Organization) con 330 assertions; 18 rutas; migraciones OK en dev y testing.
+
+## **23.6. Desviaciones y pendientes**
+
+1. Máquina de 7 estados vs `draft/in_progress/completed/cancelled` del diseño; `diagnosis`-style `reported` no existe: verificación genera resultado directo.
+2. `audit_number` en lugar de `code` genérico; contadores calculados, no persistidos.
+3. Custodia observada dividida en dos FKs (coherente con el módulo).
+4. Alcance organizacional (OrganizationalScope) pendiente como en UC-INV-020/021: autorización solo por permisos; el alcance de auditoría filtra por unidad/ubicación pero no restringe por subordinación del usuario.
+5. Sin integración con lectores QR/códigos (no existe infraestructura reutilizable).
+6. Conciliación pendiente documentada como resolución abierta bloquea el cierre; no hay recordatorios ni SLA de conciliación (futuro).
