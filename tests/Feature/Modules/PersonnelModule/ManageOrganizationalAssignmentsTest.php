@@ -156,3 +156,11 @@ it('muestra todos los colaboradores al elegir Todos en el origen', function () {
 
     expect($ids)->toContain($this->unassignedEmployee->id, $second->id);
 });
+
+it('muestra el nombre de la unidad en la lista de origen', function () {
+    $component = Livewire::actingAs($this->admin)
+        ->test(ManageOrganizationalAssignments::class)
+        ->set('sourceUnitId', 0);
+
+    $component->assertSee('Unidad Origen A')->assertDontSee('Equipo #');
+});
