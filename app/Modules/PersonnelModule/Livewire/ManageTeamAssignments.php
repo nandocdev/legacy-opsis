@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\DTOs\AssignEmployeesToTeamDTO;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Livewire\Component;
 
 /**
@@ -26,6 +27,11 @@ class ManageTeamAssignments extends Component
 
     protected $listeners = ['refresh' => '$refresh'];
 
+    public function mount(): void
+    {
+        $this->authorize('manageTeamAssignments', Employee::class);
+    }
+
     /**
      * Carga el supervisor actual al cambiar de equipo.
      */
@@ -41,14 +47,18 @@ class ManageTeamAssignments extends Component
      */
     public function updateSupervisor(): void
     {
+        $this->authorize('manageTeamAssignments', Employee::class);
+
         if (! $this->selectedTeamId) {
             return;
         }
 
-        $team = Team::find($this->selectedTeamId);
-        if ($team instanceof Team) {
-            $team->update(['supervisor_id' => $this->supervisor_id]);
-        }
+        DB::transaction(function (): void {
+            $team = Team::find($this->selectedTeamId);
+            if ($team instanceof Team) {
+                $team->update(['supervisor_id' => $this->supervisor_id]);
+            }
+        });
 
         session()->flash('success', 'Supervisor del equipo operativo actualizado.');
     }
@@ -123,6 +133,7 @@ class ManageTeamAssignments extends Component
      */
     public function assignToTeam(): void
     {
+        $this->authorize('manageTeamAssignments', Employee::class);
         $this->validate();
 
         if (empty($this->selectedUnassigned)) {
@@ -148,6 +159,8 @@ class ManageTeamAssignments extends Component
      */
     public function unassignFromTeam(): void
     {
+        $this->authorize('manageTeamAssignments', Employee::class);
+
         if (empty($this->selectedAssigned)) {
             $this->addError('selectedAssigned', 'Selecciona al menos un empleado para desasignar.');
 

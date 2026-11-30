@@ -106,7 +106,7 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.delete');
         }
 
-        if ($this->isInSameTeam($user, $employee)) {
+        if ($this->hasOrganizationalScopeAccess($user, $employee, 'employees.delete.all') || $this->isInSameTeam($user, $employee)) {
             return $user->hasPermissionTo('employees.delete.others');
         }
 
@@ -126,7 +126,7 @@ class EmployeePolicy
             return $user->hasPermissionTo('employees.force_delete');
         }
 
-        if ($this->isInSameTeam($user, $employee)) {
+        if ($this->hasOrganizationalScopeAccess($user, $employee, 'employees.force_delete.all') || $this->isInSameTeam($user, $employee)) {
             return $user->hasPermissionTo('employees.force_delete.others');
         }
 
@@ -244,11 +244,16 @@ class EmployeePolicy
             return true;
         }
 
-        if ($employee && $this->isOwn($user, $employee) && $user->hasPermissionTo('employees.salary.view')) {
+        if (! $user->hasPermissionTo('employees.salary.view')) {
+            return false;
+        }
+
+        if ($employee === null) {
             return true;
         }
 
-        return $user->hasPermissionTo('employees.salary.view');
+        return $this->isOwn($user, $employee)
+            || $this->hasOrganizationalScopeAccess($user, $employee, 'employees.salary.view.all');
     }
 
     /**
@@ -260,7 +265,16 @@ class EmployeePolicy
             return true;
         }
 
-        return $user->hasPermissionTo('employees.salary.edit');
+        if (! $user->hasPermissionTo('employees.salary.edit')) {
+            return false;
+        }
+
+        if ($employee === null) {
+            return true;
+        }
+
+        return $this->isOwn($user, $employee)
+            || $this->hasOrganizationalScopeAccess($user, $employee, 'employees.salary.edit.all');
     }
 
     /**
