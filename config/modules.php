@@ -56,5 +56,8 @@ return [
 
         // ─── Módulo de Aprobaciones (Workflows) ───
         App\Modules\WorkflowsModule\Providers\ModuleServiceProvider::class,     // WorkflowsModule: Motor de aprobaciones multinivel
+
+        // ─── Módulo Patrimonial (depende de OrganizationModule + PersonnelModule + CoreModule) ───
+        App\Modules\InventoryModule\Providers\ModuleServiceProvider::class,     // InventoryModule: Bienes, custodia, movimientos (UC-INV-001/002/003 núcleo)
     ],
 ];
