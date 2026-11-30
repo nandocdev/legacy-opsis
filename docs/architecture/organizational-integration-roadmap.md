@@ -184,7 +184,7 @@ Fase 0 (fix/org-integrity-security)
 | 0 | `fix/org-integrity-security` | Completada | 2026-11-29 | — |
 | 1 | `feature/org-f5-core-cleanup` | Completada (Parcial UI/rutas legacy) | 2026-11-29 | `StoreEmployeeRequest`/`UpdateEmployeeRequest` y rutas legacy `Directorate`/`Department` |
 | 2 | `feature/org-f6-wfm-integration` | Completada | 2026-11-29 | Modelos operativos `WeeklyTeamAssignment`, `ApprovedIntradayPeriod`, `TemporalAssignment` conservan `team_id` |
-| 3 | `feature/org-f7-operations-connect` | Pendiente | — | — |
+| 3 | `feature/org-f7-operations-connect` | Completada | 2026-11-29 | `ControlTower/*` widgets secundarios, `OperationalDashboardService`, `ComparisonDashboard::getTeamComparison` y `DataExplorer` conservan métricas legacy `dim_team_id`/`team_id` |
 | 4 | `feature/org-f8-reporting-analytics` | Pendiente | — | — |
 | 5 | `feature/org-f9-support-integration` | Pendiente | — | — |
 | 6 | `feature/org-f10-legacy-cleanup` | Pendiente | — | — |
