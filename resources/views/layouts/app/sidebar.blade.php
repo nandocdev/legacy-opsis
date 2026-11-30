@@ -38,24 +38,6 @@
 
             @if($authUser)
                 <flux:sidebar.nav class="space-y-0!">
-                    @foreach(\App\Shared\Helpers\MenuHelper::getFooterItems($authUser) as $item)
-                        @if(($item['route'] ?? '') === 'logout')
-                            <form method="POST" action="{{ route('logout') }}" class="w-full">
-                                @csrf
-                                <button type="submit" class="wfm-sidebar-item w-full text-left wfm-sidebar-item-inactive">
-                                    <flux:icon name="arrow-right-start-on-rectangle" class="size-3.5 flex-shrink-0" />
-                                    <span class="flex-1 truncate">{{ __('Cerrar Sesión') }}</span>
-                                </button>
-                            </form>
-                        @else
-                            <a href="{{ isset($item['route']) && \Illuminate\Support\Facades\Route::has($item['route']) ? route($item['route']) : '#' }}" wire:navigate
-                                class="wfm-sidebar-item {{ $item['is_active'] ? 'wfm-sidebar-item-active' : 'wfm-sidebar-item-inactive' }}">
-                                <flux:icon :name="$item['icon']" class="size-3.5 flex-shrink-0" />
-                                <span class="flex-1 truncate">{{ $item['label'] }}</span>
-                            </a>
-                        @endif
-                    @endforeach
-
                     <livewire:core.shared.notification-bell />
                 </flux:sidebar.nav>
 

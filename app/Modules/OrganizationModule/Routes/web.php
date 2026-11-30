@@ -22,20 +22,20 @@ Route::group(['prefix' => 'organization', 'as' => 'organization.'], function () 
     Route::middleware(['web', 'auth'])->group(function () {
         Route::get('structure', OrganizationStructure::class)->name('structure');
         Route::get('units/{unit}', OrganizationalUnitDetail::class)->name('unit-detail');
+
+        Route::get('directorates', ListDirectorates::class)->name('directorates.index');
+        Route::get('directorates/create', CreateDirectorate::class)->name('directorates.create');
+        Route::get('directorates/{directorate}', ShowDirectorate::class)->name('directorates.show');
+        Route::get('directorates/{directorate}/edit', EditDirectorate::class)->name('directorates.edit');
+
+        Route::get('departments', ListDepartments::class)->name('departments.index');
+        Route::get('departments/create', CreateDepartment::class)->name('departments.create');
+        Route::get('departments/{department}', ShowDepartment::class)->name('departments.show');
+        Route::get('departments/{department}/edit', EditDepartment::class)->name('departments.edit');
+
+        Route::get('positions', ListPositions::class)->name('positions.index');
+        Route::get('positions/create', CreatePosition::class)->name('positions.create');
+        Route::get('positions/{position}', ShowPosition::class)->name('positions.show');
+        Route::get('positions/{position}/edit', EditPosition::class)->name('positions.edit');
     });
-
-    Route::get('directorates', ListDirectorates::class)->name('directorates.index');
-    Route::get('directorates/create', CreateDirectorate::class)->name('directorates.create');
-    Route::get('directorates/{directorate}', ShowDirectorate::class)->name('directorates.show');
-    Route::get('directorates/{directorate}/edit', EditDirectorate::class)->name('directorates.edit');
-
-    Route::get('departments', ListDepartments::class)->name('departments.index');
-    Route::get('departments/create', CreateDepartment::class)->name('departments.create');
-    Route::get('departments/{department}', ShowDepartment::class)->name('departments.show');
-    Route::get('departments/{department}/edit', EditDepartment::class)->name('departments.edit');
-
-    Route::get('positions', ListPositions::class)->name('positions.index');
-    Route::get('positions/create', CreatePosition::class)->name('positions.create');
-    Route::get('positions/{position}', ShowPosition::class)->name('positions.show');
-    Route::get('positions/{position}/edit', EditPosition::class)->name('positions.edit');
 });

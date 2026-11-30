@@ -31,6 +31,16 @@ class ListChannels extends Component
         return 'Canal';
     }
 
+    public function mount(): void
+    {
+        $this->authorize('manage', Channel::class);
+    }
+
+    protected function authorizeIfNeeded($record): void
+    {
+        $this->authorize('manage', Channel::class);
+    }
+
     public function create(): void
     {
         $this->editing = null;

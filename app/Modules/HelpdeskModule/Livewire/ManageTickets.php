@@ -26,6 +26,11 @@ class ManageTickets extends Component
 
     public string $search = '';
 
+    public function mount(): void
+    {
+        Gate::authorize('assign', HelpdeskTicket::class);
+    }
+
     public function assignToMe(int $ticketId, AssignTicketAction $action): void
     {
         Gate::authorize('assign', HelpdeskTicket::class);

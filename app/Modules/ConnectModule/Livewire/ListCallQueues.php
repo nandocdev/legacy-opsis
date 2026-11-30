@@ -37,6 +37,11 @@ class ListCallQueues extends Component
         Gate::authorize('viewAny', CallQueue::class);
     }
 
+    protected function authorizeIfNeeded($record): void
+    {
+        Gate::authorize('delete', $record);
+    }
+
     public function create(): void
     {
         $this->resetForm();

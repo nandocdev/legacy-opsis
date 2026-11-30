@@ -1,4 +1,5 @@
 <div class="p-6 lg:p-8  mx-auto flex-1 flex flex-col">
+    @include('wfm::livewire.partials.catalog-tabs')
     <div class="flex justify-between items-center mb-6">
         <flux:heading size="xl">Tipos de Actividad</flux:heading>
         <flux:button wire:click="create" variant="primary" icon="plus">Nuevo Tipo</flux:button>
