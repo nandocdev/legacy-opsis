@@ -26,6 +26,11 @@ class ListDepartments extends Component
         'directorateFilter' => ['except' => null],
     ];
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Department::class);
+    }
+
     protected function catalogModel(): string
     {
         return Department::class;

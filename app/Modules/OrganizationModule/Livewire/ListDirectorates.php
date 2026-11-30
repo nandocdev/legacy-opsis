@@ -25,6 +25,11 @@ class ListDirectorates extends Component
         'activeFilter' => ['except' => null],
     ];
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Directorate::class);
+    }
+
     protected function catalogModel(): string
     {
         return Directorate::class;

@@ -29,6 +29,11 @@ class ListPositions extends Component
         'activeFilter' => ['except' => null],
     ];
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Position::class);
+    }
+
     protected function catalogModel(): string
     {
         return Position::class;
