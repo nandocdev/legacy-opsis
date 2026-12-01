@@ -41,9 +41,11 @@ use App\Modules\InventoryModule\Events\AssetAuditFindingRegistered;
 use App\Modules\InventoryModule\Events\AssetAuditItemVerified;
 use App\Modules\InventoryModule\Events\AssetAuditStarted;
 use App\Modules\InventoryModule\Events\AssetAuditSubmittedForReview;
-use App\Modules\InventoryModule\Livewire\CreateAudit;
 use App\Modules\InventoryModule\Livewire\ExecuteAudit;
+use App\Modules\InventoryModule\Livewire\ListAudits;
 use App\Modules\InventoryModule\Livewire\ShowAsset;
+use App\Modules\InventoryModule\Livewire\ShowAudit;
+use App\Modules\InventoryModule\Models\AssetAudit;
 use App\Modules\InventoryModule\Models\AssetAuditItem;
 use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\PersonnelModule\Models\Employee;
@@ -165,16 +167,45 @@ test('crea auditorías con número único y valida el alcance', function () {
     ])))->toThrow(RuntimeException::class, 'selección');
 });
 
-test('exige autorización para crear auditorías', function () {
+test('exige autorización para crear auditorías desde el modal', function () {
+    Permission::firstOrCreate(['name' => 'inventory.audit.viewAny', 'guard_name' => 'web']);
     Permission::firstOrCreate(['name' => 'inventory.audit.create', 'guard_name' => 'web']);
 
     $user = User::factory()->create();
     $this->actingAs($user);
 
-    Livewire::test(CreateAudit::class)->assertForbidden();
+    Livewire::test(ListAudits::class)->assertForbidden();
+
+    $user->givePermissionTo('inventory.audit.viewAny');
+    Livewire::test(ListAudits::class)
+        ->call('openCreateModal')
+        ->assertForbidden();
 
     $user->givePermissionTo('inventory.audit.create');
-    Livewire::test(CreateAudit::class)->assertOk();
+    Livewire::test(ListAudits::class)
+        ->call('openCreateModal')
+        ->assertOk()
+        ->assertSet('showCreateModal', true);
+});
+
+test('crea auditorías desde el modal del listado', function () {
+    $f = createAuditFixtures();
+    Permission::firstOrCreate(['name' => 'inventory.audit.viewAny', 'guard_name' => 'web']);
+    Permission::firstOrCreate(['name' => 'inventory.audit.create', 'guard_name' => 'web']);
+    $f['user']->givePermissionTo(['inventory.audit.viewAny', 'inventory.audit.create']);
+    $this->actingAs($f['user']);
+
+    Livewire::test(ListAudits::class)
+        ->call('openCreateModal')
+        ->set('form.name', 'Auditoría creada desde el modal')
+        ->set('form.scope_type', 'unit')
+        ->set('form.scope_unit_id', $f['unit']->id)
+        ->set('form.responsible_user_id', $f['auditor']->id)
+        ->call('saveAudit')
+        ->assertHasNoErrors()
+        ->assertRedirect();
+
+    expect(AssetAudit::where('name', 'Auditoría creada desde el modal')->exists())->toBeTrue();
 });
 
 test('actualiza borradores y cancela con motivo', function () {
@@ -544,6 +575,36 @@ test('autoriza ejecución y muestra historial en la ficha', function () {
     Livewire::test(ShowAsset::class, ['asset' => $f['asset']])->assertSee($audit->audit_number);
 });
 
+test('rechaza custodio observado ambiguo en verificación', function () {
+    foreach (['inventory.audit.verify'] as $name) {
+        Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
+    }
+
+    $f = createAuditFixtures();
+    $audit = (new CreateAssetAuditAction)->execute(CreateAssetAuditDTO::fromArray(auditPayload($f)));
+    (new StartAssetAuditAction)->execute(StartAssetAuditDTO::fromArray([
+        'audit_id' => $audit->id,
+        'started_by' => $f['user']->id,
+    ]));
+
+    $item = $audit->items()->first();
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.audit.verify');
+    $this->actingAs($user);
+
+    Livewire::test(ExecuteAudit::class, ['audit' => $audit])
+        ->set('verifyingItemId', $item->id)
+        ->set('verifyForm.observed_location_id', $f['location']->id)
+        ->set('verifyForm.observed_condition', 'good')
+        ->set('verifyForm.observed_custodian_employee_id', $f['employee']->id)
+        ->set('verifyForm.observed_custodian_unit_id', $f['unit']->id)
+        ->call('verify')
+        ->assertHasErrors(['verifyForm.observed_custodian_employee_id' => 'prohibits']);
+
+    expect($item->refresh()->result->value)->toBe('pending');
+});
+
 test('la consulta de ítems es eficiente', function () {
     $f = createAuditFixtures();
 
@@ -604,4 +665,44 @@ test('impide transferencias duplicadas de hallazgos por código', function () {
         'result' => 'unregistered',
         'resolution_status' => 'open',
     ]))->toThrow(QueryException::class);
+});
+
+test('rechaza crear auditorías cuyo alcance no incluye activos', function () {
+    $f = createAuditFixtures();
+
+    $emptyUnit = OrganizationalUnit::query()->create([
+        'code' => 'AUD-VACIA-'.fake()->unique()->numerify('###'),
+        'name' => 'Unidad sin activos',
+        'type' => 'unit',
+        'is_active' => true,
+    ]);
+
+    expect(fn () => (new CreateAssetAuditAction)->execute(CreateAssetAuditDTO::fromArray(auditPayload($f, [
+        'name' => 'Auditoría de unidad vacía',
+        'scope_unit_id' => $emptyUnit->id,
+    ]))))->toThrow(RuntimeException::class, 'no incluye ningún activo');
+
+    expect(AssetAudit::query()->where('name', 'Auditoría de unidad vacía')->exists())->toBeFalse();
+});
+
+test('iniciar una auditoría cuyo alcance quedó vacío muestra un error en lugar de un 500', function () {
+    $f = createAuditFixtures();
+
+    $audit = (new CreateAssetAuditAction)->execute(CreateAssetAuditDTO::fromArray(auditPayload($f)));
+
+    DB::table('assets')->where('id', $f['asset']->id)->update(['organizational_unit_id' => $f['otherUnit']->id]);
+
+    Permission::firstOrCreate(['name' => 'inventory.audit.view', 'guard_name' => 'web']);
+    Permission::firstOrCreate(['name' => 'inventory.audit.start', 'guard_name' => 'web']);
+    $user = User::factory()->create();
+    $user->givePermissionTo(['inventory.audit.view', 'inventory.audit.start']);
+    $this->actingAs($user);
+
+    Livewire::test(ShowAudit::class, ['audit' => $audit])
+        ->call('start')
+        ->assertOk()
+        ->assertSee('no incluye ningún activo');
+
+    expect($audit->refresh()->status)->toBe(AssetAuditStatus::Draft);
+    expect(AssetAuditItem::query()->where('audit_id', $audit->id)->exists())->toBeFalse();
 });

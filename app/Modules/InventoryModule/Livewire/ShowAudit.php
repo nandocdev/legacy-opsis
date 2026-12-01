@@ -21,6 +21,7 @@ use App\Modules\InventoryModule\DTOs\CompleteAssetAuditDTO;
 use App\Modules\InventoryModule\DTOs\RejectAssetAuditDTO;
 use App\Modules\InventoryModule\DTOs\ResolveAssetAuditItemDTO;
 use App\Modules\InventoryModule\DTOs\StartAssetAuditDTO;
+use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Livewire\Forms\ResolveItemForm;
 use App\Modules\InventoryModule\Livewire\Forms\ReviewDecisionForm;
 use App\Modules\InventoryModule\Models\AssetAudit;
@@ -63,10 +64,16 @@ class ShowAudit extends Component
     {
         $this->authorize('start', AssetAudit::class);
 
-        (new StartAssetAuditAction)->execute(StartAssetAuditDTO::fromArray([
-            'audit_id' => $this->audit->id,
-            'started_by' => Auth::id(),
-        ]));
+        try {
+            (new StartAssetAuditAction)->execute(StartAssetAuditDTO::fromArray([
+                'audit_id' => $this->audit->id,
+                'started_by' => Auth::id(),
+            ]));
+        } catch (AssetDomainException $e) {
+            session()->flash('error', $e->getMessage());
+
+            return;
+        }
 
         session()->flash('success', 'Auditoría iniciada y snapshot generado.');
         $this->refreshDetail();

@@ -1,4 +1,10 @@
 <div class="container mx-auto px-4 py-8 max-w-4xl space-y-4">
+    @if (session('error'))
+        <flux:callout variant="danger" icon="exclamation-triangle">{{ session('error') }}</flux:callout>
+    @endif
+    @if (session('success'))
+        <flux:callout variant="success" icon="check-circle">{{ session('success') }}</flux:callout>
+    @endif
     <div class="bg-white rounded-md shadow-sm border border-slate-200">
         <div class="p-4 border-b border-slate-200 flex items-center justify-between">
             <div class="flex items-center space-x-4">
