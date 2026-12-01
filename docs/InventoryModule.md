@@ -687,6 +687,14 @@ Nombre: `inventory.assets.show`
 
 Presentar la ficha completa del bien y su historial.
 
+### **Implementación (maquetación con componentes compartidos `x-wfm.*`)**
+
+- Encabezado `x-wfm.page-header` con código + descripción y acciones Volver/Editar (Editar oculto si el bien está retirado).
+- Alerta `flux:callout` cuando el bien está retirado.
+- Sección Identificación: definición en grilla con badges de estado/condición (`flux:badge`, texto + color) y custodio vigente.
+- Secciones de historial con conteos (`Historial de X (N)`): custodia, transferencias, mantenimiento, auditorías, disposiciones y movimientos, cada una con `x-wfm.table` paginada y estados vacíos `x-wfm.empty`.
+- Enlaces de navegación con `wire:navigate`.
+
 ### **Componentes**
 
 - Identificación.
@@ -960,9 +968,17 @@ Nombre: `inventory.reports.index`
 
 ## **5.16. Configuración**
 
-Nombre: `inventory.settings.index`
+Nombre: `inventory.settings.index` (referencia de diseño).
 
-### **Componentes**
+### **Implementación real: submenú `Inventario > Configuración`**
+
+- Categorías → `inventory.categories.index|create|edit` (jerárquicas, código único, activar/desactivar).
+- Marcas → `inventory.brands.index|create|edit` (nombre único, activar/desactivar).
+- Ubicaciones → `inventory.locations.index|create|edit` (jerárquicas por tipo, código único, activar/desactivar).
+
+Las tres usan las policies y permisos existentes del módulo (`inventory.viewAny` ver, `inventory.create` crear, `inventory.update` editar/activar). La desactivación se bloquea si hay bienes asociados; los códigos duplicados y los ciclos jerárquicos se rechazan en Actions transaccionales (`UpdateAssetCatalogAction`). Sin borrado físico.
+
+### **Componentes (diseño original)**
 
 - Categorías.
 - Marcas.
@@ -1310,7 +1326,7 @@ Propósito: registrar solicitudes y ejecución de transferencias.
 | `cancelled_by` / `cancelled_at`        | Nullable     | + `cancellation_reason` (obligatorio) |
 | `created_at` / `updated_at`            | TIMESTAMP    |             |
 
-> **Nota de implementación (UC-INV-020/021):** PKs `BIGINT` con FKs reales; sin `custodian_type` + `custodian_id` único: custodia dividida en dos FKs con `CHECK` de exclusividad (origen admite ambos nulos solo como snapshot de bienes sin custodia previa; destino exige exactamente uno). Snapshots de origen para trazabilidad y validación anti-stale. `requires_approval` y `transfer_type` los determina `DetermineTransferApprovalRequirementAction` (cambio de unidad o custodio → aprobación; solo ubicación → directa). Índice único parcial 1 transferencia abierta por activo. Sin autoaprobación. Documentos: referencias `files.id` validadas, persistidas en `metadata` del movimiento `transferred` (sin tabla paralela; ver §21).
+> **Nota de implementación (UC-INV-020/021):** PKs `BIGINT` con FKs reales; sin `custodian_type` + `custodian_id` único: custodia dividida en dos FKs con `CHECK` de exclusividad (origen admite ambos nulos solo como snapshot de bienes sin custodia previa; destino exige exactamente uno). Snapshots de origen para trazabilidad y validación anti-stale al ejecutar (`lockForUpdate` + comparación origen vs. actual). `requires_approval` y `transfer_type` los determina `DetermineTransferApprovalRequirementAction` (solo el cambio de unidad requiere aprobación; el cambio de custodio y el cambio solo de ubicación son directos con confirmación en UI). Índice único parcial 1 transferencia abierta por activo. Sin autoaprobación. Documentos: referencias `files.id` validadas, persistidas en `metadata` del movimiento `transferred` (sin tabla paralela; ver §21).
 
 ### **Estado**
 
@@ -1420,7 +1436,7 @@ Propósito: representar una jornada o proceso de verificación física.
 - `draft` → `planned` → `in_progress` → `under_review` → `approved` → `closed`, más `cancelled` desde no-terminales.
 - Ver §23 para la matriz de transiciones.
 
-> **Nota de implementación (UC-INV-040):** PKs `BIGINT` con FKs reales; sin `code` genérico (se usa `audit_number`); alcance excluyente validado por `CHECK`; contadores NO persistidos (se calculan).
+> **Nota de implementación (UC-INV-040):** PKs `BIGINT` con FKs reales; sin `code` genérico (se usa `audit_number`); alcance excluyente validado por `CHECK`; contadores NO persistidos (se calculan). El alcance debe incluir al menos un activo inventariable al crear la auditoría y al iniciarla (`auditScopeInvalid` si está vacío); si el alcance queda vacío entre la creación y el inicio, la UI muestra el error sin 500.
 
 La jornada tiene un alcance definido, y los bienes que forman parte de la jornada se registran en `asset_audit_items`.
 
@@ -1470,27 +1486,35 @@ Propósito: registrar la verificación individual de cada bien en una jornada.
 
 Propósito: registrar solicitudes, aprobación y ejecución de bajas.
 
-| Campo               | Tipo        | Restricción |
-| ------------------- | ----------- | ----------- |
-| `id`                | ULID        | PK          |
-| `code`              | VARCHAR(30) | Unique      |
-| `asset_id`          | ULID        | FK assets   |
-| `reason_type`       | VARCHAR(30) | Required    |
-| `justification`     | TEXT        | Required    |
-| `status`            | VARCHAR(20) | Required    |
-| `requested_by`      | ULID        | Required    |
-| `requested_at`      | TIMESTAMP   | Required    |
-| `approved_by`       | ULID        | Nullable    |
-| `approved_at`       | TIMESTAMP   | Nullable    |
-| `approval_comments` | TEXT        | Nullable    |
-| `rejected_by`       | ULID        | Nullable    |
-| `rejected_at`       | TIMESTAMP   | Nullable    |
-| `rejection_reason`  | TEXT        | Nullable    |
-| `executed_by`       | ULID        | Nullable    |
-| `executed_at`       | TIMESTAMP   | Nullable    |
-| `observations`      | TEXT        | Nullable    |
-| `created_at`        | TIMESTAMP   |             |
-| `updated_at`        | TIMESTAMP   |             |
+| Campo                        | Tipo         | Restricción |
+| ---------------------------- | ------------ | ----------- |
+| `id`                         | BIGINT       | PK          |
+| `disposal_number`            | VARCHAR(30)  | Unique (DSP-000001) |
+| `asset_id`                   | BIGINT       | FK assets cascade |
+| `status`                     | VARCHAR(20)  | CHECK draft/pending_review/under_review/approved/rejected/executed/cancelled |
+| `reason` / `method`          | VARCHAR(30)  | CHECK motivo/método + matriz de compatibilidad |
+| `justification`              | TEXT         | Required (mínimo 10; 20 para `other`) |
+| Snapshots de origen          | —            | Código, placa, serie, descripción, categoría/marca FK, estado, condición, unidad, ubicación, custodios |
+| Actores/fechas por fase      | BIGINT/TIMESTAMP | requested/submitted/review/assessment/approved/rejected/cancelled/executed + `effective_at`; motivos obligatorios al rechazar/cancelar |
+| `assessment_*`               | —            | Notas + recomendación (proceed/reject); obligatoria para aprobar |
+| `source_maintenance_id` / `source_finding_id` | BIGINT | Nullable, FKs restrict (trazabilidad de origen) |
+| `document_file_ids`          | JSONB        | Nullable, refs a files (obligatorios según motivo/método al ejecutar) |
+| `observations`               | TEXT         | Nullable    |
+| `created_at` / `updated_at`  | TIMESTAMP    |             |
+
+### **Motivos (implementados)**
+
+- `irreparable`, `obsolete`, `surplus`, `lost`, `stolen`, `destroyed`, `damaged`, `other` (con justificación extendida obligatoria).
+
+### **Métodos (implementados)**
+
+- `recycling`, `donation`, `sale`, `destruction`, `return_to_supplier`, `scrapping`, `not_applicable`.
+
+### **Estado (implementado)**
+
+- `draft` → `pending_review` → `under_review` → `approved` → `executed`, más `rejected`/`cancelled` terminales. Ver §24.
+
+> **Nota de implementación (UC-INV-050):** PKs `BIGINT` con FKs reales; índice único parcial 1 disposición activa por activo; sin autoaprobación; evaluación técnica obligatoria para aprobar; evidencias obligatorias según matriz motivo/método al ejecutar; `retired` solo vía ejecución (ver §24).
 
 ### **Motivos**
 
@@ -2354,11 +2378,11 @@ El siguiente paso lógico sería convertir este baseline en un **documento de es
 | `approved` → `cancelled` | Cancelar | Motivo obligatorio |
 | `executed/rejected/cancelled` → * | — | Terminales; sin transiciones |
 
-Directa (solo ubicación, misma unidad/custodio): se crea y ejecuta en la misma transacción (`pending` → `executed`), emitiendo `Requested` + `Transferred` post-commit.
+Directas (solo ubicación o cambio de custodio dentro de la misma unidad): se crean y ejecutan en la misma transacción (`pending` → `executed`), emitiendo `Requested` + `Transferred` post-commit. El cambio de unidad requiere aprobación.
 
 ## **21.3. Reglas de aprobación y ejecución**
 
-- `DetermineTransferApprovalRequirementAction`: cambio de unidad → `unit_change` + aprobación; cambio de custodio → `custodian_change` + aprobación; solo ubicación → `location_change` directa. Sin cambios → error. Nunca se confía en un booleano de la UI.
+- `DetermineTransferApprovalRequirementAction`: cambio de unidad → `unit_change` + aprobación; cambio de custodio → `custodian_change` directo con confirmación (sin aprobación); solo ubicación → `location_change` directa. Sin cambios → error. Nunca se confía en un booleano de la UI.
 - Ejecución: actualiza unidad/ubicación/custodia del activo (estado `assigned`), cierra/abre asignación, movimiento `transferred` con origen/destino y `metadata.documents`, `condition_at_transfer` = condición al ejecutar.
 
 ## **21.4. Actions, DTOs, eventos, policies**
@@ -2489,3 +2513,58 @@ Cerradas/canceladas son terminales e inmutables. Re-verificar permitido en `in_p
 4. Alcance organizacional (OrganizationalScope) pendiente como en UC-INV-020/021: autorización solo por permisos; el alcance de auditoría filtra por unidad/ubicación pero no restringe por subordinación del usuario.
 5. Sin integración con lectores QR/códigos (no existe infraestructura reutilizable).
 6. Conciliación pendiente documentada como resolución abierta bloquea el cierre; no hay recordatorios ni SLA de conciliación (futuro).
+
+# **24. Notas de implementación — UC-INV-050 (2026-12-05)**
+
+## **24.1. Modelo de datos real**
+
+- Tabla `asset_disposals` (`2026_12_05_000001`): `disposal_number` único (DSP-000001), snapshots de origen congelados al solicitar (código, placa, serie, descripción, categoría/marca FK, estado, condición, unidad, ubicación, custodios), actores y fechas por fase (`requested/submitted/review_started/assessment/approved/rejected/cancelled/executed` + `effective_at`), `assessment_notes` + `assessment_recommendation` (proceed/reject), motivos de rechazo/cancelación obligatorios, `source_maintenance_id` / `source_finding_id` (FKs restrict), `document_file_ids` jsonb.
+- Motivos: irreparable/obsolete/surplus/lost/stolen/destroyed/damaged/other. Métodos: recycling/donation/sale/destruction/return_to_supplier/scrapping/not_applicable.
+- CHECK de matriz motivo↔método (`lost|stolen` → solo `not_applicable`; `destroyed` → `not_applicable/destruction/scrapping/recycling`), CHECKs de estados/fechas/custodia, índice único parcial 1 disposición activa por activo, observer anti-borrado.
+
+## **24.2. Matriz de estados y transiciones (validada en Actions)**
+
+| Desde | Acción | Hacia | Regla |
+| --- | --- | --- | --- |
+| — | Crear | `draft` | Elegibilidad (no retirado, sin disposición/transferencia/mantenimiento abiertos), matriz válida, justificación mínima, refs válidas |
+| `draft` | Actualizar | `draft` | Solo borrador |
+| `draft` | Presentar | `pending_review` | Revalida motivo/justificación |
+| `pending_review` | Iniciar evaluación | `under_review` | — |
+| `under_review` | Registrar evaluación | `under_review` | Notas + recomendación obligatorias |
+| `under_review` | Aprobar | `approved` | Evaluación existente + sin autoaprobación |
+| `under_review` | Rechazar | `rejected` | Motivo obligatorio; terminal |
+| `draft/pending_review/under_review/approved` | Cancelar | `cancelled` | Motivo obligatorio; terminal |
+| `approved` | Ejecutar | `executed` | Revalida elegibilidad + evidencias + cierra asignación + `retired` + movimiento `disposed` + concilia hallazgo |
+
+Doble ejecución, ejecución sin aprobación y transiciones arbitrarias bloqueadas por máquina + locks.
+
+## **24.3. Ejecución atómica**
+
+1. `lockForUpdate` disposición + activo. 2. Estado `approved`. 3. Activo no retirado, sin transferencia ni mantenimiento abiertos. 4. Evidencias obligatorias según matriz. 5. Cierre de asignación vigente (motivo con número). 6. Limpieza de custodia + `retired`. 7. Movimiento `disposed` (previo → `retired`, `reference_type=disposal`, metadata con motivo/método/documentos). 8. `effective_at` = ejecución. 9. Conciliación automática del hallazgo origen (resuelta con referencia disposal). 10. Evento post-commit.
+- Decisión documentada: NO se exige igualdad con el snapshot en ejecución (a diferencia de transferencias); se revalida elegibilidad. El snapshot es trazabilidad, no bloqueo.
+
+## **24.4. Integraciones**
+
+- **Mantenimiento (cambio rupturista justificado):** eliminado `retired` de `Close/CancelAssetMaintenanceAction` (resultado válido: available/assigned/damaged; mensaje actualizado; opciones retiradas de Forms y Blade). Un activo irreparable se cierra como `damaged` y deriva a UC-INV-050 (con referencia `source_maintenance_id`). Tests UC-INV-030 actualizados.
+- **Mantenimiento recíproco:** crear mantenimiento exige no tener disposición abierta (`openDisposalExists`).
+- **Auditoría:** `ResolveAssetAuditItemAction` ahora valida referencias `disposal` contra `asset_disposals`; `ExecuteAssetDisposalAction` concilia automáticamente el hallazgo origen.
+- **Asignaciones/transferencias:** sin cambios de código (ya bloqueaban `retired`); la ejecución cierra la vigencia. `UpdateAsset` ya bloqueaba `retired`.
+- **Ficha:** banner "retirado", sección de disposiciones, historial intacto; edición descriptiva sigue bloqueada por servidor.
+
+## **24.5. Actions, DTOs, eventos, policies**
+
+- 13 Actions (incl. `GetAssetDisposalEligibilityAction` usada por la UI para explicar inelegibilidad + `Search/GetDetails/GetHistory` con joins y paginado). 9 DTOs. 8 eventos post-commit. `AssetDisposalPolicy` (`inventory.disposal.*`, 11 abilities).
+- Vistas: `disposals.index/create/show` (evaluación y decisión contextuales en show); sin vistas separadas de revisión/ejecución/informe.
+
+## **24.6. Tests**
+
+- `AssetDisposalTest.php`: 16 casos (solicitud + snapshot + unicidad, validaciones, duplicado + constraint DB, elegibilidad incl. mantenimiento/transferencia/retirado, auth Livewire, borrador/cancelación, evaluación obligatoria, autoaprobación, rechazo, cancelación, ejecución integral con cierre de custodia + movimiento + evento, evidencias, mantenimiento→disposición sin bypass, hallazgo→disposición + conciliación auto, bloqueo post-retiro + ficha, auth de ejecución + eventos, búsqueda ≤3 queries, anti-borrado + unique DB).
+- Resultado: 88 passed (módulo) / 94 passed con regresión Organization; 21 rutas; migración dev+testing.
+
+## **24.7. Desviaciones y pendientes**
+
+1. Sin capa contable/financiera (valor residual, asientos): fuera de alcance, documentado.
+2. Sin `GetAssetDisposalSummaryAction` separada (el index cubre con filtros; se agregará si el volumen lo exige).
+3. Alcance organizacional pendiente (igual que UCs previos): solo permisos.
+4. Evaluación de una sola ronda (sin devolución a evaluación tras rechazo: el rechazo es terminal; nueva solicitud si procede).
+5. Ejecutor puede coincidir con aprobador (solo se exige separación solicitante/aprobador).
