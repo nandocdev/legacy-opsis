@@ -98,7 +98,6 @@
                         <option value="assigned">Asignado</option>
                         <option value="available">Disponible</option>
                         <option value="damaged">Dañado</option>
-                        <option value="retired">Baja</option>
                     </flux:select>
                     <flux:error name="closeForm.result_status" />
                 </flux:field>
@@ -128,7 +127,6 @@
                         <option value="assigned">Asignado</option>
                         <option value="available">Disponible</option>
                         <option value="damaged">Dañado</option>
-                        <option value="retired">Baja</option>
                     </flux:select>
                 </flux:field>
                 <flux:field>

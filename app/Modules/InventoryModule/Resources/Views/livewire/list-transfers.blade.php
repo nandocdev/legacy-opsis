@@ -36,7 +36,7 @@
                             <td class="px-4 py-2">{{ $transfer->destination_unit_name ?? '—' }}</td>
                             <td class="px-4 py-2">{{ $transfer->requested_by_name ?? '—' }}</td>
                             <td class="px-4 py-2">{{ \Carbon\Carbon::parse($transfer->requested_at)->format('Y-m-d') }}</td>
-                            <td class="px-4 py-2">{{ $transfer->status }}@if($transfer->requires_approval) · con aprobación@endif</td>
+                            <td class="px-4 py-2">{{ $transfer->status }}{{ $transfer->requires_approval ? ' · con aprobación' : '' }}</td>
                             <td class="px-4 py-2 text-right">
                                 <flux:link href="{{ route('inventory.transfers.show', $transfer->id) }}" variant="ghost">Ver</flux:link>
                             </td>

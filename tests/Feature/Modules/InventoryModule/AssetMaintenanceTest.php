@@ -523,7 +523,7 @@ test('rechaza retornos a operación incompatibles y cierres duplicados', functio
     ])))->toThrow(RuntimeException::class, 'no admite la acción cerrar');
 });
 
-test('cierra con baja directa cuando es irreparable', function () {
+test('rechaza baja directa desde mantenimiento; la baja requiere UC-INV-050', function () {
     $f = createMaintenanceFixtures();
 
     (new AssignAssetAction)->execute(AssignAssetDTO::fromArray([
@@ -537,17 +537,23 @@ test('cierra con baja directa cuando es irreparable', function () {
 
     $maintenance = progressMaintenanceTo($f, 'completed');
 
-    (new CloseAssetMaintenanceAction)->execute(CloseAssetMaintenanceDTO::fromArray([
+    expect(fn () => (new CloseAssetMaintenanceAction)->execute(CloseAssetMaintenanceDTO::fromArray([
         'maintenance_id' => $maintenance->id,
         'result_status' => 'retired',
+        'condition_at_close' => 'unserviceable',
+        'closed_by' => $f['user']->id,
+    ])))->toThrow(RuntimeException::class, 'UC-INV-050');
+
+    (new CloseAssetMaintenanceAction)->execute(CloseAssetMaintenanceDTO::fromArray([
+        'maintenance_id' => $maintenance->id,
+        'result_status' => 'damaged',
         'condition_at_close' => 'unserviceable',
         'closed_by' => $f['user']->id,
     ]));
 
     $asset = $f['asset']->refresh();
-    expect($asset->status)->toBe(AssetStatus::Retired);
-    expect($asset->custodian_employee_id)->toBeNull();
-    expect(AssetAssignment::query()->forAsset($asset->id)->active()->count())->toBe(0);
+    expect($asset->status)->toBe(AssetStatus::Damaged);
+    expect(AssetAssignment::query()->forAsset($asset->id)->active()->count())->toBe(1);
 });
 
 test('cancela solicitudes y exige resolución tras la recepción', function () {

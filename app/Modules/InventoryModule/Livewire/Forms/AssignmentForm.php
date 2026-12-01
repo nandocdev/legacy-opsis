@@ -29,8 +29,8 @@ class AssignmentForm extends Form
         return [
             'asset_id' => ['required', 'integer', 'exists:assets,id'],
             'custodian_type' => ['required', 'string', 'in:employee,organizational_unit'],
-            'custodian_employee_id' => ['required_if:custodian_type,employee', 'nullable', 'integer', 'exists:employees,id'],
-            'custodian_unit_id' => ['required_if:custodian_type,organizational_unit', 'nullable', 'integer', 'exists:organizational_units,id'],
+            'custodian_employee_id' => ['required_if:custodian_type,employee', 'prohibited_if:custodian_type,organizational_unit', 'nullable', 'integer', 'exists:employees,id'],
+            'custodian_unit_id' => ['required_if:custodian_type,organizational_unit', 'nullable', 'prohibited_if:custodian_type,employee', 'integer', 'exists:organizational_units,id'],
             'organizational_unit_id' => ['required', 'integer', 'exists:organizational_units,id'],
             'location_id' => ['required', 'integer', 'exists:asset_locations,id'],
             'received_by' => ['nullable', 'integer', 'exists:users,id'],

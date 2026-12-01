@@ -12,10 +12,12 @@ use App\Modules\InventoryModule\DTOs\CreateAssetDTO;
 use App\Modules\InventoryModule\DTOs\UpdateAssetDTO;
 use App\Modules\InventoryModule\Enums\AssetCondition;
 use App\Modules\InventoryModule\Enums\AssetStatus;
+use App\Modules\InventoryModule\Livewire\ShowAsset;
 use App\Modules\InventoryModule\Models\Asset;
 use App\Modules\InventoryModule\Models\AssetCategory;
 use App\Modules\InventoryModule\Models\AssetLocation;
 use App\Modules\OrganizationModule\Models\OrganizationalUnit;
+use Livewire\Livewire;
 
 function createInventoryFixtures(): array
 {
@@ -140,4 +142,27 @@ test('ubica categorías y ubicaciones activas', function () {
 
     expect(AssetCategory::query()->find($category->id))->not->toBeNull();
     expect(AssetLocation::query()->find($location->id))->not->toBeNull();
+});
+
+test('la ficha muestra identificación, badges e historiales por sección', function () {
+    ['category' => $category, 'location' => $location, 'unit' => $unit, 'user' => $user] = createInventoryFixtures();
+
+    $asset = (new CreateAssetAction)->execute(CreateAssetDTO::fromArray([
+        'category_id' => $category->id,
+        'organizational_unit_id' => $unit->id,
+        'location_id' => $location->id,
+        'description' => 'Laptop para ficha rediseñada',
+        'created_by' => $user->id,
+    ]));
+
+    $viewer = User::factory()->create();
+    $viewer->givePermissionTo('inventory.view');
+    $this->actingAs($viewer);
+
+    Livewire::test(ShowAsset::class, ['asset' => $asset])
+        ->assertOk()
+        ->assertSee('Identificación patrimonial')
+        ->assertSee('Disponible')
+        ->assertSee('Historial de custodia (0)')
+        ->assertSee('Historial de movimientos (1)');
 });

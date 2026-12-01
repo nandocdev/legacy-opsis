@@ -6,6 +6,7 @@ namespace App\Modules\InventoryModule\Livewire;
 
 use App\Modules\InventoryModule\Actions\CreateAssetTransferAction;
 use App\Modules\InventoryModule\DTOs\CreateAssetTransferDTO;
+use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Livewire\Forms\TransferForm;
 use App\Modules\InventoryModule\Models\Asset;
 use Illuminate\Support\Facades\Auth;
@@ -33,24 +34,39 @@ class CreateTransfer extends Component
         $this->loadOrigin();
     }
 
+    public function updatedFormDestinationCustodianType(string $value): void
+    {
+        if ($value === 'employee') {
+            $this->form->destination_custodian_unit_id = null;
+        } else {
+            $this->form->destination_custodian_employee_id = null;
+        }
+    }
+
     public function save(): void
     {
         $this->authorize('transfer', Asset::class);
 
         $this->form->validate();
 
-        $transfer = (new CreateAssetTransferAction)->execute(CreateAssetTransferDTO::fromArray([
-            'asset_id' => $this->form->asset_id,
-            'destination_unit_id' => $this->form->destination_unit_id,
-            'destination_location_id' => $this->form->destination_location_id,
-            'destination_custodian_type' => $this->form->destination_custodian_type,
-            'destination_custodian_employee_id' => $this->form->destination_custodian_employee_id,
-            'destination_custodian_unit_id' => $this->form->destination_custodian_unit_id,
-            'reason' => $this->form->reason,
-            'observations' => $this->form->observations,
-            'document_file_ids' => $this->form->parsedDocumentFileIds(),
-            'requested_by' => Auth::id(),
-        ]));
+        try {
+            $transfer = (new CreateAssetTransferAction)->execute(CreateAssetTransferDTO::fromArray([
+                'asset_id' => $this->form->asset_id,
+                'destination_unit_id' => $this->form->destination_unit_id,
+                'destination_location_id' => $this->form->destination_location_id,
+                'destination_custodian_type' => $this->form->destination_custodian_type,
+                'destination_custodian_employee_id' => $this->form->destination_custodian_employee_id,
+                'destination_custodian_unit_id' => $this->form->destination_custodian_unit_id,
+                'reason' => $this->form->reason,
+                'observations' => $this->form->observations,
+                'document_file_ids' => $this->form->parsedDocumentFileIds(),
+                'requested_by' => Auth::id(),
+            ]));
+        } catch (AssetDomainException $e) {
+            $this->addError('form.asset_id', $e->getMessage());
+
+            return;
+        }
 
         session()->flash('success', "Transferencia {$transfer->transfer_number} registrada exitosamente.");
 

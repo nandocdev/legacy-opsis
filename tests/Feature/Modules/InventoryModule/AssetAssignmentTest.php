@@ -156,6 +156,41 @@ test('exige autorización para asignar desde Livewire', function () {
     Livewire::test(CreateAssignment::class)->assertOk();
 });
 
+test('rechaza custodia ambigua desde Livewire en lugar de error 500', function () {
+    Permission::firstOrCreate(['name' => 'inventory.assign', 'guard_name' => 'web']);
+
+    $f = createAssignmentFixtures();
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.assign');
+    $this->actingAs($user);
+
+    Livewire::test(CreateAssignment::class)
+        ->set('form.asset_id', $f['asset']->id)
+        ->set('form.custodian_type', 'employee')
+        ->set('form.custodian_employee_id', $f['employee']->id)
+        ->set('form.custodian_unit_id', $f['unit']->id)
+        ->set('form.organizational_unit_id', $f['unit']->id)
+        ->set('form.location_id', $f['location']->id)
+        ->call('save')
+        ->assertHasErrors(['form.custodian_unit_id' => 'prohibited_if']);
+
+    expect(AssetAssignment::query()->forAsset($f['asset']->id)->count())->toBe(0);
+});
+
+test('limpia el custodio contrario al cambiar el tipo', function () {
+    Permission::firstOrCreate(['name' => 'inventory.assign', 'guard_name' => 'web']);
+
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.assign');
+    $this->actingAs($user);
+
+    Livewire::test(CreateAssignment::class)
+        ->set('form.custodian_type', 'organizational_unit')
+        ->set('form.custodian_unit_id', 7)
+        ->set('form.custodian_type', 'employee')
+        ->assertSet('form.custodian_unit_id', null);
+});
+
 test('devuelve un bien y cierra la custodia', function () {
     $f = createAssignmentFixtures();
     Event::fake();

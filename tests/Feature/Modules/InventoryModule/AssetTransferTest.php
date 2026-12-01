@@ -122,16 +122,29 @@ test('solicita transferencia con cambio de unidad y requiere aprobación', funct
     Event::assertDispatched(AssetTransferRequested::class);
 });
 
-test('solicita transferencia con cambio de custodio en la misma unidad', function () {
+test('ejecuta directamente el cambio de custodio en la misma unidad', function () {
     $f = createTransferFixtures();
+    Event::fake();
 
     $transfer = (new CreateAssetTransferAction)->execute(CreateAssetTransferDTO::fromArray(transferPayload($f, [
         'destination_unit_id' => $f['unit']->id,
     ])));
 
     expect($transfer->transfer_type)->toBe(AssetTransferType::CustodianChange);
-    expect($transfer->requires_approval)->toBeTrue();
-    expect($transfer->status)->toBe(AssetTransferStatus::Pending);
+    expect($transfer->requires_approval)->toBeFalse();
+    expect($transfer->refresh()->status)->toBe(AssetTransferStatus::Executed);
+
+    $asset = $f['asset']->refresh();
+    expect($asset->custodian_employee_id)->toBe($f['destEmployee']->id);
+    expect($asset->status)->toBe(AssetStatus::Assigned);
+
+    $movement = $asset->movements()->where('movement_type', 'transferred')->first();
+    expect($movement)->not->toBeNull();
+    expect($movement->reference_type)->toBe('transfer');
+    expect((int) $movement->reference_id)->toBe((int) $transfer->id);
+
+    Event::assertDispatched(AssetTransferRequested::class);
+    Event::assertDispatched(AssetTransferred::class);
 });
 
 test('ejecuta directamente el movimiento solo-ubicación', function () {
@@ -258,6 +271,28 @@ test('exige autorización para solicitar desde Livewire', function () {
 
     $user->givePermissionTo('inventory.transfer');
     Livewire::test(CreateTransfer::class)->assertOk();
+});
+
+test('rechaza custodio destino ambiguo desde Livewire en lugar de error 500', function () {
+    Permission::firstOrCreate(['name' => 'inventory.transfer', 'guard_name' => 'web']);
+
+    $f = createTransferFixtures();
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.transfer');
+    $this->actingAs($user);
+
+    Livewire::test(CreateTransfer::class)
+        ->set('form.asset_id', $f['asset']->id)
+        ->set('form.destination_custodian_type', 'employee')
+        ->set('form.destination_custodian_employee_id', $f['destEmployee']->id)
+        ->set('form.destination_custodian_unit_id', $f['destUnit']->id)
+        ->set('form.destination_unit_id', $f['destUnit']->id)
+        ->set('form.destination_location_id', $f['destLocation']->id)
+        ->set('form.reason', 'Traslado de prueba con custodia ambigua')
+        ->call('save')
+        ->assertHasErrors(['form.destination_custodian_unit_id' => 'prohibited_if']);
+
+    expect(AssetTransfer::query()->forAsset($f['asset']->id)->count())->toBe(0);
 });
 
 test('registra movimiento patrimonial con documentos en la ejecución', function () {

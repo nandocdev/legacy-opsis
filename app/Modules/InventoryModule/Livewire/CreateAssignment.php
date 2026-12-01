@@ -39,6 +39,15 @@ class CreateAssignment extends Component
         }
     }
 
+    public function updatedFormCustodianType(string $value): void
+    {
+        if ($value === 'employee') {
+            $this->form->custodian_unit_id = null;
+        } else {
+            $this->form->custodian_employee_id = null;
+        }
+    }
+
     public function save(): void
     {
         $this->authorize('assign', Asset::class);

@@ -9,7 +9,7 @@
         </div>
         <div class="p-4 grid grid-cols-2 gap-4 text-sm">
             <div><span class="text-slate-500">Bien:</span> {{ $detail->asset_code }} — {{ $detail->asset_description }}</div>
-            <div><span class="text-slate-500">Tipo:</span> {{ $transfer->transfer_type->label() }} @if($transfer->requires_approval)(requiere aprobación)@else (directa)@endif</div>
+            <div><span class="text-slate-500">Tipo:</span> {{ $transfer->transfer_type->label() }} {{ $transfer->requires_approval ? '(requiere aprobación)' : '(directa)' }}</div>
             <div><span class="text-slate-500">Destino:</span> {{ $detail->destination_unit_name ?? '—' }} / {{ $detail->destination_location_name ?? '—' }}</div>
             <div><span class="text-slate-500">Solicitante:</span> {{ $detail->requested_by_name ?? '—' }} ({{ $transfer->requested_at?->format('Y-m-d H:i') }})</div>
             <div class="col-span-2"><span class="text-slate-500">Motivo:</span> {{ $transfer->reason }}</div>
