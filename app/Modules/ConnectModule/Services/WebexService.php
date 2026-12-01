@@ -95,4 +95,48 @@ class WebexService
             return null;
         }
     }
+
+    // NTF-019: lecturas aditivas para verificación de webhooks. No alteran el envío.
+    public function getMessage(string $messageId): ?array
+    {
+        return $this->get('messages/'.urlencode($messageId));
+    }
+
+    public function getRoom(string $roomId): ?array
+    {
+        return $this->get('rooms/'.urlencode($roomId));
+    }
+
+    private function get(string $path): ?array
+    {
+        if (empty($this->token)) {
+            Log::warning('WebexService: Token no configurado.');
+
+            return null;
+        }
+
+        try {
+            $response = Http::withToken($this->token)
+                ->timeout(10)
+                ->get('https://webexapis.com/v1/'.$path);
+
+            if ($response->successful()) {
+                return $response->json();
+            }
+
+            Log::warning('WebexService: Lectura fallida', [
+                'path' => $path,
+                'status' => $response->status(),
+            ]);
+
+            return null;
+        } catch (\Exception $e) {
+            Log::warning('WebexService: Excepción en lectura', [
+                'path' => $path,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
 }
