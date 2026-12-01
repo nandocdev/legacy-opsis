@@ -9,6 +9,7 @@ use App\Modules\InventoryModule\Enums\AssetStatus;
 use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\Asset;
 use App\Modules\InventoryModule\Models\AssetAssignment;
+use App\Modules\InventoryModule\Models\AssetDisposal;
 use App\Modules\InventoryModule\Models\AssetMaintenance;
 use App\Modules\InventoryModule\Models\AssetTransfer;
 use Illuminate\Support\Facades\DB;
@@ -38,6 +39,10 @@ trait GuardsAssetMaintenance
 
         if (AssetTransfer::query()->forAsset((int) $asset->id)->open()->exists()) {
             throw AssetDomainException::openTransferExists($asset->code);
+        }
+
+        if (AssetDisposal::query()->forAsset((int) $asset->id)->open()->exists()) {
+            throw AssetDomainException::openDisposalExists($asset->code);
         }
     }
 

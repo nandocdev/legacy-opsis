@@ -67,6 +67,7 @@ trait GuardsAssetAudit
             'transfer' => 'asset_transfers',
             'maintenance' => 'asset_maintenances',
             'assignment' => 'asset_assignments',
+            'disposal' => 'asset_disposals',
             default => null,
         };
 

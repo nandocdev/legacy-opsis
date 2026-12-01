@@ -17,6 +17,7 @@ enum AssetMovementType: string
     case DocumentAttached = 'document_attached';
     case MaintenanceReceived = 'maintenance_received';
     case MaintenanceClosed = 'maintenance_closed';
+    case Disposed = 'disposed';
     case Other = 'other';
 
     public function label(): string
@@ -33,6 +34,7 @@ enum AssetMovementType: string
             self::DocumentAttached => 'Documentación vinculada',
             self::MaintenanceReceived => 'Recepción a mantenimiento',
             self::MaintenanceClosed => 'Cierre de mantenimiento',
+            self::Disposed => 'Baja patrimonial',
             self::Other => 'Otro',
         };
     }

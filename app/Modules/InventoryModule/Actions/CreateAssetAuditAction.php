@@ -88,6 +88,29 @@ class CreateAssetAuditAction
                 throw AssetDomainException::auditScopeInvalid('algunos activos de la selección no existen');
             }
         }
+
+        if ($this->countInScope($dto) === 0) {
+            throw AssetDomainException::auditScopeInvalid('el alcance seleccionado no incluye ningún activo inventariable');
+        }
+    }
+
+    private function countInScope(CreateAssetAuditDTO $dto): int
+    {
+        $query = DB::table('assets')->whereNull('deleted_at')->where('status', '!=', 'retired');
+
+        if ($dto->scopeType === AssetAuditScope::Unit) {
+            $query->where('organizational_unit_id', $dto->scopeUnitId);
+        }
+
+        if ($dto->scopeType === AssetAuditScope::Location) {
+            $query->where('location_id', $dto->scopeLocationId);
+        }
+
+        if ($dto->scopeType === AssetAuditScope::Selection) {
+            $query->whereIn('id', $dto->scopeAssetIds ?? []);
+        }
+
+        return (int) $query->count();
     }
 
     private function nextNumber(): string

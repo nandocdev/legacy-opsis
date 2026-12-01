@@ -18,7 +18,7 @@ class MaintenanceCancelForm extends Form
     {
         return [
             'cancellation_reason' => ['required', 'string', 'min:5', 'max:2000'],
-            'resolution_status' => ['nullable', 'string', 'in:available,assigned,damaged,retired'],
+            'resolution_status' => ['nullable', 'string', 'in:available,assigned,damaged'],
             'resolution_condition' => ['nullable', 'string', 'in:new,good,fair,poor,unserviceable'],
         ];
     }

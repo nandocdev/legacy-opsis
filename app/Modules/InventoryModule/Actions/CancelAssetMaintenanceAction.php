@@ -53,7 +53,7 @@ class CancelAssetMaintenanceAction
                     throw AssetDomainException::maintenanceResolutionRequired();
                 }
 
-                if (! in_array($dto->resolutionStatus, [AssetStatus::Available, AssetStatus::Assigned, AssetStatus::Damaged, AssetStatus::Retired], true)) {
+                if (! in_array($dto->resolutionStatus, [AssetStatus::Available, AssetStatus::Assigned, AssetStatus::Damaged], true)) {
                     throw AssetDomainException::invalidMaintenanceResult($dto->resolutionStatus->value);
                 }
 
@@ -63,37 +63,17 @@ class CancelAssetMaintenanceAction
                 $hasActiveAssignment = AssetAssignment::query()->forAsset($asset->id)->active()->exists();
 
                 $allowed = $hasActiveAssignment
-                    ? [AssetStatus::Assigned, AssetStatus::Damaged, AssetStatus::Retired]
-                    : [AssetStatus::Available, AssetStatus::Damaged, AssetStatus::Retired];
+                    ? [AssetStatus::Assigned, AssetStatus::Damaged]
+                    : [AssetStatus::Available, AssetStatus::Damaged];
 
                 if (! in_array($dto->resolutionStatus, $allowed, true)) {
                     throw AssetDomainException::maintenanceResultIncompatibleWithCustody($dto->resolutionStatus->value);
-                }
-
-                if ($dto->resolutionStatus === AssetStatus::Retired && $hasActiveAssignment) {
-                    $current = AssetAssignment::query()->forAsset($asset->id)->active()->lockForUpdate()->first();
-                    if ($current !== null) {
-                        $current->fill([
-                            'ended_at' => now(),
-                            'ended_by' => $dto->cancelledBy,
-                            'end_reason' => "Cancelación de mantenimiento {$maintenance->maintenance_number}",
-                        ]);
-                        $current->save();
-                    }
                 }
 
                 $asset->fill([
                     'status' => $dto->resolutionStatus->value,
                     'condition' => $dto->resolutionCondition->value,
                 ]);
-
-                if ($dto->resolutionStatus === AssetStatus::Retired) {
-                    $asset->fill([
-                        'custodian_type' => null,
-                        'custodian_employee_id' => null,
-                        'custodian_unit_id' => null,
-                    ]);
-                }
 
                 $asset->save();
 

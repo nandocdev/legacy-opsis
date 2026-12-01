@@ -23,7 +23,7 @@ class MaintenanceCloseForm extends Form
     public function rules(): array
     {
         return [
-            'result_status' => ['required', 'string', 'in:available,assigned,damaged,retired'],
+            'result_status' => ['required', 'string', 'in:available,assigned,damaged'],
             'condition_at_close' => ['required', 'string', 'in:new,good,fair,poor,unserviceable'],
             'labor_cost' => ['nullable', 'numeric', 'min:0'],
             'materials_cost' => ['nullable', 'numeric', 'min:0'],

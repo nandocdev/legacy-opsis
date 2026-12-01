@@ -39,7 +39,9 @@ class DetermineTransferApprovalRequirementAction
         }
 
         if ($custodianChanged) {
-            return ['transfer_type' => AssetTransferType::CustodianChange, 'requires_approval' => true];
+            // La transferencia de custodia es una acción directa con confirmación:
+            // no pasa por aprobación, se ejecuta al confirmar.
+            return ['transfer_type' => AssetTransferType::CustodianChange, 'requires_approval' => false];
         }
 
         return ['transfer_type' => AssetTransferType::LocationChange, 'requires_approval' => false];

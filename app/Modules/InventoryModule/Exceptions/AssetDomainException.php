@@ -140,7 +140,7 @@ class AssetDomainException extends RuntimeException
 
     public static function invalidMaintenanceResult(string $status): self
     {
-        return new self("Estado operativo resultante inválido: {$status}. Valores admitidos: available, assigned, damaged o retired.");
+        return new self("Estado operativo resultante inválido: {$status}. Valores admitidos: available, assigned o damaged. La baja definitiva requiere UC-INV-050.");
     }
 
     public static function maintenanceResultIncompatibleWithCustody(string $status): self
@@ -211,5 +211,75 @@ class AssetDomainException extends RuntimeException
     public static function auditCorrectiveReferenceInvalid(string $type, int $id): self
     {
         return new self("La referencia correctiva {$type} #{$id} no existe.");
+    }
+
+    public static function invalidDisposalTransition(string $number, string $from, string $action): self
+    {
+        return new self("La disposición {$number} en estado {$from} no admite la acción {$action}.");
+    }
+
+    public static function disposalNotEligible(string $code, string $detail): self
+    {
+        return new self("El bien {$code} no es elegible para disposición: {$detail}.");
+    }
+
+    public static function openDisposalExists(string $code): self
+    {
+        return new self("El bien {$code} ya tiene una disposición activa en proceso.");
+    }
+
+    public static function disposalMatrixViolation(string $reason, string $method): self
+    {
+        return new self("El método {$method} no es admisible para el motivo {$reason}.");
+    }
+
+    public static function disposalJustificationRequired(): self
+    {
+        return new self('La justificación de la disposición es obligatoria (mínimo 10 caracteres; 20 para otro motivo).');
+    }
+
+    public static function disposalEvidenceRequired(): self
+    {
+        return new self('La ejecución exige al menos un documento de respaldo para este motivo y método.');
+    }
+
+    public static function disposalAssessmentRequired(string $number): self
+    {
+        return new self("La disposición {$number} exige una evaluación técnica registrada antes de aprobar.");
+    }
+
+    public static function disposalSelfApprovalNotAllowed(): self
+    {
+        return new self('El solicitante no puede aprobar su propia disposición.');
+    }
+
+    public static function disposalRejectionReasonRequired(): self
+    {
+        return new self('El rechazo de una disposición exige registrar el motivo.');
+    }
+
+    public static function disposalCancellationReasonRequired(): self
+    {
+        return new self('La cancelación de una disposición exige registrar el motivo.');
+    }
+
+    public static function disposalSourceNotFound(string $type, int $id): self
+    {
+        return new self("La referencia de origen {$type} #{$id} no existe.");
+    }
+
+    public static function catalogDuplicateCode(string $code): self
+    {
+        return new self("Ya existe un registro de catálogo con el código {$code}.");
+    }
+
+    public static function catalogInUse(string $label): self
+    {
+        return new self("No se puede desactivar {$label}: tiene bienes asociados.");
+    }
+
+    public static function catalogCycleNotAllowed(): self
+    {
+        return new self('La ubicación padre genera un ciclo en la jerarquía.');
     }
 }
