@@ -17,6 +17,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PanamaGeographySeeder::class,
             OrganizationModuleSeeder::class,
+            InventoryCatalogSeeder::class,
             EmploymentStatusSeeder::class,
             RolesAndPermissionsSeeder::class,
             QualityModuleSeeder::class,
