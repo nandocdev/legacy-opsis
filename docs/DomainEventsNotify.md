@@ -1,472 +1,991 @@
-Excelente. La idea de WFM Alerts encaja muy bien con la arquitectura modular de OPSIS. Yo no lo trataría simplemente como un bot de Webex que envía mensajes, sino como un canal de notificaciones de eventos de dominio, con Webex como adaptador de entrega.
+Plan de implementación — NotificationModule (OPSIS / WFM Alerts)
+Objetivo: implementar un sistema centralizado de notificaciones, basado en eventos, desacoplado de los módulos de OPSIS y con Webex como primer canal de entrega.
 
-El bot no debería conocer las reglas de negocio de OPSIS. Debería recibir notificaciones y entregarlas.
+El plan está diseñado para ejecutarse sobre la arquitectura modular existente de OPSIS, aprovechando los eventos ya identificados en DomainEventsNotify.md, sin reconstruir los mecanismos existentes ni introducir abstracciones prematuras.
+Resultado esperado del MVP
+- OPSIS registra notificaciones originadas por eventos de dominio.
+- Resuelve destinatarios de manera consistente.
+- Entrega mensajes mediante el bot Webex existente.
+- Permite vincular la cuenta OPSIS con Webex.
+- Gestiona errores, reintentos e idempotencia.
+- Mantiene historial de notificaciones y entregas.
+- Permite administrar las notificaciones habilitadas.
 
-Esto permite que cualquier módulo del sistema genere un evento y, si ese evento amerita una notificación, OPSIS la envíe al usuario, grupo o espacio de Webex correspondiente.
-1. Arquitectura propuesta
-OPSIS — Módulos de dominio
-WFM · Operations · Connect · Personnel · Quality · Workflow
-Eventos de dominio
-EmployeeCreated · AttendanceIncidentRegistered · SchedulePublished...
-Notification Application Layer
-Listeners · Notification Dispatcher · Policies · Recipient Resolver
+1. Alcance de implementación
+Incluido en el MVP
+Componente	Alcance
+NotificationModule	Módulo transversal de notificaciones
+Event integration	Integración con eventos existentes
+Notification Registry	Persistencia de notificaciones
+Recipients	Resolución y asociación de destinatarios
+Webex	Canal inicial
+Identity linking	Vinculación OPSIS ↔ Webex
+Delivery	Jobs, retries, tracking
+Administration	Configuración de tipos de notificación
+Preferences	Preferencias básicas
+History	Registro de entregas y errores
+Security	Autorización y validación
+Testing	Pruebas unitarias e integración
 
-Notification Registry
-Eventos, destinatarios, estado y trazabilidad
+Fuera del MVP
+- Motor de reglas dinámico genérico.
+- SMS.
+- Push notifications.
+- Integración con múltiples bots.
+- Bot interactivo para ejecutar acciones de negocio.
+- Escalamiento configurable de múltiples niveles.
+- Editor visual de plantillas.
+- Envío masivo arbitrario.
+- Campañas de notificaciones.
+- Analítica avanzada.
 
-Queue / Jobs
-Entrega asíncrona, reintentos y control
-
-
-
-Webex Notification Channel
-
-
-
-
-
-
-
-
-
-
-Webex Bot
-API · Mensajes · Spaces
-
-
-Usuario
-DM
-
-Supervisor
-DM
-
-Space
-Equipo
-
-
-
-
-2. ¿Qué eventos podría notificar OPSIS?
-La clave sería construir el catálogo de notificaciones a partir de los eventos reales de los módulos.
-Leyenda: ✅ existe en código · ⚠️ propuesto (no existe en código) · 🔄 existe con otro nombre · 🧩 sin evento, notificación directa.
-
-PersonnelModule — 11 eventos reales (`app/Modules/PersonnelModule/Events/`)
-Evento	Notificación	Estado / Origen real
-EmployeeCreated	Nuevo empleado registrado	✅ `CreateEmployeeAction.php:102`
-EmployeeUpdated	Datos del empleado actualizados	✅ `UpdateEmployeeAction.php:62`, `TransferEmployeeToTeamAction.php:66,87,117`
-EmployeeDeleted	Baja de empleado	✅ `DeleteEmployeeAction.php:18`
-TeamUpdated	Cambios en equipo	✅ `UpdateTeamAction.php:35`
-TeamStatusToggled	Equipo activado/desactivado	✅ NUEVO — `ToggleTeamStatusAction.php:29`
-EmployeeTransferred	Cambio de equipo / unidad	🔄 NUEVO — reemplaza a `EmployeeAssignedToTeam` propuesto. `TransferEmployeeAction.php:73` (payload: previous/newUnitId, reason)
-EmployeeOrganizationalUnitAssigned	Asignación a unidad organizativa	✅ NUEVO — `AssignEmployeeToOrganizationalUnitAction.php:69`
-EmployeeOrganizationalAssignmentEnded	Fin de asignación organizativa	✅ NUEVO — `EndEmployeeOrganizationalAssignmentAction.php:38`
-EmployeeSupervisorAssigned	Supervisor asignado	✅ NUEVO — `AssignEmployeeSupervisorAction.php:85`
-EmployeeSupervisorChanged	Cambio de supervisor	✅ NUEVO — `AssignEmployeeSupervisorAction.php:77`
-EmployeeSupervisorRemoved	Supervisor retirado	✅ NUEVO — `RemoveEmployeeSupervisorAction.php:41`
-EmployeeAssignedToTeam	Cambio de equipo	⚠️ NO EXISTE — usar `EmployeeTransferred` / `EmployeeOrganizationalUnitAssigned`
-
-WfmModule + Shared Events — 13 eventos reales (`app/Shared/Events/`, disparados desde WfmModule)
-Evento	Notificación	Estado / Origen real
-LeaveRequestCreated	Nueva solicitud de vacaciones/permisos	🔄 existe como `LeaveRequestCreated` (no `LeaveRequestSubmitted`). `CreateLeaveRequestAction.php:31`
-LeaveRequestDecision (approved)	Solicitud aprobada	🔄 existe como `LeaveRequestDecision(status=approved)` (no `LeaveRequestApproved`). `ApproveLeaveRequestAction.php:35`
-LeaveRequestDecision (rejected)	Solicitud rechazada	🔄 existe como `LeaveRequestDecision(status=rejected)`. `RejectLeaveRequestAction.php:35`
-ShiftSwapRequested	Solicitud de cambio de turno	✅ `RequestShiftSwap.php:173`, `SwapManagement.php:798`
-ShiftSwapAccepted	Solicitud aceptada por par	✅ NUEVO — `SwapRequestHistory.php:123`, `SwapManagement.php:345`
-ShiftSwapRejectedByPeer	Solicitud rechazada por par	✅ NUEVO — `SwapRequestHistory.php:195`, `SwapManagement.php:387`
-ShiftSwapApproved	Cambio de turno aprobado	✅ `ApproveShiftSwapAction.php:43` (3 listeners: aplica swap + mail + notificación)
-ShiftSwapRejected	Cambio rechazado por WFM	✅ NUEVO — `RejectShiftSwapAction.php:43`
-ShiftSwapCancelled	Solicitud cancelada por empleado	✅ NUEVO — `SwapRequestHistory.php:86`, `SwapManagement.php:449`
-ShiftSwapRevoked	Intercambio aprobado revocado	✅ NUEVO — `RevokeApprovedSwapAction.php:83`
-WeeklySchedulePublished	Horario publicado	🔄 existe como `WeeklySchedulePublished` (no `SchedulePublished`). `PublishWeeklyScheduleAction.php:32`
-ScheduleAssignmentUpdated	Cambio puntual de asignación	✅ NUEVO — `UpdateEmployeeDayAssignmentAction.php:35`, `AssignTeamWeeklyScheduleAction.php:120`
-ScheduleExceptionCreated	Excepción de horario registrada	⚠️ NO EXISTE como evento (solo `SaveScheduleExceptionAction` sin dispatch)
-
-OperationsModule — 2 eventos + subsistema Alerts (sin eventos Laravel)
-Evento	Notificación	Estado / Origen real
-AttendanceIncidentRegistered	Incidencia de asistencia	✅ `ReconcileEmployeeAttendanceAction.php:154`
-AdherenceAlertTriggered	Incidencia de adherencia	✅ pero MUERTO — registrado en Provider, jamás disparado. Reemplazado por `Alerts/`
-AlertTriggered (notificación directa)	Alerta operacional	🧩 NUEVO — sin evento intermedio. `BaseAlertEvaluator::trigger()` → `AlertTriggeredNotification` (reglas: `adherence.alert`, `agent.no_login`, `agent.break_exceeded`, `agent.lunch_exceeded`, `agent.unexpected_logout`, `agent.upcoming_shift_reminder`)
-AlertEscalated (notificación directa)	Workflow escalado / alerta escalada	🧩 NUEVO — `BaseAlertEvaluator::checkEscalation()` → `AlertEscalatedNotification` por rol
-OperationalAlertTriggered	Alerta operacional	⚠️ NO EXISTE — usar `AlertTriggered`
-QueueThresholdExceeded	Umbral de cola superado	⚠️ NO EXISTE — cubrir con `AlertRule event_type` futuro
-AgentAdherenceAlert	Incidencia de adherencia	⚠️ NO EXISTE con ese nombre — usar `AdherenceAlertTriggered` (muerto) o regla `adherence.alert`
-StaffingCoverageAlert	Déficit de cobertura	⚠️ NO EXISTE
-
-ConnectModule — 1 evento real
-Evento	Notificación	Estado / Origen real
-SyncFailed	Fallo en integración / sincronización	🔄 NUEVO — reemplaza a `IntegrationFailureDetected`. `app/Shared/Events/SyncFailed.php` disparado en 7 sitios (`CuicRealtimeSyncJob.php:50`, `CuicSyncCommand.php:95,165`, `FinesseSync*`, `AutoImportUccxCommand.php:108`) → `SendSyncFailedNotification` a `ferncastillo@css.gob.pa`
-CallRecordCreated	Nuevo registro de llamada	⚠️ NO EXISTE
-QueueStatusChanged	Cambio de estado de cola	⚠️ NO EXISTE
-ChannelIncidentDetected	Incidencia de canal	⚠️ NO EXISTE
-
-QualityModule — 8 eventos reales (`app/Modules/QualityModule/Events/`)
-Evento	Notificación	Estado / Origen real
-EvaluationCreated	Evaluación finalizada	🔄 existe como `EvaluationCreated` (no `EvaluationCompleted`). `StoreEvaluationAction.php:221`, `FinalizeEvaluationAction.php:38` vía `afterCommit`
-FeedbackAdded	Feedback enviado	🔄 existe como `FeedbackAdded` (no `EvaluationFeedbackSubmitted`). `StoreFeedbackAction.php:45`
-CalibrationCreated	Calibración programada/registrada	🔄 existe como `CalibrationCreated` (no `CalibrationSessionScheduled`). `StoreCalibrationAction.php:49`
-CoachingSessionScheduled	Coaching programado	✅ NUEVO — `ScheduleCoachingSessionAction.php:42`
-CoachingSessionCompleted	Coaching completado	✅ NUEVO — `CompleteCoachingSessionAction.php:56`
-CoachingCommitmentAssigned	Compromiso asignado	✅ NUEVO — `CreateCoachingCommitmentAction.php:56`
-ImprovementPlanCreated	Plan de mejora creado	✅ NUEVO — `CreateImprovementPlanAction.php:92`
-CriteriaVersionCreated	Nueva versión de criterios	✅ NUEVO — `CreateCriteriaVersionAction.php:46` (solo auditoría)
-
-WorkflowsModule — 3 eventos reales, sin listeners (`app/Modules/WorkflowsModule/Events/`)
-Evento	Notificación	Estado / Origen real
-WorkflowSubmitted	Aprobación pendiente	🔄 existe como `WorkflowSubmitted` (no `ApprovalRequested`). `SubmitWorkflowAction.php:37`
-WorkflowApproved	Aprobación completada	🔄 existe como `WorkflowApproved` (no `ApprovalCompleted`). `ApproveWorkflowAction.php:34` (solo cuando no quedan pasos pendientes)
-WorkflowRejected	Aprobación rechazada	✅ NUEVO — `RejectWorkflowAction.php:30`
-ApprovalAssigned	Aprobación asignada	⚠️ NO EXISTE (extensible: notificar a `approverIds` al crear `WorkflowApproval`)
-WorkflowEscalated	Workflow escalado	⚠️ NO EXISTE
-
-OrganizationModule — 14 eventos reales, SIN catálogo previo (`app/Modules/OrganizationModule/Events/`)
-Evento	Notificación	Estado / Origen real
-OrganizationalUnitCreated	Unidad organizativa creada	✅ NUEVO — `CreateOrganizationalUnitAction.php:46`
-OrganizationalUnitUpdated	Unidad actualizada	✅ NUEVO — `UpdateOrganizationalUnitAction.php:47`
-OrganizationalUnitMoved	Unidad movida de padre	✅ NUEVO — `MoveOrganizationalUnitAction.php:65`
-OrganizationalUnitActivated / Deactivated	Unidad activada/desactivada	✅ NUEVO — `Activate/DeactivateOrganizationalUnitAction.php`
-OrganizationalUnitResponsibleAssigned / Changed / ResponsibilityEnded	Responsable asignado/cambiado/cesado	✅ NUEVO — `Assign/Change/End...ResponsibleAction.php` → consume `CoreModule SyncOrganizationalResponsibilityScopeListener`
-DepartmentUpdated / DepartmentStatusToggled	Departamento actualizado / activado	✅ NUEVO — legacy `Update/ToggleDepartmentAction.php`
-DirectorateUpdated / DirectorateStatusToggled	Dirección actualizada / activada	✅ NUEVO — legacy
-PositionUpdated / PositionStatusToggled	Cargo actualizado / activado	✅ NUEVO — legacy
-
-InventoryModule — 36 eventos reales, SIN catálogo previo (`app/Modules/InventoryModule/Events/`, `readonly class` sin Dispatchable, sin listeners)
-Evento	Notificación	Estado / Origen real
-AssetRegistered / AssetUpdated	Activo registrado / actualizado	✅ NUEVO — `Create/UpdateAssetAction.php`
-AssetAssigned / AssetReturned	Activo asignado / devuelto	✅ NUEVO — `Assign/ReturnAssetAction.php`
-AssetTransferRequested / Transferred / Approved / Rejected / Cancelled	Transferencia solicitada / ejecutada / aprobada / rechazada / cancelada	✅ NUEVO (5) — `Create/Approve/Reject/CancelAssetTransferAction.php`
-AssetMaintenanceRequested / Scheduled / Started / Received / Completed / Closed / Cancelled	Mantenimiento solicitado / programado / iniciado / recibido / completado / cerrado / cancelado	✅ NUEVO (7) — `Create/Schedule/Start/Receive/Complete/Close/CancelAssetMaintenanceAction.php`
-AssetAuditCreated / Scheduled / Started / SubmittedForReview / Approved / Rejected / Cancelled / Closed	Auditoría creada / programada / iniciada / enviada a revisión / aprobada / rechazada / cancelada / cerrada	✅ NUEVO (8) — `Create/Schedule/Start/...AssetAuditAction.php`
-AssetAuditItemVerified / FindingRegistered / FindingResolved	Ítem verificado / hallazgo registrado / resuelto	✅ NUEVO (3)
-AssetDisposalCreated / Submitted / ReviewStarted / Assessed / Approved / Rejected / Cancelled / Executed	Baja creada / enviada / en revisión / evaluada / aprobada / rechazada / cancelada / ejecutada	✅ NUEVO (8) — `Create/Submit/...AssetDisposalAction.php`
-
-CommunicationsModule — 5 eventos reales, SIN catálogo previo (`app/Modules/CommunicationsModule/Events/`)
-Evento	Notificación	Estado / Origen real
-MentionCreated	Mención a usuario	✅ NUEVO — `Mention.php:112 (booted::created)` + `ProcessMentionsAction.php:64` (riesgo doble dispatch) → `SendMentionNotificationListener`
-CommentCreated	Comentario creado/publicado	✅ NUEVO — `CreateCommentAction.php:37`, `Comment.php:96 publish()` → `SendCommentNotificationListener`
-ReactionAdded	Reacción agregada	✅ NUEVO — `ToggleReactionAction.php:50`, `Reaction.php:75` → `SendReactionNotificationListener`
-CommentDeleted	Comentario eliminado	✅ NUEVO — sin listener (`Comment.php:115`)
-ReactionRemoved	Reacción retirada	✅ NUEVO — sin listener (`ToggleReactionAction.php:38`)
-
-Módulos SIN eventos de dominio propios (verificado por grep):
-- HelpdeskModule, DirectoryModule, KnowledgeModule, GeoModule, ReportingModule, DocumentationModule, FilesystemModule: sin `Events/`, sin `event()`/`dispatch()`, sin listeners/notificaciones.
-- AnalyticsModule: sin eventos propios; consume `EmployeeOrganizationalUnitAssigned|EmployeeTransferred|EmployeeOrganizationalAssignmentEnded` → `SyncEmployeeSnapshotListener`.
-- AuditModule: sin eventos propios; consume 5 Shared (`LeaveRequestCreated`, `LeaveRequestDecision`, `WeeklySchedulePublished`, `ShiftSwapApproved`, `ShiftSwapRevoked`) → listeners `Audit*Listener` (`ShouldQueue`, escriben `AuditLog`).
-- CoreModule: sin eventos propios; consume `OrganizationalUnitResponsibleAssigned/Changed/Ended` → `SyncOrganizationalResponsibilityScopeListener` + `Login` framework → `UpdateLastLoginAtListener`. Notificaciones directas (`ResetPassword`, `PasswordChanged`, `MaintenanceMode`) sin evento.
-
-Estos son eventos propuestos para el catálogo, no una afirmación de que todos existan actualmente en el código. La columna Estado indica verificación contra código al 2026-12-01: ✅/🔄/🧩 existen o tienen equivalente; ⚠️ no existen y requieren nuevo evento o regla.
-
-
-3. El bot debe ser un canal, no el sistema de notificaciones
-Yo conservaría la lógica central de notificaciones en OPSIS y haría que Webex sea uno de varios canales posibles.
+2. Arquitectura de implementación
 
 ```mermaid
 flowchart TD
-    A[Domain Event]:::blue --> B[Notification Listener]:::teal
-    B --> C[Notification Dispatcher]:::teal
-    C --> D[Resolve Recipients]:::orange
-    D --> E[Notification Policy]:::orange
-    E --> F[Notification Queue]:::purple
-    F --> G[Webex Channel]:::blue
-    F --> H[Other Channels]:::gray
-    G --> I[Webex Bot API]:::blue
-    I --> J[User / Space]:::green
-
-    classDef blue fill:#2563eb,color:#fff
-    classDef teal fill:#0d9488,color:#fff
-    classDef orange fill:#d97706,color:#fff
-    classDef purple fill:#7c3aed,color:#fff
-    classDef gray fill:#64748b,color:#fff
-    classDef green fill:#16a34a,color:#fff
-```
-
-Esto significa que, en el futuro, un evento podría enviar una notificación por:
-- Webex — notificación interactiva.
-- Email — comunicación formal.
-- Notificación interna — campana de OPSIS.
-- Push — eventualmente.
-- SMS — para eventos excepcionales.
-Sin modificar el módulo de origen.
-
-1. Cómo estructuraría el módulo
-A partir de la arquitectura modular que estás definiendo para OPSIS, evitaría que Webex se convierta en otro módulo que importe directamente los modelos de todos los demás. La integración debería consumir contratos de eventos y servicios de aplicación. 
-
-Si mantienes el nombre CommunicationsModule, no lo convertiría en dueño de este mecanismo. Lo distinguiría claramente de la comunicación editorial (noticias, anuncios, encuestas).
-
-Podrías crear un módulo independiente:
-
-NotificationModule
-NotificationModule/
-├── Domain/
-│   ├── Events/
-│   ├── Entities/
-│   ├── Enums/
-│   ├── Policies/
-│   └── ValueObjects/
-│
-├── Application/
-│   ├── Contracts/
-│   │   ├── NotificationChannelInterface.php
-│   │   └── RecipientResolverInterface.php
-│   ├── DTOs/
-│   │   ├── NotificationMessage.php
-│   │   └── NotificationRecipient.php
-│   ├── Actions/
-│   │   ├── DispatchNotificationAction.php
-│   │   ├── SendNotificationAction.php
-│   │   └── RegisterNotificationAction.php
-│   ├── Services/
-│   │   ├── NotificationDispatcher.php
-│   │   └── NotificationPolicyService.php
-│   ├── Listeners/
-│   └── Jobs/
-│       └── DeliverNotificationJob.php
-│
-├── Infrastructure/
-│   ├── Channels/
-│   │   └── Webex/
-│   │       ├── WebexBotChannel.php
-│   │       ├── WebexApiClient.php
-│   │       └── WebexMessageFormatter.php
-│   ├── Persistence/
-│   ├── Models/
-│   ├── Repositories/
-│   └── Providers/
-│
-└── Presentation/
-    ├── Livewire/
-    ├── Controllers/
-    └── Views/
-
-
-Es una estructura conceptual; los nombres y agrupaciones definitivos deberían ajustarse a tus convenciones vigentes.
-
-5. ¿Cómo se vería una notificación?
-Supongamos que un operador llega tarde y OPSIS registra una incidencia.
-Evento
-AttendanceIncidentRegistered
-Receptor
-El empleado afectado.
-Mensaje de Webex
-
-
-
-
-
-
-
-
-
-
-OPSIS | WFM Alerts
-Bot · Mensaje directo
-
-
-⚠️ Incidencia de asistencia
-
-Se ha registrado una incidencia de tardanza en tu jornada laboral.
-
-Empleado
-
-Juan Pérez
-
-Fecha
-
-01 de diciembre de 2026
-
-Tipo
-
-Tardanza
-
-Detalle
-
-Entrada registrada fuera del horario programado.
-
-Ver detalle en OPSIS
-
-
-El mensaje no debe ser la fuente de verdad. La fuente de verdad sigue siendo OPSIS.
-
-6. Identificación de usuarios de OPSIS en Webex
-Esta es una de las decisiones más importantes.
-
-El bot necesita saber a quién enviar cada notificación.
-
-No usaría nombres ni correos improvisados en los eventos. Implementaría un mecanismo de asociación entre la identidad de OPSIS y la identidad de Webex.
-Propuesta
-Una tabla conceptual notification_channel_accounts:
-Campo	Propósito
-id	Identificador
-user_id	Usuario OPSIS
-channel	webex
-external_user_id	Identificador de Webex
-external_email	Email de Webex, si aplica
-is_verified	Asociación validada
-is_active	Estado de asociación
-linked_at	Fecha de asociación
-
-El identificador externo debería ser el mecanismo principal de entrega, no el email, una vez que el usuario haya sido vinculado.
-Flujo de vinculación
-
-
-```mermaid
-flowchart TD
-    A[Usuario autenticado en OPSIS]:::blue --> B[Solicitar vinculación Webex]:::teal
-    B --> C[Generar código temporal]:::orange
-    C --> D[Usuario envía código al bot]:::purple
-    D --> E[Validar código]:::orange
-    E --> F[Asociar identidad Webex]:::green
-    F --> G[Activar notificaciones]:::green
-
-    classDef blue fill:#2563eb,color:#fff
-    classDef teal fill:#0d9488,color:#fff
-    classDef orange fill:#d97706,color:#fff
-    classDef purple fill:#7c3aed,color:#fff
-    classDef green fill:#16a34a,color:#fff
+    A[OPSIS Domain Modules] --> B[Domain Events]
+    B --> C[Notification Listeners]
+    C --> D[Notification Application Layer]
+    D --> E[Notification Registry]
+    D --> F[Recipient Resolver]
+    D --> G[Notification Policy]
+    D --> H[Delivery Queue]
+    H --> I[Webex Channel]
+    H --> J[Future Channels]
+    I --> K[Webex Bot API]
+    K --> L[Webex Users / Spaces]
 ```
 
 
-Esto evitaría depender de configuraciones manuales y permitiría que cada usuario vincule su cuenta.
-
-1. Administración de notificaciones
-También plantearía un pequeño panel administrativo en OPSIS.
-notifications.admin
-Centro de configuración
-24
-Tipos de notificación
-
-68
-Usuarios vinculados
-
-1,245
-Notificaciones entregadas
-
-3
-Entrega fallida
+Responsabilidades
+Componente	Responsabilidad
+Domain Modules	Emitir hechos de negocio
+Listeners	Adaptar los eventos al sistema de notificaciones
+Application Layer	Crear, procesar y despachar notificaciones
+Policy	Determinar si se notifica y bajo qué condiciones
+Recipient Resolver	Identificar destinatarios
+Registry	Persistir notificaciones y entregas
+Jobs	Ejecutar entregas asincrónicas
+Channel	Implementar el protocolo de entrega
+Webex Adapter	Comunicar con Webex
+Presentation	Configurar, consultar y administrar
 
 
+1. Fases de implementación
+Orden recomendado: completar cada fase y sus criterios de aceptación antes de avanzar a la siguiente.
+Fase 0
+Preparación
 
-Vistas sugeridas
-Vista	Propósito
-notifications.admin	Dashboard del centro de notificaciones
-notifications.event-catalog	Catálogo de eventos notificables
-notifications.rules	Reglas de envío y destinatarios
-notifications.channels	Configuración de canales
-notifications.webex-accounts	Usuarios vinculados a Webex
-notifications.delivery-history	Historial de entregas
-notifications.delivery-detail	Detalle de entrega, error y reintentos
-notifications.preferences	Preferencias de notificación del usuario
+Auditoría de integración y decisiones técnicas
+
+Duración orientativa: 1 sesión de desarrollo
+
+Objetivo
+Verificar los contratos existentes, el bot Webex y las convenciones del repositorio antes de modificar código.
+Tareas
+- [ ] Revisar DomainEventsNotify.md.
+- [ ] Verificar los eventos seleccionados en código.
+- [ ] Revisar la integración Webex existente (WFM Alerts).
+- [ ] Verificar configuración, credenciales y mecanismo de envío.
+- [ ] Identificar los mecanismos actuales de eventos, listeners y Jobs.
+- [ ] Revisar la infraestructura de colas de Laravel.
+- [ ] Revisar Identity/Core para determinar cómo identificar usuarios.
+- [ ] Revisar permisos y convenciones de módulos.
+- [ ] Definir si el bot ya dispone de una estrategia de identificación de destinatarios.
+- [ ] Documentar decisiones arquitectónicas definitivas.
+Decisiones que deben quedar cerradas
+Decisión	Propuesta
+Módulo	NotificationModule
+Primer canal	Webex
+Persistencia	PostgreSQL
+Entrega	Queue Jobs
+Identidad	OPSIS User ↔ Webex Person ID
+Fuente de eventos	Eventos existentes de OPSIS
+Generación	Listener + Application Actions
+Reintentos	Laravel Queue + control de delivery
+Seguridad	Asociación verificada de identidad
+Transacciones	Eventos / listeners tras commit
+Idempotencia	Clave de negocio por notificación
+
+Criterio de aceptación
+El desarrollador conoce exactamente cómo conectar NotificationModule al código existente, sin duplicar servicios, eventos ni mecanismos de integración.
+
+Fase 1
+Fundación
+
+Crear NotificationModule
+
+Objetivo
+Crear la estructura modular, proveedor, contratos y configuración base.
+Estructura propuesta
+src/
+└── NotificationModule/
+    ├── Domain/
+    │   ├── Entities/
+    │   ├── Enums/
+    │   ├── Events/
+    │   ├── Exceptions/
+    │   ├── Policies/
+    │   └── ValueObjects/
+    │
+    ├── Application/
+    │   ├── Actions/
+    │   ├── Contracts/
+    │   ├── DTOs/
+    │   ├── Listeners/
+    │   ├── Services/
+    │   └── Jobs/
+    │
+    ├── Infrastructure/
+    │   ├── Channels/
+    │   │   └── Webex/
+    │   ├── Persistence/
+    │   │   ├── Migrations/
+    │   │   └── Repositories/
+    │   ├── Models/
+    │   ├── Config/
+    │   └── Providers/
+    │
+    └── Presentation/
+        ├── Controllers/
+        ├── Livewire/
+        ├── Routes/
+        └── Views/
 
 
-8. Reglas de distribución
-No todos los eventos deben enviarse a todos los usuarios.
+La estructura es una propuesta de ubicación. Los nombres y agrupaciones deben ajustarse a las convenciones vigentes del repositorio y no deben introducir duplicación de mecanismos ya existentes.
+Tareas
+- [ ] Crear NotificationModuleProvider.
+- [ ] Registrar el módulo.
+- [ ] Registrar configuración.
+- [ ] Registrar rutas si corresponde.
+- [ ] Registrar bindings de contratos.
+- [ ] Definir convenciones de nombres.
+- [ ] Definir las fronteras entre Domain, Application, Infrastructure y Presentation.
+- [ ] Definir permisos iniciales.
+Configuración propuesta
+return [
+    'enabled' => env('NOTIFICATIONS_ENABLED', true),
 
-Propondría que las reglas de distribución contemplen:
-Criterio	Ejemplo
-Usuario	Enviar a un empleado específico
-Rol	Todos los supervisores
-Equipo	Coordinadores de determinado equipo
-Unidad organizativa	Dirección o departamento
-Evento	Solicitud de vacaciones
-Severidad	Informativa, advertencia, crítica
-Canal	Webex
-Horario	Envío inmediato o diferido
-Escalamiento	Si no se atiende, notificar a otro responsable
+    'channels' => [
+        'webex' => [
+            'enabled' => env('NOTIFICATIONS_WEBEX_ENABLED', true),
+        ],
+    ],
 
-Ejemplo de regla
-Regla: Incidencia crítica operacional
+    'queue' => [
+        'connection' => env('NOTIFICATIONS_QUEUE_CONNECTION'),
+        'name' => env('NOTIFICATIONS_QUEUE', 'notifications'),
+    ],
 
-Evento
-
-OperationalAlertTriggered
-
-Severidad
-Critical
-
-Destinatarios
-
-Coordinadores + Backoffice
-
-Canal
-
-Webex
-
-Entrega
-
-Inmediata
-
-Escalamiento
-
-Regla configurada
+    'delivery' => [
+        'max_attempts' => 5,
+    ],
+];
 
 
+La configuración debe integrarse con la estrategia de configuración existente, evitando duplicar valores que ya estén administrados por Laravel o por el sistema.
+Criterio de aceptación
+- El módulo está registrado y operativo.
+- No altera módulos existentes.
+- Las dependencias se resuelven mediante el contenedor.
+- Se pueden ejecutar pruebas del módulo.
 
-9. La estructura de un evento y su notificación
-Un evento de dominio no debe transportar un mensaje de Webex ya construido.
+Fase 2
+Persistencia
 
-Por ejemplo:
-AttendanceIncidentRegistered
+Construir el Notification Registry
+
+Objetivo
+Implementar el modelo de datos que permita registrar notificaciones y controlar las entregas.
+2.1. Tablas
+Propondría inicialmente cinco tablas de dominio y configuración.
+A. notifications
+Representa la notificación lógica generada por OPSIS.
+Campo	Tipo conceptual	Propósito
+id	UUID	Identificador
+event_type	string	Evento que originó la notificación
+event_id	string / nullable	Identificador del evento, si disponible
+source_module	string	Módulo de origen
+subject	string	Título
+body	text	Contenido lógico
+data	JSONB	Contexto estructurado
+severity	enum / string	Nivel
+occurred_at	timestamp	Fecha del hecho
+created_at	timestamp	Registro
+
+No almacenaría necesariamente un body definitivo de Webex en esta tabla. El contenido debe permitir presentación independiente por canal.
+B. notification_recipients
+Representa a los destinatarios de una notificación.
+Campo	Tipo conceptual	Propósito
+id	UUID	Identificador
+notification_id	UUID	Notificación
+user_id	FK	Usuario OPSIS
+status	string / enum	Estado lógico
+read_at	timestamp / nullable	Lectura, cuando aplique
+created_at	timestamp	Registro
+
+El estado de lectura es útil si posteriormente se incorpora el centro interno de notificaciones. No debe confundirse con la entrega de Webex.
+C. notification_deliveries
+Representa la entrega de una notificación por un canal.
+Campo	Tipo conceptual	Propósito
+id	UUID	Identificador
+notification_recipient_id	UUID	Destinatario
+channel	string	Canal
+status	string / enum	Estado
+attempts	integer	Intentos
+external_message_id	string / nullable	ID externo
+last_error	text / nullable	Último error
+sent_at	timestamp / nullable	Fecha de envío
+delivered_at	timestamp / nullable	Fecha confirmada si aplica
+failed_at	timestamp / nullable	Fecha de fallo
+next_retry_at	timestamp / nullable	Reintento
+created_at	timestamp	Registro
+
+D. notification_channel_accounts
+Vinculación entre OPSIS y Webex.
+Campo	Tipo conceptual	Propósito
+id	UUID	Identificador
+user_id	FK	Usuario OPSIS
+channel	string	Webex
+external_user_id	string	ID externo
+external_email	string / nullable	Email
+is_verified	boolean	Validación
+is_active	boolean	Estado
+linked_at	timestamp / nullable	Vinculación
+
+E. notification_types
+Catálogo de tipos de notificación habilitados.
+Campo	Tipo conceptual	Propósito
+id	UUID / PK	Identificador
+code	string unique	Código
+name	string	Nombre
+description	text / nullable	Descripción
+source_module	string	Módulo
+event_type	string	Evento
+severity	string	Nivel
+is_enabled	boolean	Estado
+created_at	timestamp	Registro
+updated_at	timestamp	Actualización
+
+2.2. Consideraciones de diseño
+- UUID como identificadores cuando corresponda según las convenciones de OPSIS.
+- Foreign keys donde sean viables.
+- Índices por usuario, estado, canal y fechas.
+- Índice único para prevenir duplicados de entregas.
+- JSONB para contexto estructurado.
+- Timestamps consistentes.
+- Integridad referencial.
+- Restricciones de unicidad de identidades externas.
+2.3. Idempotencia
+Propondría una clave idempotente a nivel de notificación y entrega.
+
+Ejemplo conceptual:
+event_type + event_id + recipient_id + notification_type
+
+
+Una restricción única debe evitar que el mismo evento, para el mismo destinatario y tipo, genere entregas duplicadas.
+Criterios de aceptación
+- Migraciones completas.
+- Modelos con relaciones.
+- Integridad de datos.
+- Repositorios implementados según las convenciones.
+- Pruebas de persistencia.
+- Prevención de duplicados.
+
+
+Fase 3
+Application
+
+Implementar el núcleo de notificaciones
+
+Objetivo
+Implementar las operaciones que permiten crear, resolver, registrar y procesar notificaciones.
+3.1. Contratos
+NotificationChannelInterface
+Define el contrato para todos los canales.
+interface NotificationChannelInterface
 {
-    employeeId,
-    incidentId,
-    incidentType,
-    occurredAt
+    public function channelName(): string;
+
+    public function send(
+        NotificationMessage $message,
+        NotificationRecipient $recipient
+    ): DeliveryResult;
 }
 
 
-El Listener de notificaciones utiliza el evento para construir el contexto de notificación y determinar los destinatarios.
+Los tipos de retorno y DTO deben definirse con las convenciones reales de OPSIS. El contrato no debe depender de Webex.
+RecipientResolverInterface
+interface RecipientResolverInterface
+{
+    public function resolve(
+        NotificationContext $context
+    ): Collection;
+}
 
-El evento expresa un hecho del negocio. El canal Webex decide cómo presentarlo.
-Flujo técnico
+
+Su función es resolver destinatarios a partir del contexto de la notificación.
+NotificationRepositoryInterface
+Responsable de la persistencia y consulta de notificaciones.
+NotificationDeliveryRepositoryInterface
+Responsable de la persistencia y consulta de entregas.
+NotificationTypeRepositoryInterface
+Responsable de consultar los tipos de notificación configurados.
+3.2. DTOs
+DTO	Responsabilidad
+NotificationMessage	Mensaje lógico
+NotificationRecipient	Destinatario
+NotificationContext	Contexto del evento
+DeliveryResult	Resultado de entrega
+NotificationRequest	Solicitud de creación
+
+3.3. Actions
+Action	Responsabilidad
+CreateNotificationAction	Crear notificación
+ResolveNotificationRecipientsAction	Resolver destinatarios
+RegisterNotificationAction	Persistir notificación y destinatarios
+DispatchNotificationAction	Iniciar distribución
+SendNotificationAction	Ejecutar entrega
+GetNotificationHistoryAction	Consultar historial
+
+No implementaría Actions redundantes si una operación ya está adecuadamente encapsulada en otra. La tabla representa las responsabilidades funcionales que deben cubrirse.
+3.4. Flujo de procesamiento
+
+```mermaid
+flowchart TD
+    A[Event Listener] --> B[Notification Request]
+    B --> C[Check Notification Type]
+    C --> D[Resolve Recipients]
+    D --> E[Apply Policies]
+    E --> F[Register Notification]
+    F --> G[Register Deliveries]
+    G --> H[Queue Delivery Jobs]
+```
+
+3.5. Reglas de procesamiento
+1. El listener recibe un evento.
+2. Determina el tipo de notificación asociado.
+3. Verifica que esté habilitado.
+4. Obtiene el contexto necesario.
+5. Resuelve los destinatarios.
+6. Aplica las políticas de distribución.
+7. Registra la notificación.
+8. Registra las entregas correspondientes.
+9. Encola los Jobs.
+10. Los Jobs procesan las entregas.
+Criterios de aceptación
+- Se puede crear una notificación desde una Action.
+- Los destinatarios se resuelven correctamente.
+- Se registra la notificación.
+- Se registran las entregas.
+- Se encolan los Jobs.
+- El proceso es idempotente.
+- Las pruebas no requieren Webex real.
+
+Fase 4
+Integración
+
+Implementar Webex Notification Channel
+
+Objetivo
+Convertir el bot WFM Alerts existente en el primer adaptador de entrega del NotificationModule.
+Estructura
+Infrastructure/
+└── Channels/
+    └── Webex/
+        ├── WebexNotificationChannel.php
+        ├── WebexApiClient.php
+        ├── WebexMessageFormatter.php
+        ├── WebexDeliveryResultMapper.php
+        └── DTOs/
+
+
+4.1. WebexApiClient
+Responsabilidades:
+- Autenticación con la API.
+- Envío de mensajes.
+- Manejo de respuestas.
+- Errores HTTP.
+- Timeout.
+- Configuración.
+- Registro de operaciones técnicas.
+No debe conocer las reglas de distribución de OPSIS.
+4.2. WebexNotificationChannel
+Responsabilidades:
+- Recibir un mensaje lógico.
+- Obtener la identidad externa del receptor.
+- Delegar al API Client.
+- Interpretar el resultado.
+- Retornar DeliveryResult.
+4.3. WebexMessageFormatter
+Responsabilidades:
+- Transformar el mensaje lógico a la presentación de Webex.
+- Generar texto o formatos soportados por Webex.
+- Incorporar links de OPSIS.
+- Aplicar convenciones visuales.
+- Mantener la presentación fuera de los módulos de negocio.
+4.4. Configuración
+WEBEX_BOT_TOKEN=
+WEBEX_BOT_EMAIL=
+WEBEX_API_BASE_URL=
+NOTIFICATIONS_WEBEX_ENABLED=true
+
+
+Los nombres finales deben ajustarse a la integración existente. El token debe almacenarse de manera segura y nunca exponerse en vistas, logs o repositorios.
+4.5. Entrega
+El flujo será:
 
 ```mermaid
 sequenceDiagram
-    participant Operations as OperationsModule
-    participant Event as Domain Event
-    participant Notification as NotificationModule
-    participant Queue as Queue
-    participant Webex as Webex Bot
+    participant Job as DeliveryJob
+    participant Channel as WebexChannel
+    participant Client as WebexApiClient
+    participant Webex as Webex API
+    participant DB as Registry
 
-    Operations->>Event: AttendanceIncidentRegistered
-    Event->>Notification: Listener
-    Notification->>Notification: Resolver destinatarios
-    Notification->>Notification: Evaluar reglas
-    Notification->>Queue: DeliverNotificationJob
-    Queue->>Webex: Send message
-    Webex-->>Queue: Delivery response
-    Queue-->>Notification: Update delivery status
-   
+    Job->>Channel: Send message
+    Channel->>Client: Request
+    Client->>Webex: API request
+    Webex-->>Client: Response
+    Client-->>Channel: Result
+    Channel-->>Job: DeliveryResult
+    Job->>DB: Update delivery
 ```
 
+4.6. Manejo de errores
+Situación	Comportamiento
+Error de conexión	Reintentar
+Timeout	Reintentar con precaución e idempotencia
+HTTP 429	Respetar límite / Retry-After
+HTTP 5xx	Reintentar
+Usuario no encontrado	Marcar fallo y revisar vinculación
+Bot sin autorización	Marcar fallo y alertar administrador
+Destinatario desvinculado	No enviar
+Payload inválido	Fallo no recuperable salvo corrección
 
-Utilizaría entrega asíncrona y eventos publicados después del commit de la transacción.
+Criterios de aceptación
+- Envío real a un usuario de prueba.
+- No se exponen credenciales.
+- Timeout controlado.
+- Manejo de errores.
+- Registro de resultado.
+- Integración desacoplada.
+- Pruebas del canal usando mocks.
 
-Esto es especialmente importante en OPSIS: si una incidencia se registra dentro de una transacción, no deberíamos enviar una notificación que anuncie un registro que todavía no ha sido confirmado en la base de datos.
+Fase 5
+Identidad
 
-1.  Mi recomendación para WFM Alerts
-WFM Alerts
-Un sistema centralizado de notificaciones operacionales para OPSIS, basado en eventos, que utiliza Webex como canal de comunicación con usuarios, coordinadores y equipos de trabajo.
+Vincular usuarios OPSIS con Webex
 
-Principios de diseño
-- Event-driven: reacciona a hechos del dominio.
-- Desacoplado: los módulos no conocen el bot.
-- Asíncrono: entrega sin bloquear operaciones.
-- Configurable: reglas y destinatarios.
-- Trazable: historial de entregas.
-- Extensible: canales adicionales.
-- Resiliente: reintentos, idempotencia y control de fallos.
+Objetivo
+Permitir que cada usuario habilite su recepción de notificaciones en Webex mediante un proceso verificable.
+5.1. Componentes
+- notification_channel_accounts.
+- WebexAccountLinkingService.
+- GenerateWebexLinkCodeAction.
+- VerifyWebexLinkCodeAction.
+- UnlinkWebexAccountAction.
+- WebexIdentityRepository.
+5.2. Flujo
 
-Fases de implementación
-Fase	Alcance
-1	Integrar el bot Webex existente como canal de entrega
-2	Crear contrato de notificación y dispatcher
-3	Implementar asociación OPSIS ↔ Webex
-4	Integrar los primeros 3–5 eventos de dominio
-5	Historial, estado de entregas, reintentos
-6	Panel de reglas y destinatarios
-7	Preferencias, escalamiento y otros canales
+```mermaid
+flowchart TD
+    A[Usuario OPSIS] --> B[Solicitar vinculación]
+    B --> C[Generar código]
+    C --> D[Mostrar código]
+    D --> E[Enviar código al bot]
+    E --> F[Validar código]
+    F --> G[Verificar Webex User]
+    G --> H[Persistir asociación]
+    H --> I[Activar canal]
+```
 
-Para el MVP, empezaría por solicitudes de WFM, incidencias de asistencia y alertas operacionales. Evitaría construir inicialmente un motor de reglas demasiado genérico.
+5.3. Código temporal
+El código debe:
+- Ser aleatorio y seguro.
+- Expirar.
+- Tener uso único.
+- Limitar intentos.
+- No almacenarse en texto plano si se puede almacenar de manera segura mediante hash.
+- No permitir asociar un usuario OPSIS diferente de quien inició la vinculación.
+- Tener un proceso de revocación.
+5.4. Vistas
+Vista	Propósito
+notifications.channels	Consultar canales habilitados
+notifications.webex-link	Vincular cuenta
+notifications.webex-link-status	Consultar estado
+notifications.webex-unlink	Desvincular cuenta
 
-La evolución natural sería convertir WFM Alerts en el servicio de notificaciones de OPSIS, donde Webex no sea una integración aislada sino una interfaz operacional: el usuario recibe alertas, consulta información e incluso, eventualmente, ejecuta acciones autorizadas desde Webex.
+Las vistas pueden consolidarse. No es necesario crear cuatro páginas independientes.
+Criterios de aceptación
+- Usuario autenticado solicita vinculación.
+- Código temporal válido.
+- Bot recibe código.
+- OPSIS identifica la persona de Webex.
+- Asociación persistida.
+- Usuario puede desvincularse.
+- Asociación inválida no permite envío.
+- Pruebas del ciclo completo.
 
-Si quieres, puedo diseñar el módulo NotificationModule de OPSIS como una especificación técnica completa, alineada con tu arquitectura modular, incluyendo contratos, eventos, modelos, migraciones, Actions, Jobs, vistas y el roadmap de implementación.
+
+Fase 6
+MVP funcional
+
+Integrar eventos de dominio reales
+
+Objetivo
+Integrar las primeras notificaciones utilizando eventos existentes, sin modificar innecesariamente los módulos de origen.
+
+Esta es la fase en la que OPSIS empieza a generar valor operacional.
+6.1. Selección de eventos iniciales
+Empezaría con ocho casos, agrupados por impacto operacional.
+#	Evento	Módulo	Destinatario inicial
+1	LeaveRequestCreated	WFM	Responsable de aprobación
+2	LeaveRequestDecision	WFM	Empleado afectado
+3	ShiftSwapRequested	WFM	Receptor / responsable según flujo
+4	ShiftSwapApproved	WFM	Empleados involucrados
+5	WeeklySchedulePublished	WFM	Empleados afectados
+6	AttendanceIncidentRegistered	Operations	Empleado / destinatario definido por política
+7	AlertTriggered	Operations	Destinatarios de la alerta
+8	WorkflowSubmitted	Workflows	Responsables de aprobación
+
+La resolución concreta de destinatarios debe verificarse en cada evento y flujo. No asumiría que los destinatarios están disponibles en el payload.
+6.2. Listener por integración
+Organizaría los listeners por responsabilidad, sin crear un listener por cada mensaje si se puede reutilizar correctamente una integración.
+Application/
+└── Listeners/
+    ├── Wfm/
+    │   ├── NotifyLeaveRequestCreatedListener.php
+    │   ├── NotifyLeaveRequestDecisionListener.php
+    │   ├── NotifyShiftSwapListener.php
+    │   └── NotifySchedulePublishedListener.php
+    │
+    ├── Operations/
+    │   ├── NotifyAttendanceIncidentListener.php
+    │   └── NotifyOperationalAlertListener.php
+    │
+    └── Workflows/
+        └── NotifyWorkflowSubmittedListener.php
+
+
+6.3. Adaptación de eventos
+Los listeners deben:
+- Recibir el evento.
+- Extraer identificadores y hechos relevantes.
+- Crear una solicitud de notificación.
+- Invocar el Application Layer.
+- No enviar mensajes Webex directamente.
+- No consultar APIs de Webex.
+- No contener lógica de negocio del módulo de origen.
+6.4. Integración con Operations Alerts
+No reemplazar el subsistema Alerts existente.
+
+La integración deberá analizar el mecanismo actual de AlertTriggeredNotification y AlertEscalatedNotification.
+
+El objetivo es identificar el punto en el que una alerta operacional puede convertirse en una notificación registrada en NotificationModule.
+
+El diseño debe evitar:
+- Alertas duplicadas.
+- Evaluaciones duplicadas.
+- Reglas de adherencia duplicadas.
+- Envío directo y envío centralizado simultáneos.
+- Escalamiento duplicado.
+- Notificaciones generadas sin control de idempotencia.
+Criterios de aceptación
+- Los eventos seleccionados generan notificaciones.
+- Los destinatarios son correctos.
+- Los eventos no habilitados no generan entregas.
+- Se respeta la configuración.
+- No se duplican mensajes.
+- Los módulos de origen no conocen Webex.
+- Se ejecutan pruebas por cada integración.
+
+Fase 7
+Administración
+
+Construir el centro de administración
+
+Objetivo
+Permitir la administración de tipos de notificación, canales, usuarios vinculados y entregas.
+7.1. Árbol de vistas
+notifications/
+├── admin
+├── event-catalog
+├── types
+├── channels
+├── webex-accounts
+├── delivery-history
+└── delivery-detail
+
+
+7.2. Vistas y componentes
+Vista	Componentes	Acciones
+notifications.admin	Dashboard, estadísticas, fallos recientes, canales	Consultar estado
+notifications.event-catalog	Listado de eventos, módulo, estado	Consultar catálogo
+notifications.types	Tipos de notificación, filtros, formularios	Habilitar, deshabilitar, configurar
+notifications.channels	Canales, estado, configuración	Activar/desactivar canal
+notifications.webex-accounts	Usuarios, estado de vinculación	Consultar, revocar
+notifications.delivery-history	Filtros, listado, estados	Consultar, filtrar
+notifications.delivery-detail	Detalle, error, payload permitido, historial	Reintentar, inspeccionar
+
+7.3. Dashboard
+Indicadores iniciales:
+- Notificaciones registradas.
+- Entregas pendientes.
+- Entregas exitosas.
+- Entregas fallidas.
+- Usuarios vinculados.
+- Notificaciones por módulo.
+- Notificaciones por canal.
+- Últimos errores.
+7.4. Configuración de tipos
+Cada tipo notificable debería permitir:
+- Nombre.
+- Código.
+- Módulo de origen.
+- Evento de origen.
+- Descripción.
+- Severidad.
+- Estado habilitado.
+- Canal habilitado.
+- Configuración de destinatarios cuando corresponda.
+No permitir que el administrador altere libremente la semántica de los eventos. La configuración debe limitarse a las capacidades soportadas por la implementación.
+7.5. Seguridad
+Permisos sugeridos:
+Permiso	Propósito
+notifications.view	Consultar centro
+notifications.manage_types	Configurar tipos
+notifications.manage_channels	Administrar canales
+notifications.manage_accounts	Gestionar asociaciones
+notifications.view_delivery_history	Consultar entregas
+notifications.retry_delivery	Reintentar entregas
+
+Criterios de aceptación
+- Administrador puede configurar tipos.
+- Administrador puede consultar canales.
+- Administrador puede consultar entregas.
+- Administrador puede identificar fallos.
+- Acciones protegidas por permisos.
+- Sin consultas Eloquent en Livewire.
+- Las Actions gestionan la lógica de negocio.
+
+Fase 8
+Experiencia
+
+Preferencias y centro personal
+
+Objetivo
+Permitir al usuario controlar las notificaciones que recibe y consultar su historial.
+8.1. MVP
+Implementaría primero:
+- Estado de vinculación Webex.
+- Estado del canal.
+- Preferencias por tipo notificable cuando sean opcionales.
+- Consulta de notificaciones recibidas.
+- Historial personal básico.
+8.2. Vista propuesta
+notifications.preferences
+
+Componentes:
+- Estado de Webex.
+- Vinculación / desvinculación.
+- Categorías de notificación.
+- Configuración de preferencias.
+- Estado de entrega cuando resulte apropiado.
+- Historial personal.
+8.3. Preferencias
+No todas las notificaciones deberían ser opcionales.
+
+Separaría:
+Categoría	Comportamiento
+Informativas	Puede permitir desactivar
+Operacionales	Configuración restringida
+Críticas	No desactivables por usuario si la política lo establece
+Transaccionales	Determinadas por flujo y política
+
+Criterios de aceptación
+- El usuario puede vincular su cuenta.
+- Consulta sus preferencias.
+- Modifica preferencias permitidas.
+- Consulta su historial.
+- No puede acceder a notificaciones de otros usuarios.
+
+
+Fase 9
+Estabilización
+
+Pruebas, seguridad y resiliencia
+
+Objetivo
+Garantizar que NotificationModule funcione de manera confiable, incluso ante fallos de terceros o procesos concurrentes.
+9.1. Pruebas unitarias
+Componente	Verificación
+Notification Policy	Determina correctamente si se debe notificar
+Recipient Resolver	Resuelve destinatarios
+Create Notification Action	Registra correctamente
+Dispatcher	Coordina el procesamiento
+Idempotencia	Evita duplicados
+Webex Formatter	Formato correcto
+Link Code Service	Validación, expiración, uso único
+Preferences	Respeta preferencias
+
+9.2. Pruebas de integración
+- Evento → listener.
+- Listener → Action.
+- Action → persistencia.
+- Persistencia → Job.
+- Job → canal.
+- Canal → API simulada.
+- Respuesta API → estado de entrega.
+- Error → reintento.
+- Identidad inválida → fallo controlado.
+9.3. Pruebas de resiliencia
+Escenario	Resultado esperado
+Webex indisponible	Reintento
+Timeout	Reintento controlado
+API 429	Reintento respetando límites
+API 500	Reintento
+Token inválido	Error y alerta administrativa
+Usuario sin vinculación	No enviar
+Duplicación de evento	No duplicar entrega
+Job ejecutado simultáneamente	Evitar procesamiento concurrente no controlado
+Transacción no confirmada	No enviar
+Preferencia deshabilitada	No enviar, cuando aplique
+
+9.4. Seguridad
+- Protección de tokens.
+- Validación de identidad.
+- Autorización de administración.
+- Restricción de acceso a historial.
+- Protección de códigos temporales.
+- Registro de operaciones administrativas.
+- Evitar información sensible en logs.
+- Limitar datos incluidos en mensajes.
+- Evitar información personal innecesaria.
+- Sanitización de enlaces y contenidos.
+- Validación de payloads.
+- Control de abuso de reintentos.
+Criterios de aceptación
+- Cobertura de casos críticos.
+- Pruebas automatizadas satisfactorias.
+- No se filtran credenciales.
+- No se expone información sensible.
+- Se gestionan fallos externos.
+- No hay duplicaciones conocidas.
+- Se respetan los permisos.
+
+Fase 10
+Producción
+
+Despliegue gradual y activación
+
+Objetivo
+Activar NotificationModule sin poner en riesgo la operación de OPSIS.
+10.1. Despliegue
+1. Desplegar migraciones.
+2. Registrar el módulo.
+3. Configurar el canal Webex.
+4. Configurar la cola de notificaciones.
+5. Configurar workers.
+6. Crear los tipos de notificación iniciales.
+7. Vincular cuentas de prueba.
+8. Activar una notificación.
+9. Verificar entregas.
+10. Activar gradualmente el resto.
+10.2. Activación gradual
+Etapa	Alcance
+1	Usuario administrador
+2	Grupo de prueba
+3	Coordinadores
+4	Supervisores / responsables
+5	Usuarios operacionales seleccionados
+6	Activación general según política
+
+10.3. Observabilidad
+Registrar métricas como:
+- Notificaciones generadas.
+- Entregas exitosas.
+- Entregas fallidas.
+- Tiempo de entrega.
+- Número de reintentos.
+- Jobs pendientes.
+- Errores por canal.
+- Eventos que generan más notificaciones.
+10.4. Rollback
+El sistema debe permitir:
+- Desactivar el canal Webex.
+- Desactivar tipos específicos.
+- Detener el procesamiento de notificaciones.
+- Mantener los registros existentes.
+- Reanudar la entrega pendiente de manera controlada.
+Criterios de aceptación
+- Activación controlada.
+- Métricas disponibles.
+- Logs útiles.
+- Configuración de emergencia.
+- Procedimiento de rollback documentado.
+- Sistema operativo en producción.
+
+4. Orden de ejecución del trabajo
+Este sería el backlog de implementación en el orden en que lo ejecutaría.
+ID	Tarea	Fase	Prioridad
+NTF-001	Auditoría de integración existente	0	P0
+NTF-002	Definir arquitectura y contratos	0	P0
+NTF-003	Crear NotificationModule	1	P0
+NTF-004	Registrar Provider y configuración	1	P0
+NTF-005	Migración notifications	2	P0
+NTF-006	Migración recipients	2	P0
+NTF-007	Migración deliveries	2	P0
+NTF-008	Migración channel accounts	2	P0
+NTF-009	Migración notification types	2	P0
+NTF-010	Models y repositorios	2	P0
+NTF-011	DTOs y Contracts	3	P0
+NTF-012	CreateNotificationAction	3	P0
+NTF-013	RecipientResolver	3	P0
+NTF-014	Notification Dispatcher	3	P0
+NTF-015	DeliverNotificationJob	3	P0
+NTF-016	WebexApiClient	4	P0
+NTF-017	Webex Notification Channel	4	P0
+NTF-018	Webex Formatter	4	P0
+NTF-019	Identity linking	5	P0
+NTF-020	Integración LeaveRequestCreated	6	P0
+NTF-021	Integración LeaveRequestDecision	6	P0
+NTF-022	Integración ShiftSwapRequested	6	P0
+NTF-023	Integración ShiftSwapApproved	6	P0
+NTF-024	Integración WeeklySchedulePublished	6	P0
+NTF-025	Integración AttendanceIncidentRegistered	6	P0
+NTF-026	Integración AlertTriggered	6	P0
+NTF-027	Integración WorkflowSubmitted	6	P0
+NTF-028	Administración de tipos	7	P1
+NTF-029	Administración de canales	7	P1
+NTF-030	Vinculaciones Webex	7	P1
+NTF-031	Historial de entregas	7	P1
+NTF-032	Detalle de entregas	7	P1
+NTF-033	Preferencias de usuario	8	P1
+NTF-034	Historial personal	8	P1
+NTF-035	Pruebas de seguridad	9	P0
+NTF-036	Pruebas de resiliencia	9	P0
+NTF-037	Despliegue gradual	10	P0
+
+
+5. Cómo ejecutaría cada tarea de desarrollo
+No implementaría este backlog como una sola tarea grande.
+
+Trabajaría mediante unidades pequeñas con este ciclo:
+
+1. Inspeccionar
+
+Revisar código existente, convenciones, dependencias y contexto de la tarea.
+
+
+
+
+2. Especificar
+
+Definir archivos, responsabilidades, criterios de aceptación y pruebas.
+
+
+
+
+3. Implementar
+
+Realizar únicamente los cambios necesarios para completar la tarea.
+
+
+
+
+4. Verificar
+
+Ejecutar pruebas, validaciones y revisión arquitectónica.
+
+
+
+
+5. Cerrar
+
+Documentar resultado, archivos modificados, limitaciones y estado.
+
+
+
+Definition of Done — cada tarea
+- [ ] Cumple el alcance.
+- [ ] Respeta la arquitectura modular.
+- [ ] No introduce dependencias indebidas.
+- [ ] Tiene pruebas apropiadas.
+- [ ] Las pruebas pasan.
+- [ ] Se revisa la seguridad cuando aplica.
+- [ ] No deja código muerto.
+- [ ] No introduce duplicación innecesaria.
+- [ ] Documenta decisiones relevantes.
+- [ ] Está lista para integrarse.
+
+6. Plan de entregas
+En lugar de estimar el proyecto en días rígidos, lo dividiría en entregables funcionales.
+ENTREGA 1 — Notification Core
+
+Fases 0–3
+
+Resultado:
+
+OPSIS registra notificaciones, identifica destinatarios y genera entregas pendientes, sin depender todavía de Webex.
+
+ENTREGA 2 — Webex Integration
+
+Fases 4–5
+
+Resultado:
+
+Los usuarios pueden vincular Webex y OPSIS puede entregar una notificación real a un usuario de prueba.
+
+ENTREGA 3 — WFM Notifications
+
+Fase 6
+
+Resultado:
+
+Las notificaciones seleccionadas de WFM y Operations se generan y entregan automáticamente.
+
+ENTREGA 4 — Notification Administration
+
+Fases 7–8
+
+Resultado:
+
+Administración de notificaciones, consulta de entregas y preferencias.
+
+ENTREGA 5 — Production Ready
+
+Fases 9–10
+
+Resultado:
+
+Sistema probado, seguro, observable, resiliente y activado progresivamente.
+
+
+7. Recomendación final de ejecución
+No empezaría por el dashboard, las vistas administrativas ni el catálogo completo de eventos.
+
+Comenzaría por el siguiente pequeño vertical slice:
+Primer objetivo de desarrollo
+Enviar una notificación real desde OPSIS a un usuario vinculado de Webex.
+
+1. Crear NotificationModule.
+2. Crear persistencia mínima de notificación y entrega.
+3. Crear contrato del canal.
+4. Adaptar el bot Webex existente.
+5. Crear vinculación OPSIS ↔ Webex.
+6. Crear Action de registro y despacho.
+7. Crear Job de entrega.
+8. Generar una notificación de prueba.
+9. Verificar recepción real.
+Cuando este flujo esté funcionando, el núcleo tecnológico habrá demostrado su viabilidad.
+
+
+Después integraría AttendanceIncidentRegistered, porque representa un caso operacional concreto y permite validar que el sistema no solo envía mensajes de prueba, sino que reacciona a un evento real de OPSIS.
+
+El orden de construcción sería: Core → Webex → Identidad → Evento real → Administración → Expansión.
+
+Este orden minimiza el riesgo, evita construir infraestructura sin demostrar entrega real y permite tener un sistema funcional desde las primeras etapas.
+
+Si deseas, puedo convertir este plan en un documento de implementación IMPLEMENTATION_PLAN.md listo para colocar en la raíz del repositorio OPSIS y utilizarlo como guía de ejecución para Codex/OpenCode.
