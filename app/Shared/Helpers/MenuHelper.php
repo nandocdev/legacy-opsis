@@ -170,6 +170,27 @@ class MenuHelper
                 ],
             ],
 
+            // 🏛️ Inventario
+            [
+                'label' => __('Inventario'),
+                'icon' => 'archive-box',
+                'permission' => ['inventory.viewAny', 'inventory.audit.viewAny'],
+                'submenu' => [
+                    ['label' => __('Bienes'), 'route' => 'inventory.assets.index', 'pattern' => 'inventory/assets*', 'permission' => 'inventory.viewAny', 'icon' => 'cube'],
+                    ['label' => __('Auditorías'), 'route' => 'inventory.audits.index', 'pattern' => 'inventory/audits*', 'permission' => ['inventory.audit.viewAny', 'inventory.audit.verify', 'inventory.audit.approve'], 'icon' => 'clipboard-document-check'],
+                    [
+                        'label' => __('Configuración'),
+                        'icon' => 'cog-6-tooth',
+                        'permission' => 'inventory.viewAny',
+                        'submenu' => [
+                            ['label' => __('Categorías'), 'route' => 'inventory.categories.index', 'pattern' => 'inventory/categories*', 'permission' => 'inventory.viewAny', 'icon' => 'tag'],
+                            ['label' => __('Marcas'), 'route' => 'inventory.brands.index', 'pattern' => 'inventory/brands*', 'permission' => 'inventory.viewAny', 'icon' => 'briefcase'],
+                            ['label' => __('Ubicaciones'), 'route' => 'inventory.locations.index', 'pattern' => 'inventory/locations*', 'permission' => 'inventory.viewAny', 'icon' => 'map-pin'],
+                        ],
+                    ],
+                ],
+            ],
+
             // 📢 Comunicaciones
             [
                 'label' => __('Comunicaciones'),

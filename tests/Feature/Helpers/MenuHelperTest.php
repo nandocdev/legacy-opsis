@@ -343,3 +343,71 @@ it('las rutas de OrganizationModule están protegidas por middleware auth', func
     $this->get(route('organization.departments.index'))->assertRedirect(route('login'));
     $this->get(route('organization.positions.index'))->assertRedirect(route('login'));
 });
+
+it('expone el grupo Inventario con Bienes, Auditorías y Configuración para el administrador', function () {
+    $items = MenuHelper::getSidebarItems($this->admin);
+
+    $group = collect($items)->firstWhere('label', 'Inventario');
+
+    expect($group)->not->toBeNull();
+    expect(collect($group['submenu'])->pluck('label')->all())
+        ->toBe(['Bienes', 'Auditorías', 'Configuración']);
+    expect(collect($group['submenu'])->pluck('label'))->not->toContain('Asignaciones', 'Transferencias', 'Mantenimiento', 'Bajas');
+
+    $config = collect($group['submenu'])->firstWhere('label', 'Configuración');
+
+    expect($config)->not->toBeNull();
+    expect(collect($config['submenu'])->pluck('label')->all())
+        ->toBe(['Categorías', 'Marcas', 'Ubicaciones']);
+});
+
+it('un usuario con solo inventory.viewAny ve Bienes y Configuración', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.viewAny');
+
+    $items = MenuHelper::getSidebarItems($user);
+
+    $group = collect($items)->firstWhere('label', 'Inventario');
+
+    expect($group)->not->toBeNull();
+    expect(collect($group['submenu'])->pluck('label')->all())
+        ->toBe(['Bienes', 'Configuración']);
+
+    $config = collect($group['submenu'])->firstWhere('label', 'Configuración');
+
+    expect($config)->not->toBeNull();
+    expect(collect($config['submenu'])->pluck('label')->all())
+        ->toBe(['Categorías', 'Marcas', 'Ubicaciones']);
+});
+
+it('un usuario con solo inventory.audit.viewAny ve únicamente Auditorías en Inventario', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.audit.viewAny');
+
+    $items = MenuHelper::getSidebarItems($user);
+
+    $group = collect($items)->firstWhere('label', 'Inventario');
+
+    expect($group)->not->toBeNull();
+    expect(collect($group['submenu'])->pluck('label')->all())
+        ->toBe(['Auditorías']);
+});
+
+it('un usuario solo con inventory.assign no ve el grupo Inventario', function () {
+    $user = User::factory()->create();
+    $user->givePermissionTo('inventory.assign');
+
+    $items = MenuHelper::getSidebarItems($user);
+
+    expect(collect($items)->firstWhere('label', 'Inventario'))->toBeNull();
+});
+
+it('un usuario sin permisos de inventario no ve el grupo Inventario', function () {
+    $user = User::factory()->create();
+
+    $items = MenuHelper::getSidebarItems($user);
+
+    $labels = collect($items)->pluck('label')->all();
+
+    expect($labels)->not->toContain('Inventario');
+});
