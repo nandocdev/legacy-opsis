@@ -59,5 +59,8 @@ return [
 
         // ─── Módulo Patrimonial (depende de OrganizationModule + PersonnelModule + CoreModule) ───
         App\Modules\InventoryModule\Providers\ModuleServiceProvider::class,     // InventoryModule: Bienes, custodia, movimientos (UC-INV-001/002/003 núcleo)
+
+        // ─── Módulo de Notificaciones (NTF-003: scaffolding base, sin lógica todavía) ───
+        App\Modules\NotificationModule\Providers\ModuleServiceProvider::class,  // NotificationModule: Registro, entrega Webex, vinculación (WFM Alerts)
     ],
 ];

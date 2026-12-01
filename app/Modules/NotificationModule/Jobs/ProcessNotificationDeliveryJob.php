@@ -1,0 +1,216 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\NotificationModule\Jobs;
+
+use App\Modules\NotificationModule\DTOs\ChannelDeliveryContext;
+use App\Modules\NotificationModule\Models\NotificationLogDelivery;
+use App\Modules\NotificationModule\Queries\GetNotificationChannelAccountsQuery;
+use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
+
+// NTF-011: Procesa UNA entrega por ID. Reclamo condicional (pending→sending) como
+// única guarda de concurrencia; el estado se relee siempre de BD. Un Job = un intento:
+// `$tries=1` y los reintentos los reencola el dispatcher (contador único, sin dobles).
+// Estados del esquema: processing→`sending`, sent→`delivered` (sin cambio de esquema).
+class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
+{
+    use Queueable, SerializesModels;
+
+    public int $tries = 1;
+
+    public int $timeout = 120;
+
+    public function __construct(public int $deliveryId)
+    {
+        $this->afterCommit = true;
+        $this->timeout = (int) config('notifications.delivery.job_timeout_seconds', 120);
+        $this->onConnection(config('notifications.queue.connection') ?? config('queue.default'));
+        $this->onQueue((string) config('notifications.queue.name', 'notifications'));
+    }
+
+    public function uniqueId(): string
+    {
+        return "notification-delivery-{$this->deliveryId}";
+    }
+
+    public function uniqueFor(): int
+    {
+        return (int) config('notifications.delivery.processing_timeout_seconds', 900);
+    }
+
+    public function handle(NotificationChannelRegistry $registry): void
+    {
+        if (! $this->claim()) {
+            return;
+        }
+
+        /** @var NotificationLogDelivery $delivery */
+        $delivery = NotificationLogDelivery::query()->with('recipient.user', 'recipient.notificationLog')->findOrFail($this->deliveryId);
+
+        if (config("notifications.channels.{$delivery->channel}.enabled", true) !== true) {
+            $this->finishSkipped($delivery, 'channel-disabled');
+
+            return;
+        }
+
+        $adapter = $registry->resolve($delivery->channel);
+
+        if ($adapter === null) {
+            $this->finishFailed($delivery, "unknown-channel: {$delivery->channel}");
+
+            return;
+        }
+
+        $account = null;
+
+        if ($adapter->requiresLinkedAccount()) {
+            $account = (new GetNotificationChannelAccountsQuery)->execute(
+                $delivery->recipient->user_id, $delivery->channel, true,
+            )->firstWhere('is_verified', true);
+
+            if ($account === null) {
+                $this->finishSkipped($delivery, 'no-linked-account');
+
+                return;
+            }
+        }
+
+        $result = $adapter->send(new ChannelDeliveryContext(
+            deliveryId: $delivery->id,
+            channel: $delivery->channel,
+            userId: $delivery->recipient->user_id,
+            externalUserId: $account?->external_user_id,
+            externalEmail: $account?->external_email,
+            notificationType: (string) $delivery->recipient->notificationLog->type->value,
+            sourceModule: $delivery->recipient->notificationLog->source_module,
+            severity: $delivery->recipient->notificationLog->severity,
+            context: $delivery->recipient->notificationLog->context ?? [],
+            occurredAt: $delivery->recipient->notificationLog->occurred_at?->toIso8601String(),
+        ));
+
+        if ($result->ok) {
+            $this->finishDelivered($delivery, $result->externalMessageId, $result->response);
+
+            return;
+        }
+
+        if (! $result->retryable || $delivery->attempts >= $this->maxAttempts()) {
+            $this->finishFailed($delivery, $result->error ?? 'unknown-error');
+
+            return;
+        }
+
+        $this->scheduleRetry($delivery, $result->error ?? 'unknown-error');
+    }
+
+    // Reclamo atómico: solo una fila pending la gana. Devuelve false si otro worker
+    // la tomó, si ya es terminal o si no existe.
+    private function claim(): bool
+    {
+        return DB::transaction(fn () => NotificationLogDelivery::query()
+            ->where('id', $this->deliveryId)
+            ->where('status', 'pending')
+            ->update([
+                'status' => 'sending',
+                'attempts' => DB::raw('attempts + 1'),
+                'next_retry_at' => null,
+                'updated_at' => now(),
+            ])) === 1;
+    }
+
+    private function finishDelivered(NotificationLogDelivery $delivery, ?string $externalId, array $response): void
+    {
+        DB::transaction(function () use ($delivery, $externalId, $response) {
+            $delivery->update([
+                'status' => 'delivered',
+                'sent_at' => now(),
+                'delivered_at' => now(),
+                'external_message_id' => $externalId,
+                'last_error' => null,
+                'response' => $response === [] ? null : $response,
+            ]);
+
+            $this->advanceParents($delivery);
+        });
+    }
+
+    private function finishFailed(NotificationLogDelivery $delivery, string $error): void
+    {
+        DB::transaction(function () use ($delivery, $error) {
+            $delivery->update([
+                'status' => 'failed',
+                'failed_at' => now(),
+                'last_error' => mb_substr($error, 0, 2000),
+            ]);
+
+            $this->advanceParents($delivery);
+        });
+    }
+
+    private function finishSkipped(NotificationLogDelivery $delivery, string $reason): void
+    {
+        DB::transaction(function () use ($delivery, $reason) {
+            $delivery->update([
+                'status' => 'skipped',
+                'last_error' => $reason,
+            ]);
+
+            $this->advanceParents($delivery);
+        });
+    }
+
+    private function scheduleRetry(NotificationLogDelivery $delivery, string $error): void
+    {
+        $delay = min(
+            $this->backoffBase() * 2 ** max($delivery->attempts - 1, 0),
+            $this->backoffMax(),
+        );
+
+        DB::transaction(fn () => $delivery->update([
+            'status' => 'pending',
+            'next_retry_at' => now()->addSeconds($delay),
+            'last_error' => mb_substr($error, 0, 2000),
+        ]));
+    }
+
+    // Marca recipient/log como processed cuando todos sus hijos están terminales.
+    private function advanceParents(NotificationLogDelivery $delivery): void
+    {
+        $recipient = $delivery->recipient()->firstOrFail();
+
+        $openDeliveries = $recipient->deliveries()->whereNotIn('status', ['delivered', 'failed', 'skipped', 'cancelled'])->count();
+
+        if ($openDeliveries === 0 && $recipient->status !== 'processed') {
+            $recipient->update(['status' => 'processed', 'processed_at' => now()]);
+        }
+
+        $log = $recipient->notificationLog()->firstOrFail();
+
+        $openRecipients = $log->recipients()->where('status', '!=', 'processed')->where('status', '!=', 'cancelled')->count();
+
+        if ($openRecipients === 0 && ! in_array($log->status, ['processed', 'cancelled'], true)) {
+            $log->update(['status' => 'processed']);
+        }
+    }
+
+    private function maxAttempts(): int
+    {
+        return (int) config('notifications.delivery.max_attempts', 5);
+    }
+
+    private function backoffBase(): int
+    {
+        return (int) config('notifications.delivery.backoff_base_seconds', 60);
+    }
+
+    private function backoffMax(): int
+    {
+        return (int) config('notifications.delivery.backoff_max_seconds', 3600);
+    }
+}

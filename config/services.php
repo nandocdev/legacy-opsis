@@ -40,6 +40,9 @@ return [
     'webex' => [
         'bot_token' => env('WEBEX_BOT_TOKEN'),
         'room_id' => env('WEBEX_ROOM_ID'),
+        // Secreto compartido que Webex devuelve en cada webhook (fail-closed:
+        // sin esto configurado el endpoint rechaza todo).
+        'webhook_secret' => env('WEBEX_WEBHOOK_SECRET'),
     ],
 
     'uccx' => [
