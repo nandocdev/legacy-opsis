@@ -12,6 +12,7 @@ use App\Modules\NotificationModule\Models\NotificationChannelAccount;
 use App\Modules\NotificationModule\Models\NotificationLog;
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
 use App\Modules\NotificationModule\Models\NotificationLogRecipient;
+use App\Modules\NotificationModule\Services\NotificationActivationPolicy;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
@@ -176,7 +177,7 @@ it('integra verticalmente hasta delivered con Webex simulado', function () {
 
     // afterCommit del Job se difiere en tests transaccionales; ejecutar handle explícito.
     (new ProcessNotificationDeliveryJob(NotificationLogDelivery::firstOrFail()->id))
-        ->handle(app(NotificationChannelRegistry::class));
+        ->handle(app(NotificationChannelRegistry::class), app(NotificationActivationPolicy::class));
 
     $delivery = NotificationLogDelivery::firstOrFail();
 

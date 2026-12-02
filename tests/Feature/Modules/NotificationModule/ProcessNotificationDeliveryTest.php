@@ -9,6 +9,7 @@ use App\Modules\NotificationModule\DTOs\RegisterNotificationRequest;
 use App\Modules\NotificationModule\Jobs\ProcessNotificationDeliveryJob;
 use App\Modules\NotificationModule\Models\NotificationChannelAccount;
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
+use App\Modules\NotificationModule\Services\NotificationActivationPolicy;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
 use App\Shared\Enums\NotificationType;
 use Tests\Fakes\FakeNotificationChannel;
@@ -36,7 +37,10 @@ function runJobWith(NotificationLogDelivery $delivery, ChannelSendResult $result
     app()->instance(NotificationChannelRegistry::class, $registry);
     app()->instance(FakeNotificationChannel::class, $fake);
 
-    (new ProcessNotificationDeliveryJob($delivery->id))->handle(app(NotificationChannelRegistry::class));
+    (new ProcessNotificationDeliveryJob($delivery->id))->handle(
+        app(NotificationChannelRegistry::class),
+        app(NotificationActivationPolicy::class),
+    );
 
     return $fake;
 }
@@ -108,7 +112,7 @@ it('falla de inmediato ante errores permanentes', function () {
         ->and($delivery->fresh()->failed_at)->not->toBeNull();
 });
 
-it('omite canal deshabilitado sin llamar al adaptador', function () {
+it('no procesa canal deshabilitado y mantiene la entrega pendiente recuperable', function () {
     config(['notifications.channels.webex.enabled' => false]);
 
     $delivery = pendingJobDelivery(linkedUser()->id);
@@ -116,8 +120,9 @@ it('omite canal deshabilitado sin llamar al adaptador', function () {
     $fake = runJobWith($delivery, ChannelSendResult::success('ext-1'));
 
     expect($fake->calls)->toHaveCount(0)
-        ->and($delivery->fresh()->status)->toBe('skipped')
-        ->and($delivery->fresh()->last_error)->toBe('channel-disabled');
+        ->and($delivery->fresh()->status)->toBe('pending')
+        ->and($delivery->fresh()->attempts)->toBe(0)
+        ->and($delivery->fresh()->next_retry_at)->toBeNull();
 });
 
 it('omite sin cuenta vinculada verificada', function () {
@@ -150,7 +155,7 @@ it('ignora jobs duplicados, entregas inexistentes y estados terminales', functio
         ->and($delivery->fresh()->attempts)->toBe(1);
 
     // Inexistente y terminal: no-op.
-    (new ProcessNotificationDeliveryJob(999999))->handle(app(NotificationChannelRegistry::class));
+    (new ProcessNotificationDeliveryJob(999999))->handle(app(NotificationChannelRegistry::class), app(NotificationActivationPolicy::class));
 
     $delivery->update(['status' => 'delivered']);
     runJobWith($delivery, ChannelSendResult::success('ext-2'));

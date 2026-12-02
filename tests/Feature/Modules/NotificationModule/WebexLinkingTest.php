@@ -11,6 +11,7 @@ use App\Modules\NotificationModule\Jobs\ProcessNotificationDeliveryJob;
 use App\Modules\NotificationModule\Models\NotificationChannelAccount;
 use App\Modules\NotificationModule\Models\NotificationLinkChallenge;
 use App\Modules\NotificationModule\Models\NotificationWebexInboundEvent;
+use App\Modules\NotificationModule\Services\NotificationActivationPolicy;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
 use Illuminate\Support\Facades\Http;
 
@@ -123,7 +124,7 @@ it('limita intentos y desvincula conservando historial', function () {
 
     // Desvinculada: ya no permite entregas (usa el Job real con canal real).
     $delivery = pendingJobDelivery($user->id);
-    (new ProcessNotificationDeliveryJob($delivery->id))->handle(app(NotificationChannelRegistry::class));
+    (new ProcessNotificationDeliveryJob($delivery->id))->handle(app(NotificationChannelRegistry::class), app(NotificationActivationPolicy::class));
 
     expect($delivery->fresh()->status)->toBe('skipped');
 });
@@ -200,7 +201,7 @@ it('flujo completo hasta la entrega con identidad vinculada', function () {
 
     config(['services.webex.bot_token' => 'test-token']);
 
-    (new ProcessNotificationDeliveryJob($delivery->id))->handle(app(NotificationChannelRegistry::class));
+    (new ProcessNotificationDeliveryJob($delivery->id))->handle(app(NotificationChannelRegistry::class), app(NotificationActivationPolicy::class));
 
     $fresh = $delivery->fresh();
 
