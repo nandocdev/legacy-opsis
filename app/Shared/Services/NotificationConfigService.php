@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Shared\Services;
 
 use App\Modules\CoreModule\Models\NotificationConfig;
+use App\Shared\DTOs\NotificationTypeMetadataDTO;
 use App\Shared\Enums\NotificationType;
 use App\Shared\Support\Cache\CachePolicyService;
 
@@ -64,10 +65,104 @@ class NotificationConfigService
     {
         $this->cachePolicy->flushByPattern('core', 'config');
 
-        return NotificationConfig::updateOrCreate(
-            ['event_type' => $eventType],
-            $data,
+        $type = NotificationType::tryFrom($eventType);
+        $defaults = $type ? [
+            'label' => $this->defaultLabel($type),
+            'description' => $this->defaultDescription($type),
+            'channels' => ['database', 'broadcast'],
+            'is_enabled' => true,
+        ] : [
+            'channels' => ['database', 'broadcast'],
+            'is_enabled' => true,
+        ];
+
+        $existing = NotificationConfig::query()->where('event_type', $eventType)->first();
+
+        if ($existing) {
+            $existing->fill($data);
+            $existing->save();
+
+            return $existing;
+        }
+
+        return NotificationConfig::query()->create(array_merge($defaults, $data, [
+            'event_type' => $eventType,
+        ]));
+    }
+
+    /** @return array<int, NotificationTypeMetadataDTO> */
+    public function catalog(): array
+    {
+        return array_map(fn (NotificationType $type) => $this->metadata($type), NotificationType::cases());
+    }
+
+    public function metadata(NotificationType $type): NotificationTypeMetadataDTO
+    {
+        return new NotificationTypeMetadataDTO(
+            type: $type,
+            code: $type->value,
+            label: $this->defaultLabel($type),
+            description: $this->defaultDescription($type),
+            category: $this->category($type),
+            suggestedSeverity: $this->suggestedSeverity($type),
+            mandatory: $this->isMandatory($type),
+            available: true,
         );
+    }
+
+    public function isMandatory(NotificationType $type): bool
+    {
+        return match ($type) {
+            default => false,
+        };
+    }
+
+    public function category(NotificationType $type): string
+    {
+        return match ($type) {
+            NotificationType::ShiftSwapRequested,
+            NotificationType::ShiftSwapAccepted,
+            NotificationType::ShiftSwapApproved,
+            NotificationType::ShiftSwapRejected,
+            NotificationType::ShiftSwapRevoked,
+            NotificationType::ShiftSwapCancelled => 'Intercambios de Turno',
+            NotificationType::LeaveRequestCreated,
+            NotificationType::LeaveRequestDecision => 'Solicitudes de Permiso',
+            NotificationType::SchedulePublished,
+            NotificationType::ScheduleUpdated,
+            NotificationType::IntradayActivity => 'Horarios',
+            NotificationType::AttendanceIncident,
+            NotificationType::AdherenceAlert => 'Asistencia y Adherencia',
+            NotificationType::AgentNoLogin,
+            NotificationType::AgentBreakExceeded,
+            NotificationType::AgentLunchExceeded,
+            NotificationType::AgentUnexpectedLogout,
+            NotificationType::AgentUpcomingShiftReminder => 'Agentes',
+            NotificationType::EvaluationCreated,
+            NotificationType::CoachingScheduled,
+            NotificationType::CoachingCompleted,
+            NotificationType::CommitmentAssigned,
+            NotificationType::ImprovementPlanCreated => 'Calidad',
+            NotificationType::WorkflowSubmitted => 'Workflows',
+            NotificationType::SyncFailed => 'Sistema',
+        };
+    }
+
+    public function suggestedSeverity(NotificationType $type): string
+    {
+        return match ($type) {
+            NotificationType::ShiftSwapRejected,
+            NotificationType::ShiftSwapRevoked,
+            NotificationType::LeaveRequestDecision,
+            NotificationType::AttendanceIncident,
+            NotificationType::AdherenceAlert,
+            NotificationType::AgentNoLogin,
+            NotificationType::AgentBreakExceeded,
+            NotificationType::AgentLunchExceeded,
+            NotificationType::AgentUnexpectedLogout,
+            NotificationType::SyncFailed => 'warning',
+            default => 'info',
+        };
     }
 
     public function defaultLabel(NotificationType $type): string
