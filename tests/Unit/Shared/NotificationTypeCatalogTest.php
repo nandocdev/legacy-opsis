@@ -12,6 +12,12 @@ it('cubre todos los NotificationType en NotificationConfigService', function () 
     foreach (NotificationType::cases() as $type) {
         expect($service->defaultLabel($type))->toBeString()->not->toBeEmpty();
         expect($service->defaultDescription($type))->toBeString()->not->toBeEmpty();
+        $metadata = $service->metadata($type);
+        expect($metadata->code)->toBe($type->value);
+        expect($metadata->category)->toBeString()->not->toBeEmpty();
+        expect($metadata->suggestedSeverity)->toBeIn(['info', 'warning', 'critical']);
+        expect($metadata->mandatory)->toBeBool();
+        expect($metadata->available)->toBeTrue();
     }
 });
 
