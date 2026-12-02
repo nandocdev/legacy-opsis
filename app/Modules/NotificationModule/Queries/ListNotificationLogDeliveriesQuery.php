@@ -6,11 +6,14 @@ namespace App\Modules\NotificationModule\Queries;
 
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
 
 class ListNotificationLogDeliveriesQuery
 {
     public function execute(int $notificationLogId, int $perPage = 15): LengthAwarePaginator
     {
+        Gate::authorize('admin.system');
+
         return NotificationLogDelivery::query()
             ->select([
                 'id',

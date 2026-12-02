@@ -16,6 +16,10 @@ final class GenerateWebexLinkChallengeAction
 
     public function execute(int $userId, string $channel = 'webex'): LinkChallengeResult
     {
+        if (auth()->check() && auth()->id() !== $userId) {
+            abort(403, 'No autorizado.');
+        }
+
         return DB::transaction(function () use ($userId, $channel) {
             NotificationLinkChallenge::query()
                 ->where('user_id', $userId)

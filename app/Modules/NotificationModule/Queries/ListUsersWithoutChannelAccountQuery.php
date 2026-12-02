@@ -7,11 +7,13 @@ namespace App\Modules\NotificationModule\Queries;
 use App\Modules\CoreModule\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ListUsersWithoutChannelAccountQuery
 {
     public function execute(string $channel = 'webex', string $search = '', int $perPage = 15): LengthAwarePaginator
     {
+        Gate::authorize('admin.system');
         $search = trim($search);
 
         return User::query()

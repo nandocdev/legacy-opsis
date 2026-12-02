@@ -6,6 +6,7 @@ namespace App\Modules\NotificationModule\Queries;
 
 use App\Modules\NotificationModule\Models\NotificationChannelAccount;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Gate;
 
 class ListNotificationChannelAccountsQuery
 {
@@ -14,6 +15,7 @@ class ListNotificationChannelAccountsQuery
      */
     public function execute(array $filters = [], int $perPage = 15): LengthAwarePaginator
     {
+        Gate::authorize('admin.system');
         $search = trim((string) ($filters['search'] ?? ''));
         $channel = $filters['channel'] ?? null;
         $status = $filters['status'] ?? null;

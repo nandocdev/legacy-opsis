@@ -27,7 +27,19 @@ class WebexWebhookController
 
         $configured = (string) config('services.webex.webhook_secret', '');
 
-        if ($configured === '' || ! hash_equals($configured, (string) ($payload['secret'] ?? ''))) {
+        if ($configured === '') {
+            return response()->json(['message' => 'No autorizado.'], 403);
+        }
+
+        $signature = $request->header('X-Spark-Signature');
+
+        if (is_string($signature) && $signature !== '') {
+            $expected = hash_hmac('sha1', $request->getContent(), $configured);
+            if (! hash_equals($expected, $signature)) {
+                return response()->json(['message' => 'No autorizado.'], 403);
+            }
+        } elseif (! hash_equals($configured, (string) ($payload['secret'] ?? ''))) {
+            // Compatibilidad legacy: secreto compartido en payload (no es firma nativa Webex).
             return response()->json(['message' => 'No autorizado.'], 403);
         }
 

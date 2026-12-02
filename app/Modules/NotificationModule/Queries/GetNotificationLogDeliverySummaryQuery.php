@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\NotificationModule\Queries;
 
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
+use Illuminate\Support\Facades\Gate;
 
 class GetNotificationLogDeliverySummaryQuery
 {
@@ -13,6 +14,7 @@ class GetNotificationLogDeliverySummaryQuery
      */
     public function execute(int $notificationLogId): array
     {
+        Gate::authorize('admin.system');
         $counts = NotificationLogDelivery::query()
             ->whereHas('recipient', fn ($q) => $q->where('notification_log_id', $notificationLogId))
             ->selectRaw('count(*) as total')

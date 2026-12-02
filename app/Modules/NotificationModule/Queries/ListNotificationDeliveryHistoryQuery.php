@@ -9,11 +9,14 @@ use App\Modules\NotificationModule\Models\NotificationLog;
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 class ListNotificationDeliveryHistoryQuery
 {
     public function execute(NotificationDeliveryHistoryFiltersDTO $filters): LengthAwarePaginator
     {
+        Gate::authorize('admin.system');
+
         return $this->baseQuery($filters)
             ->with([
                 'recipients:id,notification_log_id,user_id',
@@ -30,6 +33,7 @@ class ListNotificationDeliveryHistoryQuery
      */
     public function indicators(NotificationDeliveryHistoryFiltersDTO $filters): array
     {
+        Gate::authorize('admin.system');
         $notifications = (clone $this->baseQuery($filters))->count();
 
         $deliveryBase = NotificationLogDelivery::query()
