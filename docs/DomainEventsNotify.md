@@ -16,20 +16,20 @@ El plan está diseñado para ejecutarse sobre la arquitectura modular existente 
 
 ### Incluido en el MVP
 
-| Componente | Alcance |
-|---|---|
-| NotificationModule | Módulo transversal de notificaciones |
-| Event integration | Integración con eventos existentes |
-| Notification Registry | Persistencia de notificaciones |
-| Recipients | Resolución y asociación de destinatarios |
-| Webex | Canal inicial |
-| Identity linking | Vinculación OPSIS ↔ Webex |
-| Delivery | Jobs, retries, tracking |
-| Administration | Configuración de tipos de notificación |
-| Preferences | Preferencias básicas |
-| History | Registro de entregas y errores |
-| Security | Autorización y validación |
-| Testing | Pruebas unitarias e integración |
+| Componente            | Alcance                                  |
+| --------------------- | ---------------------------------------- |
+| NotificationModule    | Módulo transversal de notificaciones     |
+| Event integration     | Integración con eventos existentes       |
+| Notification Registry | Persistencia de notificaciones           |
+| Recipients            | Resolución y asociación de destinatarios |
+| Webex                 | Canal inicial                            |
+| Identity linking      | Vinculación OPSIS ↔ Webex                |
+| Delivery              | Jobs, retries, tracking                  |
+| Administration        | Configuración de tipos de notificación   |
+| Preferences           | Preferencias básicas                     |
+| History               | Registro de entregas y errores           |
+| Security              | Autorización y validación                |
+| Testing               | Pruebas unitarias e integración          |
 
 ### Fuera del MVP
 
@@ -64,18 +64,18 @@ flowchart TD
 
 ### Responsabilidades
 
-| Componente | Responsabilidad |
-|---|---|
-| Domain Modules | Emitir hechos de negocio |
-| Listeners | Adaptar los eventos al sistema de notificaciones |
-| Application Layer | Crear, procesar y despachar notificaciones |
-| Policy | Determinar si se notifica y bajo qué condiciones |
-| Recipient Resolver | Identificar destinatarios |
-| Registry | Persistir notificaciones y entregas |
-| Jobs | Ejecutar entregas asincrónicas |
-| Channel | Implementar el protocolo de entrega |
-| Webex Adapter | Comunicar con Webex |
-| Presentation | Configurar, consultar y administrar |
+| Componente         | Responsabilidad                                  |
+| ------------------ | ------------------------------------------------ |
+| Domain Modules     | Emitir hechos de negocio                         |
+| Listeners          | Adaptar los eventos al sistema de notificaciones |
+| Application Layer  | Crear, procesar y despachar notificaciones       |
+| Policy             | Determinar si se notifica y bajo qué condiciones |
+| Recipient Resolver | Identificar destinatarios                        |
+| Registry           | Persistir notificaciones y entregas              |
+| Jobs               | Ejecutar entregas asincrónicas                   |
+| Channel            | Implementar el protocolo de entrega              |
+| Webex Adapter      | Comunicar con Webex                              |
+| Presentation       | Configurar, consultar y administrar              |
 
 ## 3. Fases de implementación
 
@@ -103,19 +103,19 @@ Verificar los contratos existentes, el bot Webex y las convenciones del reposito
 - [ ] Documentar decisiones arquitectónicas definitivas.
 ### Decisiones que deben quedar cerradas
 
-| Decisión | Propuesta |
-|---|---|
-| Módulo | NotificationModule |
-| Primer canal | Webex |
-| Persistencia | PostgreSQL |
-| Entrega | Queue Jobs |
-| Identidad | OPSIS User ↔ Webex Person ID |
-| Fuente de eventos | Eventos existentes de OPSIS |
-| Generación | Listener + Application Actions |
-| Reintentos | Laravel Queue + control de delivery |
-| Seguridad | Asociación verificada de identidad |
-| Transacciones | Eventos / listeners tras commit |
-| Idempotencia | Clave de negocio por notificación |
+| Decisión          | Propuesta                           |
+| ----------------- | ----------------------------------- |
+| Módulo            | NotificationModule                  |
+| Primer canal      | Webex                               |
+| Persistencia      | PostgreSQL                          |
+| Entrega           | Queue Jobs                          |
+| Identidad         | OPSIS User ↔ Webex Person ID        |
+| Fuente de eventos | Eventos existentes de OPSIS         |
+| Generación        | Listener + Application Actions      |
+| Reintentos        | Laravel Queue + control de delivery |
+| Seguridad         | Asociación verificada de identidad  |
+| Transacciones     | Eventos / listeners tras commit     |
+| Idempotencia      | Clave de negocio por notificación   |
 
 ### Criterio de aceptación
 
@@ -224,80 +224,80 @@ Propondría inicialmente cinco tablas de dominio y configuración.
 
 Representa la notificación lógica generada por OPSIS.
 
-| Campo | Tipo conceptual | Propósito |
-|---|---|---|
-| id | UUID | Identificador |
-| event_type | string | Evento que originó la notificación |
-| event_id | string / nullable | Identificador del evento, si disponible |
-| source_module | string | Módulo de origen |
-| subject | string | Título |
-| body | text | Contenido lógico |
-| data | JSONB | Contexto estructurado |
-| severity | enum / string | Nivel |
-| occurred_at | timestamp | Fecha del hecho |
-| created_at | timestamp | Registro |
+| Campo         | Tipo conceptual   | Propósito                               |
+| ------------- | ----------------- | --------------------------------------- |
+| id            | UUID              | Identificador                           |
+| event_type    | string            | Evento que originó la notificación      |
+| event_id      | string / nullable | Identificador del evento, si disponible |
+| source_module | string            | Módulo de origen                        |
+| subject       | string            | Título                                  |
+| body          | text              | Contenido lógico                        |
+| data          | JSONB             | Contexto estructurado                   |
+| severity      | enum / string     | Nivel                                   |
+| occurred_at   | timestamp         | Fecha del hecho                         |
+| created_at    | timestamp         | Registro                                |
 
 No almacenaría necesariamente un body definitivo de Webex en esta tabla. El contenido debe permitir presentación independiente por canal.
 B. notification_recipients
 Representa a los destinatarios de una notificación.
 
-| Campo | Tipo conceptual | Propósito |
-|---|---|---|
-| id | UUID | Identificador |
-| notification_id | UUID | Notificación |
-| user_id | FK | Usuario OPSIS |
-| status | string / enum | Estado lógico |
-| read_at | timestamp / nullable | Lectura, cuando aplique |
-| created_at | timestamp | Registro |
+| Campo           | Tipo conceptual      | Propósito               |
+| --------------- | -------------------- | ----------------------- |
+| id              | UUID                 | Identificador           |
+| notification_id | UUID                 | Notificación            |
+| user_id         | FK                   | Usuario OPSIS           |
+| status          | string / enum        | Estado lógico           |
+| read_at         | timestamp / nullable | Lectura, cuando aplique |
+| created_at      | timestamp            | Registro                |
 
 El estado de lectura es útil si posteriormente se incorpora el centro interno de notificaciones. No debe confundirse con la entrega de Webex.
 C. notification_deliveries
 Representa la entrega de una notificación por un canal.
 
-| Campo | Tipo conceptual | Propósito |
-|---|---|---|
-| id | UUID | Identificador |
-| notification_recipient_id | UUID | Destinatario |
-| channel | string | Canal |
-| status | string / enum | Estado |
-| attempts | integer | Intentos |
-| external_message_id | string / nullable | ID externo |
-| last_error | text / nullable | Último error |
-| sent_at | timestamp / nullable | Fecha de envío |
-| delivered_at | timestamp / nullable | Fecha confirmada si aplica |
-| failed_at | timestamp / nullable | Fecha de fallo |
-| next_retry_at | timestamp / nullable | Reintento |
-| created_at | timestamp | Registro |
+| Campo                     | Tipo conceptual      | Propósito                  |
+| ------------------------- | -------------------- | -------------------------- |
+| id                        | UUID                 | Identificador              |
+| notification_recipient_id | UUID                 | Destinatario               |
+| channel                   | string               | Canal                      |
+| status                    | string / enum        | Estado                     |
+| attempts                  | integer              | Intentos                   |
+| external_message_id       | string / nullable    | ID externo                 |
+| last_error                | text / nullable      | Último error               |
+| sent_at                   | timestamp / nullable | Fecha de envío             |
+| delivered_at              | timestamp / nullable | Fecha confirmada si aplica |
+| failed_at                 | timestamp / nullable | Fecha de fallo             |
+| next_retry_at             | timestamp / nullable | Reintento                  |
+| created_at                | timestamp            | Registro                   |
 
 D. notification_channel_accounts
 Vinculación entre OPSIS y Webex.
 
-| Campo | Tipo conceptual | Propósito |
-|---|---|---|
-| id | UUID | Identificador |
-| user_id | FK | Usuario OPSIS |
-| channel | string | Webex |
-| external_user_id | string | ID externo |
-| external_email | string / nullable | Email |
-| is_verified | boolean | Validación |
-| is_active | boolean | Estado |
-| linked_at | timestamp / nullable | Vinculación |
+| Campo            | Tipo conceptual      | Propósito     |
+| ---------------- | -------------------- | ------------- |
+| id               | UUID                 | Identificador |
+| user_id          | FK                   | Usuario OPSIS |
+| channel          | string               | Webex         |
+| external_user_id | string               | ID externo    |
+| external_email   | string / nullable    | Email         |
+| is_verified      | boolean              | Validación    |
+| is_active        | boolean              | Estado        |
+| linked_at        | timestamp / nullable | Vinculación   |
 
 E. notification_types
 Catálogo de tipos de notificación habilitados.
 
-| Campo | Tipo conceptual | Propósito |
-|---|---|---|
-| id | UUID / PK | Identificador |
-| code | string unique | Código |
-| name | string | Nombre |
-| description | text / nullable | Descripción |
-| source_module | string | Módulo |
-| event_type | string | Evento |
-| severity | string | Nivel |
-| is_enabled | boolean | Estado |
-| created_at | timestamp | Registro |
-| updated_at | timestamp | Actualización |
+| Campo         | Tipo conceptual | Propósito     |
+| ------------- | --------------- | ------------- |
+| id            | UUID / PK       | Identificador |
+| code          | string unique   | Código        |
+| name          | string          | Nombre        |
+| description   | text / nullable | Descripción   |
+| source_module | string          | Módulo        |
+| event_type    | string          | Evento        |
+| severity      | string          | Nivel         |
+| is_enabled    | boolean         | Estado        |
+| created_at    | timestamp       | Registro      |
+| updated_at    | timestamp       | Actualización |
 
 #### 2.2. Consideraciones de diseño
 
@@ -373,24 +373,24 @@ NotificationTypeRepositoryInterface
 Responsable de consultar los tipos de notificación configurados.
 #### 3.2. DTOs
 
-| DTO | Responsabilidad |
-|---|---|
-| NotificationMessage | Mensaje lógico |
-| NotificationRecipient | Destinatario |
-| NotificationContext | Contexto del evento |
-| DeliveryResult | Resultado de entrega |
-| NotificationRequest | Solicitud de creación |
+| DTO                   | Responsabilidad       |
+| --------------------- | --------------------- |
+| NotificationMessage   | Mensaje lógico        |
+| NotificationRecipient | Destinatario          |
+| NotificationContext   | Contexto del evento   |
+| DeliveryResult        | Resultado de entrega  |
+| NotificationRequest   | Solicitud de creación |
 
 #### 3.3. Actions
 
-| Action | Responsabilidad |
-|---|---|
-| CreateNotificationAction | Crear notificación |
-| ResolveNotificationRecipientsAction | Resolver destinatarios |
-| RegisterNotificationAction | Persistir notificación y destinatarios |
-| DispatchNotificationAction | Iniciar distribución |
-| SendNotificationAction | Ejecutar entrega |
-| GetNotificationHistoryAction | Consultar historial |
+| Action                              | Responsabilidad                        |
+| ----------------------------------- | -------------------------------------- |
+| CreateNotificationAction            | Crear notificación                     |
+| ResolveNotificationRecipientsAction | Resolver destinatarios                 |
+| RegisterNotificationAction          | Persistir notificación y destinatarios |
+| DispatchNotificationAction          | Iniciar distribución                   |
+| SendNotificationAction              | Ejecutar entrega                       |
+| GetNotificationHistoryAction        | Consultar historial                    |
 
 No implementaría Actions redundantes si una operación ya está adecuadamente encapsulada en otra. La tabla representa las responsabilidades funcionales que deben cubrirse.
 #### 3.4. Flujo de procesamiento
@@ -513,16 +513,16 @@ sequenceDiagram
 
 #### 4.6. Manejo de errores
 
-| Situación | Comportamiento |
-|---|---|
-| Error de conexión | Reintentar |
-| Timeout | Reintentar con precaución e idempotencia |
-| HTTP 429 | Respetar límite / Retry-After |
-| HTTP 5xx | Reintentar |
-| Usuario no encontrado | Marcar fallo y revisar vinculación |
-| Bot sin autorización | Marcar fallo y alertar administrador |
-| Destinatario desvinculado | No enviar |
-| Payload inválido | Fallo no recuperable salvo corrección |
+| Situación                 | Comportamiento                           |
+| ------------------------- | ---------------------------------------- |
+| Error de conexión         | Reintentar                               |
+| Timeout                   | Reintentar con precaución e idempotencia |
+| HTTP 429                  | Respetar límite / Retry-After            |
+| HTTP 5xx                  | Reintentar                               |
+| Usuario no encontrado     | Marcar fallo y revisar vinculación       |
+| Bot sin autorización      | Marcar fallo y alertar administrador     |
+| Destinatario desvinculado | No enviar                                |
+| Payload inválido          | Fallo no recuperable salvo corrección    |
 
 ### Criterios de aceptación
 
@@ -576,12 +576,12 @@ El código debe:
 - Tener un proceso de revocación.
 #### 5.4. Vistas
 
-| Vista | Propósito |
-|---|---|
-| notifications.channels | Consultar canales habilitados |
-| notifications.webex-link | Vincular cuenta |
-| notifications.webex-link-status | Consultar estado |
-| notifications.webex-unlink | Desvincular cuenta |
+| Vista                           | Propósito                     |
+| ------------------------------- | ----------------------------- |
+| notifications.channels          | Consultar canales habilitados |
+| notifications.webex-link        | Vincular cuenta               |
+| notifications.webex-link-status | Consultar estado              |
+| notifications.webex-unlink      | Desvincular cuenta            |
 
 Las vistas pueden consolidarse. No es necesario crear cuatro páginas independientes.
 ### Criterios de aceptación
@@ -608,16 +608,16 @@ Esta es la fase en la que OPSIS empieza a generar valor operacional.
 
 Empezaría con ocho casos, agrupados por impacto operacional.
 
-| # | Evento | Módulo | Destinatario inicial |
-|---|---|---|---|
-| 1 | LeaveRequestCreated | WFM | Responsable de aprobación |
-| 2 | LeaveRequestDecision | WFM | Empleado afectado |
-| 3 | ShiftSwapRequested | WFM | Receptor / responsable según flujo |
-| 4 | ShiftSwapApproved | WFM | Empleados involucrados |
-| 5 | WeeklySchedulePublished | WFM | Empleados afectados |
-| 6 | AttendanceIncidentRegistered | Operations | Empleado / destinatario definido por política |
-| 7 | AlertTriggered | Operations | Destinatarios de la alerta |
-| 8 | WorkflowSubmitted | Workflows | Responsables de aprobación |
+| #   | Evento                       | Módulo     | Destinatario inicial                          |
+| --- | ---------------------------- | ---------- | --------------------------------------------- |
+| 1   | LeaveRequestCreated          | WFM        | Responsable de aprobación                     |
+| 2   | LeaveRequestDecision         | WFM        | Empleado afectado                             |
+| 3   | ShiftSwapRequested           | WFM        | Receptor / responsable según flujo            |
+| 4   | ShiftSwapApproved            | WFM        | Empleados involucrados                        |
+| 5   | WeeklySchedulePublished      | WFM        | Empleados afectados                           |
+| 6   | AttendanceIncidentRegistered | Operations | Empleado / destinatario definido por política |
+| 7   | AlertTriggered               | Operations | Destinatarios de la alerta                    |
+| 8   | WorkflowSubmitted            | Workflows  | Responsables de aprobación                    |
 
 La resolución concreta de destinatarios debe verificarse en cada evento y flujo. No asumiría que los destinatarios están disponibles en el payload.
 #### 6.2. Listener por integración
@@ -700,15 +700,15 @@ notifications/
 
 #### 7.2. Vistas y componentes
 
-| Vista | Componentes | Acciones |
-|---|---|---|
-| notifications.admin | Dashboard, estadísticas, fallos recientes, canales | Consultar estado |
-| notifications.event-catalog | Listado de eventos, módulo, estado | Consultar catálogo |
-| notifications.types | Tipos de notificación, filtros, formularios | Habilitar, deshabilitar, configurar |
-| notifications.channels | Canales, estado, configuración | Activar/desactivar canal |
-| notifications.webex-accounts | Usuarios, estado de vinculación | Consultar, revocar |
-| notifications.delivery-history | Filtros, listado, estados | Consultar, filtrar |
-| notifications.delivery-detail | Detalle, error, payload permitido, historial | Reintentar, inspeccionar |
+| Vista                          | Componentes                                        | Acciones                            |
+| ------------------------------ | -------------------------------------------------- | ----------------------------------- |
+| notifications.admin            | Dashboard, estadísticas, fallos recientes, canales | Consultar estado                    |
+| notifications.event-catalog    | Listado de eventos, módulo, estado                 | Consultar catálogo                  |
+| notifications.types            | Tipos de notificación, filtros, formularios        | Habilitar, deshabilitar, configurar |
+| notifications.channels         | Canales, estado, configuración                     | Activar/desactivar canal            |
+| notifications.webex-accounts   | Usuarios, estado de vinculación                    | Consultar, revocar                  |
+| notifications.delivery-history | Filtros, listado, estados                          | Consultar, filtrar                  |
+| notifications.delivery-detail  | Detalle, error, payload permitido, historial       | Reintentar, inspeccionar            |
 
 #### 7.3. Dashboard
 
@@ -738,14 +738,14 @@ No permitir que el administrador altere libremente la semántica de los eventos.
 
 Permisos sugeridos:
 
-| Permiso | Propósito |
-|---|---|
-| notifications.view | Consultar centro |
-| notifications.manage_types | Configurar tipos |
-| notifications.manage_channels | Administrar canales |
-| notifications.manage_accounts | Gestionar asociaciones |
-| notifications.view_delivery_history | Consultar entregas |
-| notifications.retry_delivery | Reintentar entregas |
+| Permiso                             | Propósito              |
+| ----------------------------------- | ---------------------- |
+| notifications.view                  | Consultar centro       |
+| notifications.manage_types          | Configurar tipos       |
+| notifications.manage_channels       | Administrar canales    |
+| notifications.manage_accounts       | Gestionar asociaciones |
+| notifications.view_delivery_history | Consultar entregas     |
+| notifications.retry_delivery        | Reintentar entregas    |
 
 ### Criterios de aceptación
 
@@ -789,12 +789,12 @@ No todas las notificaciones deberían ser opcionales.
 
 Separaría:
 
-| Categoría | Comportamiento |
-|---|---|
-| Informativas | Puede permitir desactivar |
-| Operacionales | Configuración restringida |
-| Críticas | No desactivables por usuario si la política lo establece |
-| Transaccionales | Determinadas por flujo y política |
+| Categoría       | Comportamiento                                           |
+| --------------- | -------------------------------------------------------- |
+| Informativas    | Puede permitir desactivar                                |
+| Operacionales   | Configuración restringida                                |
+| Críticas        | No desactivables por usuario si la política lo establece |
+| Transaccionales | Determinadas por flujo y política                        |
 
 ### Criterios de aceptación
 
@@ -813,16 +813,16 @@ Pruebas, seguridad y resiliencia
 Garantizar que NotificationModule funcione de manera confiable, incluso ante fallos de terceros o procesos concurrentes.
 #### 9.1. Pruebas unitarias
 
-| Componente | Verificación |
-|---|---|
-| Notification Policy | Determina correctamente si se debe notificar |
-| Recipient Resolver | Resuelve destinatarios |
-| Create Notification Action | Registra correctamente |
-| Dispatcher | Coordina el procesamiento |
-| Idempotencia | Evita duplicados |
-| Webex Formatter | Formato correcto |
-| Link Code Service | Validación, expiración, uso único |
-| Preferences | Respeta preferencias |
+| Componente                 | Verificación                                 |
+| -------------------------- | -------------------------------------------- |
+| Notification Policy        | Determina correctamente si se debe notificar |
+| Recipient Resolver         | Resuelve destinatarios                       |
+| Create Notification Action | Registra correctamente                       |
+| Dispatcher                 | Coordina el procesamiento                    |
+| Idempotencia               | Evita duplicados                             |
+| Webex Formatter            | Formato correcto                             |
+| Link Code Service          | Validación, expiración, uso único            |
+| Preferences                | Respeta preferencias                         |
 
 #### 9.2. Pruebas de integración
 
@@ -837,18 +837,18 @@ Garantizar que NotificationModule funcione de manera confiable, incluso ante fal
 - Identidad inválida → fallo controlado.
 #### 9.3. Pruebas de resiliencia
 
-| Escenario | Resultado esperado |
-|---|---|
-| Webex indisponible | Reintento |
-| Timeout | Reintento controlado |
-| API 429 | Reintento respetando límites |
-| API 500 | Reintento |
-| Token inválido | Error y alerta administrativa |
-| Usuario sin vinculación | No enviar |
-| Duplicación de evento | No duplicar entrega |
+| Escenario                     | Resultado esperado                             |
+| ----------------------------- | ---------------------------------------------- |
+| Webex indisponible            | Reintento                                      |
+| Timeout                       | Reintento controlado                           |
+| API 429                       | Reintento respetando límites                   |
+| API 500                       | Reintento                                      |
+| Token inválido                | Error y alerta administrativa                  |
+| Usuario sin vinculación       | No enviar                                      |
+| Duplicación de evento         | No duplicar entrega                            |
 | Job ejecutado simultáneamente | Evitar procesamiento concurrente no controlado |
-| Transacción no confirmada | No enviar |
-| Preferencia deshabilitada | No enviar, cuando aplique |
+| Transacción no confirmada     | No enviar                                      |
+| Preferencia deshabilitada     | No enviar, cuando aplique                      |
 
 #### 9.4. Seguridad
 
@@ -895,14 +895,14 @@ Activar NotificationModule sin poner en riesgo la operación de OPSIS.
 10. Activar gradualmente el resto.
 #### 10.2. Activación gradual
 
-| Etapa | Alcance |
-|---|---|
-| 1 | Usuario administrador |
-| 2 | Grupo de prueba |
-| 3 | Coordinadores |
-| 4 | Supervisores / responsables |
-| 5 | Usuarios operacionales seleccionados |
-| 6 | Activación general según política |
+| Etapa | Alcance                              |
+| ----- | ------------------------------------ |
+| 1     | Usuario administrador                |
+| 2     | Grupo de prueba                      |
+| 3     | Coordinadores                        |
+| 4     | Supervisores / responsables          |
+| 5     | Usuarios operacionales seleccionados |
+| 6     | Activación general según política    |
 
 #### 10.3. Observabilidad
 
@@ -936,45 +936,45 @@ El sistema debe permitir:
 
 Este sería el backlog de implementación en el orden en que lo ejecutaría.
 
-| ID | Tarea | Fase | Prioridad |
-|---|---|---|---|
-| NTF-001 | Auditoría de integración existente | 0 | P0 |
-| NTF-002 | Definir arquitectura y contratos | 0 | P0 |
-| NTF-003 | Crear NotificationModule | 1 | P0 |
-| NTF-004 | Registrar Provider y configuración | 1 | P0 |
-| NTF-005 | Migración notifications | 2 | P0 |
-| NTF-006 | Migración recipients | 2 | P0 |
-| NTF-007 | Migración deliveries | 2 | P0 |
-| NTF-008 | Migración channel accounts | 2 | P0 |
-| NTF-009 | Migración notification types | 2 | P0 |
-| NTF-010 | Models y repositorios | 2 | P0 |
-| NTF-011 | DTOs y Contracts | 3 | P0 |
-| NTF-012 | CreateNotificationAction | 3 | P0 |
-| NTF-013 | RecipientResolver | 3 | P0 |
-| NTF-014 | Notification Dispatcher | 3 | P0 |
-| NTF-015 | DeliverNotificationJob | 3 | P0 |
-| NTF-016 | WebexApiClient | 4 | P0 |
-| NTF-017 | Webex Notification Channel | 4 | P0 |
-| NTF-018 | Webex Formatter | 4 | P0 |
-| NTF-019 | Identity linking | 5 | P0 |
-| NTF-020 | Integración LeaveRequestCreated | 6 | P0 |
-| NTF-021 | Integración LeaveRequestDecision | 6 | P0 |
-| NTF-022 | Integración ShiftSwapRequested | 6 | P0 |
-| NTF-023 | Integración ShiftSwapApproved | 6 | P0 |
-| NTF-024 | Integración WeeklySchedulePublished | 6 | P0 |
-| NTF-025 | Integración AttendanceIncidentRegistered | 6 | P0 |
-| NTF-026 | Integración AlertTriggered | 6 | P0 |
-| NTF-027 | Integración WorkflowSubmitted | 6 | P0 |
-| NTF-028 | Administración de tipos | 7 | P1 |
-| NTF-029 | Administración de canales | 7 | P1 |
-| NTF-030 | Vinculaciones Webex | 7 | P1 |
-| NTF-031 | Historial de entregas | 7 | P1 |
-| NTF-032 | Detalle de entregas | 7 | P1 |
-| NTF-033 | Preferencias de usuario | 8 | P1 |
-| NTF-034 | Historial personal | 8 | P1 |
-| NTF-035 | Pruebas de seguridad | 9 | P0 |
-| NTF-036 | Pruebas de resiliencia | 9 | P0 |
-| NTF-037 | Despliegue gradual | 10 | P0 |
+| Status | ID      | Tarea                                    | Fase | Prioridad |
+| ------ | ------- | ---------------------------------------- | ---- | --------- |
+| [x]    | NTF-001 | Auditoría de integración existente       | 0    | P0        |
+| [x]    | NTF-002 | Definir arquitectura y contratos         | 0    | P0        |
+| [x]    | NTF-003 | Crear NotificationModule                 | 1    | P0        |
+| [x]    | NTF-004 | Registrar Provider y configuración       | 1    | P0        |
+| [x]    | NTF-005 | Migración notifications                  | 2    | P0        |
+| [x]    | NTF-006 | Migración recipients                     | 2    | P0        |
+| [x]    | NTF-007 | Migración deliveries                     | 2    | P0        |
+| [x]    | NTF-008 | Migración channel accounts               | 2    | P0        |
+| [x]    | NTF-009 | Migración notification types             | 2    | P0        |
+| [x]    | NTF-010 | Models y repositorios                    | 2    | P0        |
+| [x]    | NTF-011 | DTOs y Contracts                         | 3    | P0        |
+| [x]    | NTF-012 | CreateNotificationAction                 | 3    | P0        |
+| [x]    | NTF-013 | RecipientResolver                        | 3    | P0        |
+| [x]    | NTF-014 | Notification Dispatcher                  | 3    | P0        |
+| [x]    | NTF-015 | DeliverNotificationJob                   | 3    | P0        |
+| [x]    | NTF-016 | WebexApiClient                           | 4    | P0        |
+| [x]    | NTF-017 | Webex Notification Channel               | 4    | P0        |
+| [x]    | NTF-018 | Webex Formatter                          | 4    | P0        |
+| [x]    | NTF-019 | Identity linking                         | 5    | P0        |
+| [x]    | NTF-020 | Integración LeaveRequestCreated          | 6    | P0        |
+| [x]    | NTF-021 | Integración LeaveRequestDecision         | 6    | P0        |
+| [x]    | NTF-022 | Integración ShiftSwapRequested           | 6    | P0        |
+| [x]    | NTF-023 | Integración ShiftSwapApproved            | 6    | P0        |
+| [x]    | NTF-024 | Integración WeeklySchedulePublished      | 6    | P0        |
+| [x]    | NTF-025 | Integración AttendanceIncidentRegistered | 6    | P0        |
+| [x]    | NTF-026 | Integración AlertTriggered               | 6    | P0        |
+| [x]    | NTF-027 | Integración WorkflowSubmitted            | 6    | P0        |
+| [ ]    | NTF-028 | Administración de tipos                  | 7    | P1        |
+| [ ]    | NTF-029 | Administración de canales                | 7    | P1        |
+| [ ]    | NTF-030 | Vinculaciones Webex                      | 7    | P1        |
+| [ ]    | NTF-031 | Historial de entregas                    | 7    | P1        |
+| [ ]    | NTF-032 | Detalle de entregas                      | 7    | P1        |
+| [ ]    | NTF-033 | Preferencias de usuario                  | 8    | P1        |
+| [ ]    | NTF-034 | Historial personal                       | 8    | P1        |
+| [ ]    | NTF-035 | Pruebas de seguridad                     | 9    | P0        |
+| [ ]    | NTF-036 | Pruebas de resiliencia                   | 9    | P0        |
+| [ ]    | NTF-037 | Despliegue gradual                       | 10   | P0        |
 
 ## 5. Cómo ejecutaría cada tarea de desarrollo
 
