@@ -11,7 +11,9 @@ El plan está diseñado para ejecutarse sobre la arquitectura modular existente 
 
 ### Resumen ejecutivo
 
-El núcleo de NotificationModule está construido: persistencia, resolución de destinatarios, registro, despacho, entregas asíncronas, canal Webex e integraciones de negocio NTF-020..027. **Lo que falta no es principalmente el motor**; faltan administración, experiencia de usuario, validación integral y rollout controlado.
+El núcleo de NotificationModule está construido: persistencia, resolución de destinatarios, registro, despacho, entregas asíncronas, canal Webex e integraciones de negocio NTF-020..027. **Lo que falta no es principalmente el motor**; faltan experiencia de usuario, validación integral, cierre operativo de coexistencia y rollout controlado.
+
+**Avance reciente (2026-12-02)**: Bloque 1 implementado (`NotificationActivationPolicy`, controles `notifications.enabled`/`channels.webex.enabled`, semántica recuperable); NTF-A01 (Opción A, catálogo tipado/admin legacy) implementado; NTF-A03 (vinculaciones admin), NTF-A04 (historial admin) y NTF-A05 (detalle read-only) implementados con pruebas y commits atómicos en `feature/NTF-notification-module`. Validación operativa/UI real y smoke end-to-end NM pendientes.
 
 **Criterios de estado usados en este documento**:
 
@@ -27,7 +29,7 @@ El núcleo de NotificationModule está construido: persistencia, resolución de 
 
 | Hallazgo                                                             | Evidencia en código                                                                                                                                                                                                                                    | Impacto                                                                     |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `notifications.enabled` existe pero no actúa como kill switch global | `config/notifications.php` define `enabled`; no hay consumo en `app/Modules/NotificationModule/`                                                                                                                                                       | No declararlo como control operativo efectivo hasta conectarlo al flujo.    |
+| `notifications.enabled` / canal webex tienen política centralizada en código | `NotificationActivationPolicy` + consumo en `DispatchPendingDeliveriesAction` y `ProcessNotificationDeliveryJob`; deshabilitación temporal mantiene deliveries `pending` (recuperable), no terminaliza en `skipped` | Conectado en código/pruebas; falta validación operativa real y definir defaults por entorno. |
 | `notification_configs.is_enabled` no controla envíos NM              | No hay consumo en NM; solo referencia descriptiva en `RecipientReferences` DTO                                                                                                                                                                         | No confundir catálogo legacy con control NM.                                |
 | No existe tabla/modelo `notification_types` en NM                    | Migraciones NM: `notification_logs`, `notification_log_recipients`, `notification_log_deliveries`, `notification_channel_accounts`, `notification_link_challenges`, `notification_webex_inbound_events`; tipos via `App\Shared\Enums\NotificationType` | NTF-028/029 del plan original deben ajustarse a la realidad implementada.   |
 | No hay patrón Repository en NM                                       | Estructura usa Actions/Queries/Services/Models con Eloquent                                                                                                                                                                                            | NTF-010 se considera completado con implementación alternativa documentada. |
@@ -337,11 +339,11 @@ Asuntos abiertos de coexistencia:
 
 | Status | ID      | Tarea                     | Validación | Observación                                                                                                                                 |
 | ------ | ------- | ------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[~]`  | NTF-A01 | Administración de tipos   | `[ ]`      | Catálogo/enum/seed legacy cubiertos históricamente (NTF-028 histórico). Falta UI/gestión funcional NM y definir fuente de verdad operativa. |
-| `[ ]`  | NTF-A02 | Administración de canales | `[ ]`      | Pendiente. Debe contemplar disponibilidad, configuración, estado y semántica de habilitar/deshabilitar (skipped vs paused).                 |
-| `[~]`  | NTF-A03 | Vinculaciones Webex       | `[ ]`      | Existe autoservicio. Falta definir supervisión/desvinculación administrativa y auditoría.                                                   |
-| `[ ]`  | NTF-A04 | Historial de entregas     | `[ ]`      | Persistencia y queries existen; falta UI administrativa con filtros.                                                                        |
-| `[ ]`  | NTF-A05 | Detalle de entregas       | `[ ]`      | Falta vista de detalle con destinatarios, canales, intentos, errores, respuesta externa y acciones permitidas.                              |
+| `[x]`  | NTF-A01 | Administración de tipos   | `[~]`      | Opción A implementada: catálogo tipado por enum, admin legacy `admin.notifications` con metadata/categoría/severidad/obligatoriedad; sin acoplar NM a `notification_configs`. |
+| `[x]`  | NTF-A02 | Administración de canales | `[~]`      | `NotificationActivationPolicy` + controles en dispatcher/job; semántica deshabilitación temporal recuperable. Falta validación operativa real. |
+| `[x]`  | NTF-A03 | Vinculaciones Webex       | `[~]`      | Admin `admin.notification-channel-accounts`: consulta/filtros/sin vinculación activa, desvinculación lógica con auditoría. Autoservicio preservado. |
+| `[x]`  | NTF-A04 | Historial de entregas     | `[~]`      | Admin `admin.notification-deliveries`: listado por log, filtros, KPIs filtrados por agregación SQL. Read-only. |
+| `[x]`  | NTF-A05 | Detalle de entregas       | `[~]`      | Detalle `admin.notification-deliveries/{log}`: resumen SQL, entregas paginadas, diagnóstico seguro, sin payloads/acciones operativas. |
 
 ### Fase 8 — Experiencia del usuario
 
@@ -378,7 +380,7 @@ Asuntos abiertos de coexistencia:
 | [x] | NTF-001 | Auditoría de integración existente | 0 | `[~]` | Diagnóstico realizado. |
 | [x] | NTF-002 | Definir arquitectura y contratos | 0 | `[~]` | Decisiones documentadas. |
 | [x] | NTF-003 | Crear NotificationModule | 1 | `[x]` | Estructura/provider creados. |
-| [x] | NTF-004 | Registrar Provider y configuración | 1 | `[~]` | `notifications.enabled` no es kill switch efectivo. |
+| [x] | NTF-004 | Registrar Provider y configuración | 1 | `[~]` | Config/provider ok; controles global/canal conectados por `NotificationActivationPolicy` (Bloque 1), falta validación operativa. |
 | [x] | NTF-005 | Migración notifications/logs | 2 | `[x]` | Implementado como `notification_logs`. |
 | [x] | NTF-006 | Migración recipients | 2 | `[x]` | Implementado. |
 | [x] | NTF-007 | Migración deliveries | 2 | `[x]` | Implementado. |
@@ -409,11 +411,11 @@ Asuntos abiertos de coexistencia:
 
 | Status | ID | Tarea | Fase | Prioridad | Validación |
 |---|---|---|---:|---:|---|
-| [~] | NTF-A01 | Administración de tipos de notificación | 7 | P1 | `[ ]` |
-| [ ] | NTF-A02 | Administración de canales y política de activación | 7 | P0 | `[ ]` |
-| [~] | NTF-A03 | Administración de vinculaciones Webex | 7 | P1 | `[ ]` |
-| [ ] | NTF-A04 | Historial administrativo de entregas | 7 | P1 | `[ ]` |
-| [ ] | NTF-A05 | Detalle de notificación y entregas | 7 | P1 | `[ ]` |
+| [x] | NTF-A01 | Administración de tipos de notificación | 7 | P1 | `[~]` |
+| [x] | NTF-A02 | Administración de canales y política de activación | 7 | P0 | `[~]` |
+| [x] | NTF-A03 | Administración de vinculaciones Webex | 7 | P1 | `[~]` |
+| [x] | NTF-A04 | Historial administrativo de entregas | 7 | P1 | `[~]` |
+| [x] | NTF-A05 | Detalle de notificación y entregas | 7 | P1 | `[~]` |
 | [ ] | NTF-A06 | Preferencias de usuario | 8 | P1 | `[ ]` |
 | [ ] | NTF-A07 | Historial personal | 8 | P1 | `[ ]` |
 | [ ] | NTF-A08 | Pruebas de seguridad integrales | 9 | P0 | `[ ]` |
@@ -425,8 +427,8 @@ Asuntos abiertos de coexistencia:
 | [ ] | NTF-B04 | Escalamiento de alertas | 9 | P1 | `[ ]` |
 | [ ] | NTF-B05 | Otros eventos ShiftSwap | 9 | P2 | `[ ]` |
 | [ ] | NTF-B06 | `AdherenceAlertTriggered` | 9 | P2 | `[ ]` |
-| [ ] | NTF-B07 | Política de coexistencia y precedencia | 10 | P0 | `[ ]` |
-| [ ] | NTF-B08 | Controles de activación reales | 1 | P0 | `[ ]` |
+| [~] | NTF-B07 | Política de coexistencia y precedencia | 10 | P0 | `[~]` |
+| [x] | NTF-B08 | Controles de activación reales | 1 | P0 | `[~]` |
 
 ## 5. Plan de trabajo detallado
 
@@ -435,62 +437,43 @@ Asuntos abiertos de coexistencia:
 **Objetivo:** establecer cómo se habilitan, deshabilitan y controlan las notificaciones antes de construir la administración.
 
 ### NTF-A02 — Administración de canales y política de activación
-**Estado:** Pendiente  
+**Estado:** Implementado en código/base documental (validación operativa pendiente)
 **Prioridad:** P0
 
 #### Actividades
 
-1. Definir los niveles de activación:
-   - Sistema completo.
-   - Canal de entrega.
-   - Tipo de notificación.
-   - Preferencias individuales del usuario.
-2. Definir el comportamiento de cada estado:
-   - `enabled`: permite procesar nuevas entregas.
-   - `disabled`: impide nuevas entregas por decisión administrativa.
-   - `paused`: conserva entregas pendientes para reanudarlas posteriormente.
-   - `skipped`: entrega descartada por una condición que impide su ejecución.
-   - `failed`: entrega que agotó los intentos o terminó con un error no recuperable.
-   - `cancelled`: entrega cancelada explícitamente.
-3. Resolver el comportamiento de `notifications.enabled`.
-4. Definir el alcance real de `channels.webex.enabled`.
-5. Determinar si `notification_configs.is_enabled` seguirá siendo una configuración legacy o si tendrá alguna responsabilidad en el nuevo módulo.
-6. Implementar los controles en los puntos correspondientes del flujo:
-   - Registro.
-   - Despacho.
-   - Procesamiento del Job.
-7. Garantizar que una desactivación no convierta automáticamente entregas recuperables en estados terminales.
-8. Incorporar pruebas de cada transición.
+1. [x] Niveles definidos: sistema completo y canal (NM). Tipo/preferencias de usuario quedan para NTF-A01/A06 con separación explícita.
+2. [x] Semántica documentada: enabled/disabled; `skipped` terminal con causa; `failed` terminal; `cancelled` existente en esquema; `paused` no agregado al esquema, pausa temporal representada por `pending` bloqueado por policy (recuperable).
+3. [x] `notifications.enabled` conectado a flujo NM (`NotificationActivationPolicy`, dispatcher/job).
+4. [x] `channels.webex.enabled` conectado a dispatch/proceso; deshabilitación temporal no terminaliza.
+5. [x] `notification_configs.is_enabled` permanece legacy; no gobierna NM.
+6. [x] Controles en registro (trazabilidad), despacho y procesamiento Job.
+7. [x] Deshabilitación no cancela silenciosamente pendientes recuperables; job libera a pending sin quemar intento.
+8. [x] Pruebas de activación global/canal/reactivación/cuenta no vinculada/error temporal.
 
 #### Criterios de aceptación
 
-- [ ] Existe una política documentada de activación.
-- [ ] El control global tiene efecto real.
-- [ ] Los canales pueden habilitarse y deshabilitarse.
-- [ ] Las entregas pausadas pueden reanudarse.
-- [ ] Las entregas `skipped` conservan una causa identificable.
-- [ ] Los cambios administrativos no producen envíos duplicados.
-- [ ] Existen pruebas para las transiciones de estado.
+- [x] Existe una política documentada de activación (`docs/architecture/notification-policy.md`).
+- [x] El control global tiene efecto real en código.
+- [x] Los canales pueden habilitarse y deshabilitarse.
+- [~] Las entregas pausadas pueden reanudarse (semántica recuperable vía `pending` + policy; no hay estado `paused` dedicado en DB).
+- [x] Las entregas `skipped` conservan una causa identificable.
+- [~] Los cambios administrativos no producen envíos duplicados (cubierto por diseño/claim; falta smoke operativo).
+- [x] Existen pruebas para las transiciones de estado relevantes.
 
 ### NTF-B07 — Política de coexistencia y precedencia
-**Estado:** Pendiente  
+**Estado:** Parcial (documentación base; decisiones operativas por evento pendientes)
 **Prioridad:** P0
 
 #### Actividades
 
-1. Revisar los listeners legacy que generan notificaciones para los eventos NTF-020..027.
-2. Clasificar cada mecanismo existente:
-   - Notificación Webex.
-   - Notificación database.
-   - Broadcast.
-   - Correo electrónico.
-   - Registro de auditoría.
-   - Operación de negocio.
-3. Definir qué mecanismos permanecen activos durante la transición.
-4. Identificar duplicidades por evento, destinatario y canal.
-5. Establecer una estrategia de transición por integración.
-6. Documentar qué listeners pueden retirarse y cuáles deben permanecer.
-7. Preservar operaciones de negocio y listeners de auditoría.
+1. [x] Revisar los listeners legacy que generan notificaciones para los eventos NTF-020..027 (base en `docs/architecture/notification-coexistence.md`).
+2. [x] Clasificar mecanismos existentes: Webex, database, broadcast, correo, auditoría, operación de negocio.
+3. [~] Definir qué mecanismos permanecen activos durante la transición (documentado a nivel general; falta decisión final por evento/ambiente).
+4. [~] Identificar duplicidades por evento, destinatario y canal (identificadas a nivel documental; falta cierre operativo).
+5. [~] Establecer estrategia de transición por integración.
+6. [~] Documentar qué listeners pueden retirarse y cuáles deben permanecer.
+7. [x] Preservar operaciones de negocio y listeners de auditoría como restricción explícita.
 
 #### Integraciones que requieren especial atención
 
@@ -505,31 +488,31 @@ Asuntos abiertos de coexistencia:
 
 #### Criterios de aceptación
 
-- [ ] Existe una matriz de coexistencia por evento.
-- [ ] Cada mecanismo legacy tiene una decisión documentada.
-- [ ] No existen duplicidades involuntarias.
-- [ ] Se preservan las operaciones de negocio.
-- [ ] Se preservan los registros de auditoría.
-- [ ] Existe una estrategia de retirada gradual.
+- [~] Existe una matriz de coexistencia por evento (base documental; falta validación/cierre).
+- [~] Cada mecanismo legacy tiene una decisión documentada.
+- [ ] No existen duplicidades involuntarias (pendiente validación operativa).
+- [x] Se preservan las operaciones de negocio.
+- [x] Se preservan los registros de auditoría.
+- [~] Existe una estrategia de retirada gradual.
 
 ### NTF-B08 — Controles de activación reales
-**Estado:** Pendiente  
+**Estado:** Implementado en código (validación operativa pendiente)
 **Prioridad:** P0
 
 #### Actividades
 
-1. Revisar todos los controles de configuración existentes.
-2. Conectar los controles que correspondan al nuevo flujo.
-3. Retirar o marcar como legacy los controles que no tengan efecto.
-4. Evitar que existan dos fuentes de verdad para habilitar una misma notificación.
-5. Documentar precedencia entre configuración global, canal y tipo.
+1. [x] Revisar controles existentes (`notifications.enabled`, `channels.webex.enabled`, `notification_configs.is_enabled`).
+2. [x] Conectar controles NM al flujo vía `NotificationActivationPolicy` (registro trazable, dispatch/proceso efectivos).
+3. [x] Marcar/documentar `notification_configs.is_enabled` como legacy; NM no lo consume.
+4. [x] Evitar doble fuente de verdad para NM Webex (config/policy); legacy separado explícitamente.
+5. [x] Documentar precedencia en `docs/architecture/notification-policy.md`.
 
 #### Criterios de aceptación
 
-- [ ] No existen controles de activación engañosos.
-- [ ] Cada configuración tiene un consumidor identificable.
-- [ ] La precedencia está documentada.
-- [ ] Los cambios tienen cobertura de pruebas.
+- [x] No existen controles de activación engañosos en NM (alcance legacy documentado).
+- [x] Cada configuración tiene un consumidor identificable o está marcada legacy.
+- [x] La precedencia está documentada.
+- [x] Los cambios tienen cobertura de pruebas (validación operativa real pendiente).
 
 ---
 
@@ -538,61 +521,49 @@ Asuntos abiertos de coexistencia:
 **Objetivo:** permitir que los administradores configuren y supervisen el comportamiento del NotificationModule.
 
 ### NTF-A01 — Administración de tipos de notificación
-**Estado:** Parcial  
+**Estado:** Implementado (Opción A, validación operativa pendiente)
 **Prioridad:** P1
 
 #### Actividades
 
-1. Auditar el catálogo `App\Shared\Enums\NotificationType`.
-2. Revisar las etiquetas y descripciones existentes.
-3. Determinar la fuente de verdad para:
-   - Código del tipo.
-   - Nombre visible.
-   - Descripción.
-   - Categoría.
-   - Severidad.
-   - Disponibilidad.
-   - Obligatoriedad.
-4. Definir cómo se administra la habilitación de cada tipo.
-5. Evitar duplicar el catálogo del Enum en una tabla sin necesidad funcional.
-6. Implementar la interfaz administrativa.
-7. Incorporar permisos para consultar y modificar configuraciones.
+1. [x] Auditar el catálogo `App\Shared\Enums\NotificationType`.
+2. [x] Revisar las etiquetas y descripciones existentes.
+3. [x] Determinar la fuente de verdad: Enum canónico; metadata tipada en `NotificationConfigService`/`NotificationTypeMetadataDTO` (código, label, descripción, categoría, severidad sugerida, obligatoriedad, disponibilidad). Sin duplicar catálogo en DB.
+4. [x] Definir habilitación: `notification_configs` gobierna solo configuración legacy (BaseNotification/NotificationConfigService). NM Webex gobernado por `config/notifications.php` + `NotificationActivationPolicy`, sin acoplamiento.
+5. [x] Evitar duplicación arbitraria en tabla.
+6. [x] Implementar interfaz administrativa: `CoreModule\Livewire\Admin\NotificationAdmin` (`admin.notifications`), muestra alcance legacy vs NM.
+7. [x] Permisos server-side `admin.system`.
 
 #### Criterios de aceptación
 
-- [ ] Existe un catálogo completo de tipos.
-- [ ] Los tipos tienen etiquetas y descripciones.
-- [ ] Se puede consultar su configuración.
-- [ ] Se puede habilitar o deshabilitar cuando la política lo permita.
-- [ ] Las notificaciones obligatorias respetan las restricciones definidas.
-- [ ] La configuración se aplica efectivamente al flujo.
+- [x] Existe un catálogo completo de tipos.
+- [x] Los tipos tienen etiquetas y descripciones.
+- [x] Se puede consultar su configuración.
+- [x] Se puede habilitar o deshabilitar cuando la política lo permita (legacy; obligatorios no deshabilitables).
+- [~] Las notificaciones obligatorias respetan las restricciones definidas (mecanismo implementado; no hay tipos marcados obligatorios por defecto, decisión de producto pendiente).
+- [x] La configuración se aplica efectivamente al flujo legacy; probado que no acopla/desacopla deliveries Webex NM.
 
 ### NTF-A03 — Administración de vinculaciones Webex
-**Estado:** Parcial  
+**Estado:** Implementado (validación operativa pendiente)
 **Prioridad:** P1
 
 #### Actividades
 
-1. Mantener el autoservicio actual de vinculación.
-2. Diseñar una vista administrativa de cuentas vinculadas.
-3. Permitir consultar:
-   - Usuario OPSIS.
-   - Identificador Webex.
-   - Estado de vinculación.
-   - Fecha de vinculación.
-   - Fecha de última verificación, si está disponible.
-4. Permitir desvinculación administrativa con autorización.
-5. Registrar auditoría de las operaciones administrativas.
-6. Definir qué ocurre con las entregas pendientes cuando se desvincula una cuenta.
-7. Evitar exponer identificadores sensibles o credenciales innecesarias.
+1. [x] Mantener el autoservicio actual de vinculación (`ManageWebexLink` / flujo NTF-015..018).
+2. [x] Vista administrativa: `NotificationModule\Livewire\Admin\ManageChannelAccounts`, ruta `admin.notification-channel-accounts`.
+3. [x] Consulta: usuario OPSIS, identidad externa (email + ID enmascarado), estado derivado, fechas vinculada/verificada/desvinculada. Filtros canal/estado/búsqueda, paginación, “sin vinculación activa”.
+4. [x] Desvinculación administrativa lógica con `admin.system` server-side (`AdminUnlinkChannelAccountAction`, lockForUpdate, transacción).
+5. [x] Auditoría: `AuditLog` en misma transacción (actor, usuario afectado, canal, account id, before/after, sin secretos).
+6. [x] Documentado: deliveries pendientes procesadas sin cuenta activa/verificada terminan `skipped no-linked-account`; sin recuperación automática.
+7. [x] No se exponen credenciales/tokens; IDs externos enmascarados en UI.
 
 #### Criterios de aceptación
 
-- [ ] El usuario puede gestionar su propia vinculación.
-- [ ] El administrador puede consultar vinculaciones.
-- [ ] La desvinculación administrativa está protegida por permisos.
-- [ ] Las operaciones administrativas quedan auditadas.
-- [ ] Las entregas sin cuenta vinculada tienen un resultado controlado.
+- [x] El usuario puede gestionar su propia vinculación.
+- [x] El administrador puede consultar vinculaciones.
+- [x] La desvinculación administrativa está protegida por permisos.
+- [x] Las operaciones administrativas quedan auditadas.
+- [x] Las entregas sin cuenta vinculada tienen un resultado controlado.
 
 ---
 
@@ -601,71 +572,50 @@ Asuntos abiertos de coexistencia:
 **Objetivo:** ofrecer herramientas para diagnosticar entregas, errores y comportamiento del sistema.
 
 ### NTF-A04 — Historial administrativo de entregas
-**Estado:** Pendiente  
+**Estado:** Implementado (validación operativa pendiente)
 **Prioridad:** P1
 
 #### Actividades
 
-1. Revisar las Queries existentes para reutilizar las consultas disponibles.
-2. Diseñar una vista de historial general.
-3. Implementar filtros por:
-   - Rango de fechas.
-   - Tipo de notificación.
-   - Destinatario.
-   - Canal.
-   - Estado.
-   - Severidad.
-4. Incorporar indicadores:
-   - Total de notificaciones.
-   - Entregas pendientes.
-   - Entregas exitosas.
-   - Entregas fallidas.
-   - Entregas omitidas.
-5. Incorporar paginación.
-6. Aplicar autorización por rol y permisos.
-7. Evitar consultas N+1 y cargas innecesarias.
+1. [x] Reutilizar/compatibilizar con queries existentes; `GetNotificationLogsQuery`/`NotificationLogFiltersDTO` sin cambios de contrato.
+2. [x] Vista `admin.notification-deliveries` (`ManageNotificationDeliveries`).
+3. [x] Filtros: rango fechas, tipo, destinatario (nombre/email), canal, estado delivery, severidad.
+4. [x] Indicadores sobre conjunto filtrado: notificaciones, entregas total, pendientes (incluye sending), entregadas, fallidas, omitidas/canceladas; agregación SQL.
+5. [x] Paginación.
+6. [x] `admin.system` server-side.
+7. [x] Sin N+1 por diseño (with/withCount, selects acotados); sin duplicar logs por JOIN.
 
 #### Criterios de aceptación
 
-- [ ] Se puede consultar el historial general.
-- [ ] Los filtros funcionan correctamente.
-- [ ] Los estados son consistentes con el Registry.
-- [ ] La vista permite localizar fallos.
-- [ ] El acceso está protegido.
-- [ ] Las consultas son eficientes.
+- [x] Se puede consultar el historial general.
+- [x] Los filtros funcionan correctamente.
+- [x] Los estados son consistentes con el Registry.
+- [x] La vista permite localizar fallos.
+- [x] El acceso está protegido.
+- [x] Las consultas son eficientes (pendiente smoke con volumen real).
 
 ### NTF-A05 — Detalle de notificación y entregas
-**Estado:** Pendiente  
+**Estado:** Implementado (read-only; acciones operativas pendientes)
 **Prioridad:** P1
 
 #### Actividades
 
-1. Crear una vista de detalle de la notificación.
-2. Mostrar:
-   - Tipo.
-   - Título y contenido.
-   - Fecha de registro.
-   - Evento de origen.
-   - Clave de idempotencia.
-   - Severidad.
-3. Mostrar destinatarios.
-4. Mostrar entregas por destinatario y canal.
-5. Mostrar intentos, fechas y errores.
-6. Mostrar respuesta externa cuando exista y sea seguro hacerlo.
-7. Definir acciones operativas permitidas:
-   - Reintentar entregas recuperables.
-   - Reanudar entregas pausadas.
-   - Cancelar entregas pendientes.
-8. Registrar auditoría de las acciones manuales.
+1. [x] Vista detalle `admin.notification-deliveries/{notificationLog}` (`ShowNotificationDelivery`).
+2. [x] Muestra tipo, ID, severidad, estado log, evento/origen, event_key/event_id, fechas reales (creada/ocurrida).
+3. [x] Muestra destinatarios asociados.
+4. [x] Muestra entregas por destinatario/canal, estado, intentos, fechas reales, external_message_id truncado.
+5. [x] Muestra last_error seguro; diagnóstico contextual solo para códigos conocidos verificables. No expone `response`/`context`/payloads.
+6. [ ] Acciones operativas (reintentar/reanudar/cancelar) — **no implementadas**, reservadas a bloque posterior.
+7. [ ] Auditoría de acciones manuales — depende de acciones operativas.
 
 #### Criterios de aceptación
 
-- [ ] Se puede inspeccionar una notificación completa.
-- [ ] Se pueden identificar los destinatarios.
-- [ ] Se pueden consultar los intentos y errores.
-- [ ] Las acciones manuales respetan la máquina de estados.
-- [ ] Las acciones administrativas quedan auditadas.
-- [ ] No se exponen secretos ni datos sensibles innecesarios.
+- [x] Se puede inspeccionar una notificación completa.
+- [x] Se pueden identificar los destinatarios.
+- [x] Se pueden consultar los intentos y errores.
+- [ ] Las acciones manuales respetan la máquina de estados (sin acciones aún).
+- [ ] Las acciones administrativas quedan auditadas (sin acciones aún).
+- [x] No se exponen secretos ni datos sensibles innecesarios.
 
 ---
 
@@ -674,7 +624,7 @@ Asuntos abiertos de coexistencia:
 **Objetivo:** permitir que cada usuario consulte sus notificaciones y gestione sus preferencias dentro de las políticas del sistema.
 
 ### NTF-A06 — Preferencias de usuario
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 #### Actividades
@@ -696,7 +646,7 @@ Asuntos abiertos de coexistencia:
 - [ ] Existe cobertura de pruebas.
 
 ### NTF-A07 — Historial personal
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 #### Actividades
@@ -729,7 +679,7 @@ Asuntos abiertos de coexistencia:
 **Objetivo:** completar las validaciones necesarias y corregir los asuntos que impiden considerar el módulo preparado para producción.
 
 ### NTF-A08 — Pruebas de seguridad integrales
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P0
 
 #### Actividades
@@ -756,7 +706,7 @@ Asuntos abiertos de coexistencia:
 - [ ] No existen vulnerabilidades críticas abiertas.
 
 ### NTF-A09 — Pruebas de resiliencia integrales
-**Estado:** Parcial  
+**Estado:** Parcial
 **Prioridad:** P0
 
 #### Actividades
@@ -784,7 +734,7 @@ Asuntos abiertos de coexistencia:
 - [ ] Existe evidencia de pruebas de integración.
 
 ### NTF-B01 — Corrección del contrato `alert_events.employee_id`
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 #### Actividades
@@ -805,7 +755,7 @@ Asuntos abiertos de coexistencia:
 - [ ] No se rompe la generación de alertas.
 
 ### NTF-B02 — Integrar `ShiftSwapRevoked`
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 - [ ] Auditar el evento y su listener legacy.
@@ -816,7 +766,7 @@ Asuntos abiertos de coexistencia:
 - [ ] Definir convivencia con el mecanismo legacy.
 
 ### NTF-B03 — Integrar `ScheduleAssignmentUpdated`
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 - [ ] Auditar el evento y su contexto.
@@ -827,7 +777,7 @@ Asuntos abiertos de coexistencia:
 - [ ] Agregar pruebas y revisar duplicidades.
 
 ### NTF-B04 — Escalamiento de alertas
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P1
 
 - [ ] Auditar el mecanismo actual de escalamiento.
@@ -838,7 +788,7 @@ Asuntos abiertos de coexistencia:
 - [ ] Agregar pruebas de escalamiento y reactivación.
 
 ### NTF-B05 — Otros eventos ShiftSwap
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P2
 
 Evaluar individualmente:
@@ -857,7 +807,7 @@ Para cada evento:
 - [ ] Probar idempotencia y coexistencia.
 
 ### NTF-B06 — `AdherenceAlertTriggered`
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P2
 
 - [ ] Auditar el evento y sus consumidores.
@@ -871,7 +821,7 @@ Para cada evento:
 ## ENTREGA 6 — Producción
 
 ### NTF-A10 — Despliegue gradual y rollback operativo
-**Estado:** Pendiente  
+**Estado:** Pendiente
 **Prioridad:** P0
 
 #### Actividades
