@@ -155,9 +155,27 @@ Evento migrado en NM para canal Webex: paridad funcional aprobada para ese canal
 - **NTF-032**: Contrato canónico `alert_events.employee_id` (diseño, migración, backfill).
 - **NTF-033**: Política de precedencia/sustitución de canales internos (database/broadcast/mail) y decisión de alcance NM.
 
-## 12. Restricciones de esta tarea
+## 12. Restricciones de esta tarea (NTF-029)
 
 - Sin cambios funcionales en código, config, rutas, migraciones, vistas o listeners.
 - Sin eliminación/desactivación de legacy.
 - Sin commits/push/cambio de rama.
-- Documento único creado: `docs/architecture/notification-coexistence.md`.
+- Documento creado: `docs/architecture/notification-coexistence.md`.
+
+---
+
+## Addendum — NTF-A02 / NTF-B08 / NTF-B07 (Bloque 1)
+
+**Fecha:** 2026-12-02 (contexto de sesión). **Alcance:** política de activación, controles efectivos y coexistencia; sin retiro legacy.
+
+### Actualizaciones de consistencia
+
+- La política operativa definitiva y verificable se documenta en `docs/architecture/notification-policy.md`. Este addendum no reemplaza la auditoría NTF-029; la complementa.
+- `notifications.enabled` y `notifications.channels.webex.enabled` ahora tienen consumo operativo en NM mediante `NotificationActivationPolicy`, `DispatchPendingDeliveriesAction` y `ProcessNotificationDeliveryJob`.
+- Semántica de deshabilitación temporal: deliveries no se cancelan silenciosamente; dispatcher/job no procesan cuando sistema/canal está deshabilitado; deliveries permanecen `pending` recuperables. `skipped` se reserva para omisiones definitivas (ej. `no-linked-account`).
+- `notification_configs.is_enabled` permanece como control legacy; no gobierna NM implícitamente.
+- La matriz de coexistencia de la sección 3 sigue vigente como auditoría base. La decisión operativa por evento/canal se consolida en la política nueva.
+
+### Hallazgos históricos preservados
+
+Los hallazgos NTF-029 (brechas, riesgos, clasificación legacy, no equivalencia por mismo evento) permanecen válidos salvo lo explícitamente actualizado arriba.
