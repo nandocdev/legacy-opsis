@@ -15,6 +15,7 @@ readonly class ChannelSendResult
         public ?string $error = null,
         public ?int $httpStatus = null,
         public array $response = [],
+        public ?int $retryAfterSeconds = null,
     ) {}
 
     public static function success(?string $externalMessageId = null, array $response = [], ?int $httpStatus = null): self
@@ -22,9 +23,9 @@ readonly class ChannelSendResult
         return new self(true, false, $externalMessageId, null, $httpStatus, $response);
     }
 
-    public static function retryable(string $error, ?int $httpStatus = null, array $response = []): self
+    public static function retryable(string $error, ?int $httpStatus = null, array $response = [], ?int $retryAfterSeconds = null): self
     {
-        return new self(false, true, null, $error, $httpStatus, $response);
+        return new self(false, true, null, $error, $httpStatus, $response, $retryAfterSeconds);
     }
 
     public static function permanent(string $error, ?int $httpStatus = null, array $response = []): self

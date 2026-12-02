@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Modules\NotificationModule\Jobs;
 
 use App\Modules\NotificationModule\DTOs\ChannelDeliveryContext;
+use App\Modules\NotificationModule\Models\NotificationLog;
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
+use App\Modules\NotificationModule\Models\NotificationLogRecipient;
 use App\Modules\NotificationModule\Queries\GetNotificationChannelAccountsQuery;
 use App\Modules\NotificationModule\Services\NotificationActivationPolicy;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
+use App\Modules\NotificationModule\Services\NotificationErrorSanitizer;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -122,7 +125,7 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->scheduleRetry($delivery, $result->error ?? 'unknown-error');
+        $this->scheduleRetry($delivery, $result->error ?? 'unknown-error', $result->retryAfterSeconds);
     }
 
     // Reclamo atómico: solo una fila pending la gana. Devuelve false si otro worker
@@ -162,7 +165,7 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
             $delivery->update([
                 'status' => 'failed',
                 'failed_at' => now(),
-                'last_error' => mb_substr($error, 0, 2000),
+                'last_error' => $this->sanitizeError($error),
             ]);
 
             $this->advanceParents($delivery);
@@ -174,25 +177,36 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
         DB::transaction(function () use ($delivery, $reason) {
             $delivery->update([
                 'status' => 'skipped',
-                'last_error' => $reason,
+                'last_error' => $this->sanitizeError($reason),
             ]);
 
             $this->advanceParents($delivery);
         });
     }
 
-    private function scheduleRetry(NotificationLogDelivery $delivery, string $error): void
+    private function scheduleRetry(NotificationLogDelivery $delivery, string $error, ?int $preferredDelaySeconds = null): void
     {
-        $delay = min(
-            $this->backoffBase() * 2 ** max($delivery->attempts - 1, 0),
-            $this->backoffMax(),
-        );
+        $delay = $this->resolveRetryDelay($delivery->attempts, $preferredDelaySeconds);
 
         DB::transaction(fn () => $delivery->update([
             'status' => 'pending',
             'next_retry_at' => now()->addSeconds($delay),
-            'last_error' => mb_substr($error, 0, 2000),
+            'last_error' => $this->sanitizeError($error),
         ]));
+    }
+
+    private function resolveRetryDelay(int $attempts, ?int $preferredDelaySeconds): int
+    {
+        $max = $this->backoffMax();
+
+        if (is_int($preferredDelaySeconds) && $preferredDelaySeconds > 0) {
+            return min($preferredDelaySeconds, $max);
+        }
+
+        return min(
+            $this->backoffBase() * 2 ** max($attempts - 1, 0),
+            $max,
+        );
     }
 
     // Deshabilitación temporal: devuelve a pending sin quemar el intento de claim.
@@ -205,25 +219,45 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
                 'status' => 'pending',
                 'attempts' => DB::raw('CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END'),
                 'next_retry_at' => null,
-                'last_error' => mb_substr($reason, 0, 2000),
+                'last_error' => $this->sanitizeError($reason),
                 'updated_at' => now(),
             ]));
     }
 
+    private function sanitizeError(?string $error): ?string
+    {
+        return NotificationErrorSanitizer::sanitize($error);
+    }
+
     // Marca recipient/log como processed cuando todos sus hijos están terminales.
+    // Lock ordenado recipient → log para serializar promociones concurrentes y evitar
+    // lost-updates bajo READ COMMITTED. Idempotente: seguro ante ejecuciones repetidas.
     private function advanceParents(NotificationLogDelivery $delivery): void
     {
-        $recipient = $delivery->recipient()->firstOrFail();
+        /** @var NotificationLogRecipient $recipient */
+        $recipient = NotificationLogRecipient::query()
+            ->whereKey($delivery->notification_log_recipient_id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-        $openDeliveries = $recipient->deliveries()->whereNotIn('status', ['delivered', 'failed', 'skipped', 'cancelled'])->count();
+        $openDeliveries = $recipient->deliveries()
+            ->whereNotIn('status', ['delivered', 'failed', 'skipped', 'cancelled'])
+            ->count();
 
-        if ($openDeliveries === 0 && $recipient->status !== 'processed') {
+        if ($openDeliveries === 0 && $recipient->status !== 'processed' && $recipient->status !== 'cancelled') {
             $recipient->update(['status' => 'processed', 'processed_at' => now()]);
+            $recipient->status = 'processed';
         }
 
-        $log = $recipient->notificationLog()->firstOrFail();
+        /** @var NotificationLog $log */
+        $log = NotificationLog::query()
+            ->whereKey($recipient->notification_log_id)
+            ->lockForUpdate()
+            ->firstOrFail();
 
-        $openRecipients = $log->recipients()->where('status', '!=', 'processed')->where('status', '!=', 'cancelled')->count();
+        $openRecipients = $log->recipients()
+            ->whereNotIn('status', ['processed', 'cancelled'])
+            ->count();
 
         if ($openRecipients === 0 && ! in_array($log->status, ['processed', 'cancelled'], true)) {
             $log->update(['status' => 'processed']);
