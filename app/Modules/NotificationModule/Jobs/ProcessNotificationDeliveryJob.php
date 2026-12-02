@@ -7,6 +7,7 @@ namespace App\Modules\NotificationModule\Jobs;
 use App\Modules\NotificationModule\DTOs\ChannelDeliveryContext;
 use App\Modules\NotificationModule\Models\NotificationLogDelivery;
 use App\Modules\NotificationModule\Queries\GetNotificationChannelAccountsQuery;
+use App\Modules\NotificationModule\Services\NotificationActivationPolicy;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -44,8 +45,23 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
         return (int) config('notifications.delivery.processing_timeout_seconds', 900);
     }
 
-    public function handle(NotificationChannelRegistry $registry): void
+    public function handle(NotificationChannelRegistry $registry, NotificationActivationPolicy $policy): void
     {
+        $delivery = NotificationLogDelivery::query()->find($this->deliveryId);
+
+        if ($delivery === null || ! in_array($delivery->status, ['pending', 'sending'], true)) {
+            return;
+        }
+
+        if (! $policy->canProcessDelivery($delivery->channel)) {
+            // Deshabilitación temporal: no consumir intento, no terminalizar.
+            if ($delivery->status === 'sending') {
+                $this->releaseToPending($delivery, $policy->disabledReason($delivery->channel));
+            }
+
+            return;
+        }
+
         if (! $this->claim()) {
             return;
         }
@@ -53,8 +69,8 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
         /** @var NotificationLogDelivery $delivery */
         $delivery = NotificationLogDelivery::query()->with('recipient.user', 'recipient.notificationLog')->findOrFail($this->deliveryId);
 
-        if (config("notifications.channels.{$delivery->channel}.enabled", true) !== true) {
-            $this->finishSkipped($delivery, 'channel-disabled');
+        if (! $policy->canProcessDelivery($delivery->channel)) {
+            $this->releaseToPending($delivery, $policy->disabledReason($delivery->channel));
 
             return;
         }
@@ -177,6 +193,21 @@ class ProcessNotificationDeliveryJob implements ShouldBeUnique, ShouldQueue
             'next_retry_at' => now()->addSeconds($delay),
             'last_error' => mb_substr($error, 0, 2000),
         ]));
+    }
+
+    // Deshabilitación temporal: devuelve a pending sin quemar el intento de claim.
+    private function releaseToPending(NotificationLogDelivery $delivery, string $reason): void
+    {
+        DB::transaction(fn () => NotificationLogDelivery::query()
+            ->where('id', $delivery->id)
+            ->where('status', 'sending')
+            ->update([
+                'status' => 'pending',
+                'attempts' => DB::raw('CASE WHEN attempts > 0 THEN attempts - 1 ELSE 0 END'),
+                'next_retry_at' => null,
+                'last_error' => mb_substr($reason, 0, 2000),
+                'updated_at' => now(),
+            ]));
     }
 
     // Marca recipient/log como processed cuando todos sus hijos están terminales.
