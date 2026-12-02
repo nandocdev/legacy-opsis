@@ -28,7 +28,7 @@ final class DispatchPendingDeliveriesAction
             ->update(['status' => 'pending', 'next_retry_at' => null, 'updated_at' => now()]);
 
         if (! $this->policy->isSystemEnabled()) {
-            return new DispatchResult(0, $recovered);
+            return new DispatchResult(dispatched: 0, recovered: $recovered, pendingDue: 0, eligible: 0);
         }
 
         $deliveries = NotificationLogDelivery::query()
@@ -38,6 +38,8 @@ final class DispatchPendingDeliveriesAction
             ->limit(max($limit, 1))
             ->get(['id', 'channel']);
 
+        $pendingDue = $deliveries->count();
+
         $ids = $deliveries
             ->filter(fn (NotificationLogDelivery $delivery) => $this->policy->canDispatchChannel($delivery->channel))
             ->pluck('id');
@@ -46,7 +48,12 @@ final class DispatchPendingDeliveriesAction
             ProcessNotificationDeliveryJob::dispatch($id);
         }
 
-        return new DispatchResult($ids->count(), $recovered);
+        return new DispatchResult(
+            dispatched: $ids->count(),
+            recovered: $recovered,
+            pendingDue: $pendingDue,
+            eligible: $ids->count(),
+        );
     }
 
     private function processingTimeout(): int

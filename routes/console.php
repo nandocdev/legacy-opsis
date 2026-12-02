@@ -86,6 +86,13 @@ Schedule::command('alerts:evaluate')
     ->withoutOverlapping()
     ->runInBackground();
 
+// NotificationModule: despachar entregas pendientes y recuperar stale sending.
+// Frecuencia cada minuto para retries/backoff y recuperación; withoutOverlapping
+// evita solapamiento operativo. No se usa onOneServer() sin confirmar caché compartida.
+Schedule::command('notifications:dispatch-pending')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 // Mantener vivas las cadenas de sincronización en tiempo real (Horizon).
 // Los jobs se auto-encadenan; el guardian solo siembra si el heartbeat expiró.
 Schedule::call(fn () => app(EnsureRealtimeSyncChainsAction::class)->execute())
