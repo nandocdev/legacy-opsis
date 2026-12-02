@@ -12,6 +12,9 @@ use App\Modules\NotificationModule\Listeners\Wfm\NotifyLeaveRequestDecisionListe
 use App\Modules\NotificationModule\Listeners\Wfm\NotifySchedulePublishedListener;
 use App\Modules\NotificationModule\Listeners\Wfm\NotifyShiftSwapListener;
 use App\Modules\NotificationModule\Listeners\Workflows\NotifyWorkflowSubmittedListener;
+use App\Modules\NotificationModule\Livewire\Admin\ManageChannelAccounts;
+use App\Modules\NotificationModule\Livewire\Admin\ManageNotificationDeliveries;
+use App\Modules\NotificationModule\Livewire\Admin\ShowNotificationDelivery;
 use App\Modules\NotificationModule\Livewire\ManageWebexLink;
 use App\Modules\NotificationModule\Services\NotificationChannelRegistry;
 use App\Modules\NotificationModule\Services\WebexNotificationChannel;
@@ -53,6 +56,9 @@ class ModuleServiceProvider extends ServiceProvider
             $this->loadViewsFrom(__DIR__.'/../Resources/Views', 'notifications');
 
             Livewire::component('notifications.manage-webex-link', ManageWebexLink::class);
+            Livewire::component('notifications.admin.manage-channel-accounts', ManageChannelAccounts::class);
+            Livewire::component('notifications.admin.manage-notification-deliveries', ManageNotificationDeliveries::class);
+            Livewire::component('notifications.admin.show-notification-delivery', ShowNotificationDelivery::class);
         }
 
         $this->registerEventListeners();

@@ -1,5 +1,11 @@
 <div class="space-y-6">
-    <x-wfm.page-header title="Administración de Notificaciones" description="Catálogo de tipos y configuración legacy de canales internos." />
+    <div class="flex items-start justify-between gap-4">
+        <x-wfm.page-header title="Administración de Notificaciones" description="Catálogo de tipos y configuración legacy de canales internos." />
+        <div class="flex gap-2">
+            <flux:button :href="route('admin.notification-channel-accounts')" variant="ghost" icon="link" wire:navigate>Vinculaciones</flux:button>
+            <flux:button :href="route('admin.notification-deliveries')" variant="ghost" icon="inbox" wire:navigate>Historial entregas</flux:button>
+        </div>
+    </div>
 
     <flux:callout icon="information-circle" variant="secondary">
         <flux:callout.heading>Alcance de esta configuración</flux:callout.heading>

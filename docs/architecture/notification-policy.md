@@ -185,3 +185,52 @@ Fuente: `config/notifications.php`.
 - **NM fuera de alcance**: Webex de NotificationModule se gobierna por `config/notifications.php` y `NotificationActivationPolicy`. Cambios en `notification_configs.is_enabled/channels` **no deben** habilitar/deshabilitar deliveries Webex NM.
 - **Obligatoriedad**: tipos `mandatory=true` no pueden deshabilitarse desde la UI legacy; la restricción se aplica en servidor.
 - **Permisos**: acceso/edición bajo `admin.system`.
+
+## 16. NTF-A03 — Administración de vinculaciones de canales
+
+### Alcance
+- Vista administrativa Livewire en NotificationModule: `admin.notification-channel-accounts` (`admin.system`).
+- Consulta vinculaciones con búsqueda, filtros por canal/estado, paginación.
+- Identifica usuarios sin vinculación activa (`no_linked`).
+- Permite desvinculación administrativa **lógica** (`is_active=false`, `unlinked_at`), con confirmación.
+
+### Separación de responsabilidades
+- **Autoservicio**: `ManageWebexLink` + `GenerateWebexLinkChallengeAction` + `VerifyWebexLinkCodeAction` + `UnlinkWebexAccountAction` + webhook. Sin cambios.
+- **Administración**: `AdminUnlinkChannelAccountAction`, `ListNotificationChannelAccountsQuery`, `ListUsersWithoutChannelAccountQuery`, Livewire admin. No verifica identidades ni activa cuentas no verificadas.
+- **Integración externa**: Webex API/webhook existentes; no modificados.
+
+### Estados derivados (sin migración)
+- **Verificada**: `is_active=true && is_verified=true`.
+- **Pendiente de verificación**: `is_active=true && is_verified=false`.
+- **Inactiva/desvinculada**: `is_active=false`.
+- **Sin vinculación activa**: usuario sin cuenta activa para el canal (consulta dedicada).
+
+### Integridad y auditoría
+- Desvinculación admin: `Gate::authorize('admin.system')`, `lockForUpdate`, transacción DB.
+- En la misma transacción: desvinculación lógica, revocación de challenges pendientes, creación de `AuditLog` (`action=admin_unlinked`, before/after, actor, usuario afectado, canal, account id). Sin tokens/secretos.
+- No se eliminan registros históricos; UK parciales existentes previenen duplicados activos.
+
+### Deliveries y comportamiento NM
+- NM no envía a cuentas inactivas/no verificadas. `ProcessNotificationDeliveryJob` omite con `skipped` / `no-linked-account` cuando no hay cuenta activa verificada.
+- Deliveries pendientes creadas antes de desvincular: al procesarse, quedan `skipped no-linked-account` (terminal, con evidencia). No se recuperan automáticamente en NTF-A03.
+- `NotificationActivationPolicy`, dispatcher, job y `notification_configs` sin cambios de semántica.
+
+## 17. NTF-A04 — Historial administrativo de entregas
+
+- **Vista**: `admin.notification-deliveries` (`admin.system`), Livewire `ManageNotificationDeliveries`, solo lectura.
+- **Listado**: nivel `NotificationLog`, sin duplicar filas por JOIN; resumen por estado/canal de deliveries en la página.
+- **Filtros**: rango fechas, tipo, destinatario (nombre/email), canal, estado delivery, severidad. Aplicados por `whereHas`/subconsultas.
+- **KPIs**: notificaciones y entregas (total/pending/delivered/failed/skipped/cancelled) sobre el **conjunto filtrado**, calculados por agregación SQL (`count(*) filter ...`), sin cargar todas las deliveries.
+- **Estados legibles**: Pendiente (incluye sending), Entregada, Fallida, Omitida, Cancelada.
+- **Seguridad**: sin respuestas completas de proveedor/payloads/secretos; sin acciones operativas (reintentar/cancelar/reanudar reservadas a NTF-A05).
+- **Compatibilidad**: `GetNotificationLogsQuery` y `NotificationLogFiltersDTO` sin cambios de contrato.
+
+## 18. NTF-A05 — Detalle administrativo de entregas
+
+- **Vista**: `admin.notification-deliveries/{notificationLog}` (`admin.system`), Livewire `ShowNotificationDelivery`, solo lectura.
+- **Datos mostrados**: metadata del log (tipo, evento, event_key/id, severidad, estado, fechas reales), destinatarios, entregas por canal/estado, intentos, fechas reales (created/sent/delivered/failed/next_retry_at), external_message_id, last_error seguro.
+- **No expuesto**: `response` de proveedor, `context` del log, payloads/tokens/secretos, acciones operativas.
+- **Diagnóstico**: etiquetas contextuales solo para códigos conocidos verificables (`no-linked-account`, `unknown-channel*`, `webex-auth-*`, `webex-http-429/5xx/4xx`, `webex-connection:*`, `webex-misconfigured:*`, `webex-no-destination:*`). Otros errores: texto técnico escapado/truncado.
+- **Rendimiento**: detalle sin cargar grafo completo; resumen por agregación SQL; entregas paginadas por log; selects acotados.
+- **Estados**: `pending` y `sending` independientes; `cancelled` soportado en visualización aunque sin productor actual.
+- **Fuera de alcance**: reintentar/reanudar/cancelar, recuperación skipped, cambios de procesamiento.
