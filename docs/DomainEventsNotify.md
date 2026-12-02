@@ -373,112 +373,567 @@ Asuntos abiertos de coexistencia:
 
 ### 4.1. Núcleo implementado (histórico NTF-001..027)
 
-| Status | ID      | Tarea                                    | Fase | Validación | Nota                                                                                                                           |
-| ------ | ------- | ---------------------------------------- | ---: | ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| [x]    | NTF-001 | Auditoría de integración existente       |    0 | `[~]`      | Diagnóstico realizado.                                                                                                         |
-| [x]    | NTF-002 | Definir arquitectura y contratos         |    0 | `[~]`      | Decisiones documentadas.                                                                                                       |
-| [x]    | NTF-003 | Crear NotificationModule                 |    1 | `[x]`      | Estructura/provider creados.                                                                                                   |
-| [x]    | NTF-004 | Registrar Provider y configuración       |    1 | `[~]`      | `notifications.enabled` no es kill switch efectivo.                                                                            |
-| [x]    | NTF-005 | Migración notifications/logs             |    2 | `[x]`      | Implementado como `notification_logs`.                                                                                         |
-| [x]    | NTF-006 | Migración recipients                     |    2 | `[x]`      | Implementado.                                                                                                                  |
-| [x]    | NTF-007 | Migración deliveries                     |    2 | `[x]`      | Implementado.                                                                                                                  |
-| [x]    | NTF-008 | Migración channel accounts               |    2 | `[x]`      | Implementado.                                                                                                                  |
-| [~]    | NTF-009 | Tipos de notificación / catálogo         |    2 | `[~]`      | No hay tabla `notification_types`; tipos via `App\Shared\Enums\NotificationType`. Cubierto de forma distinta al plan original. |
-| [x]    | NTF-010 | Models y persistencia                    |    2 | `[x]`      | Implementado con Actions/Queries Eloquent, no Repository pattern.                                                              |
-| [x]    | NTF-011 | DTOs y Contracts                         |    3 | `[x]`      | Implementado.                                                                                                                  |
-| [x]    | NTF-012 | Registro/orquestación                    |    3 | `[x]`      | Nombre real: `RegisterNotificationAction`.                                                                                     |
-| [x]    | NTF-013 | RecipientResolver                        |    3 | `[x]`      | User/Employee/Team.                                                                                                            |
-| [x]    | NTF-014 | Notification Dispatcher                  |    3 | `[x]`      | Dispatch asíncrono implementado.                                                                                               |
-| [x]    | NTF-015 | DeliverNotificationJob                   |    3 | `[x]`      | Nombre real: `ProcessNotificationDeliveryJob`.                                                                                 |
-| [~]    | NTF-016 | WebexApiClient/adapter técnico           |    4 | `[ ]`      | Falta validación real Webex.                                                                                                   |
-| [~]    | NTF-017 | Webex Notification Channel               |    4 | `[ ]`      | Falta entrega real E2E.                                                                                                        |
-| [x]    | NTF-018 | Webex Formatter                          |    4 | `[~]`      | Mantener pruebas de contenido/límites.                                                                                         |
-| [~]    | NTF-019 | Identity linking                         |    5 | `[ ]`      | Falta validación E2E Webex real.                                                                                               |
-| [x]    | NTF-020 | Integración LeaveRequestCreated          |    6 | `[~]`      | Paridad legacy pendiente.                                                                                                      |
-| [x]    | NTF-021 | Integración LeaveRequestDecision         |    6 | `[~]`      | Paridad legacy pendiente.                                                                                                      |
-| [x]    | NTF-022 | Integración ShiftSwapRequested           |    6 | `[~]`      | Paridad legacy pendiente.                                                                                                      |
-| [x]    | NTF-023 | Integración ShiftSwapApproved            |    6 | `[~]`      | Duplicidad/destinatarios/canales por resolver.                                                                                 |
-| [x]    | NTF-024 | Integración WeeklySchedulePublished      |    6 | `[~]`      | Paridad legacy pendiente.                                                                                                      |
-| [x]    | NTF-025 | Integración AttendanceIncidentRegistered |    6 | `[~]`      | Paridad legacy pendiente.                                                                                                      |
-| [x]    | NTF-026 | Integración AlertTriggered               |    6 | `[~]`      | Falta reactivaciones/escalamiento.                                                                                             |
-| [x]    | NTF-027 | Integración WorkflowSubmitted            |    6 | `[~]`      | Paridad/expectativa de canal interno por confirmar.                                                                            |
+| Status | ID | Tarea | Fase | Validación | Nota |
+|---|---|---|---:|---|---|
+| [x] | NTF-001 | Auditoría de integración existente | 0 | `[~]` | Diagnóstico realizado. |
+| [x] | NTF-002 | Definir arquitectura y contratos | 0 | `[~]` | Decisiones documentadas. |
+| [x] | NTF-003 | Crear NotificationModule | 1 | `[x]` | Estructura/provider creados. |
+| [x] | NTF-004 | Registrar Provider y configuración | 1 | `[~]` | `notifications.enabled` no es kill switch efectivo. |
+| [x] | NTF-005 | Migración notifications/logs | 2 | `[x]` | Implementado como `notification_logs`. |
+| [x] | NTF-006 | Migración recipients | 2 | `[x]` | Implementado. |
+| [x] | NTF-007 | Migración deliveries | 2 | `[x]` | Implementado. |
+| [x] | NTF-008 | Migración channel accounts | 2 | `[x]` | Implementado. |
+| [~] | NTF-009 | Tipos de notificación / catálogo | 2 | `[~]` | No hay tabla `notification_types`; tipos via `App\Shared\Enums\NotificationType`. Cubierto de forma distinta al plan original. |
+| [x] | NTF-010 | Models y persistencia | 2 | `[x]` | Implementado con Actions/Queries Eloquent, no Repository pattern. |
+| [x] | NTF-011 | DTOs y Contracts | 3 | `[x]` | Implementado. |
+| [x] | NTF-012 | Registro/orquestación | 3 | `[x]` | Nombre real: `RegisterNotificationAction`. |
+| [x] | NTF-013 | RecipientResolver | 3 | `[x]` | User/Employee/Team. |
+| [x] | NTF-014 | Notification Dispatcher | 3 | `[x]` | Dispatch asíncrono implementado. |
+| [x] | NTF-015 | DeliverNotificationJob | 3 | `[x]` | Nombre real: `ProcessNotificationDeliveryJob`. |
+| [~] | NTF-016 | WebexApiClient/adapter técnico | 4 | `[ ]` | Falta validación real Webex. |
+| [~] | NTF-017 | Webex Notification Channel | 4 | `[ ]` | Falta entrega real E2E. |
+| [x] | NTF-018 | Webex Formatter | 4 | `[~]` | Mantener pruebas de contenido/límites. |
+| [~] | NTF-019 | Identity linking | 5 | `[ ]` | Falta validación E2E Webex real. |
+| [x] | NTF-020 | Integración LeaveRequestCreated | 6 | `[~]` | Paridad legacy pendiente. |
+| [x] | NTF-021 | Integración LeaveRequestDecision | 6 | `[~]` | Paridad legacy pendiente. |
+| [x] | NTF-022 | Integración ShiftSwapRequested | 6 | `[~]` | Paridad legacy pendiente. |
+| [x] | NTF-023 | Integración ShiftSwapApproved | 6 | `[~]` | Duplicidad/destinatarios/canales por resolver. |
+| [x] | NTF-024 | Integración WeeklySchedulePublished | 6 | `[~]` | Paridad legacy pendiente. |
+| [x] | NTF-025 | Integración AttendanceIncidentRegistered | 6 | `[~]` | Paridad legacy pendiente. |
+| [x] | NTF-026 | Integración AlertTriggered | 6 | `[~]` | Falta reactivaciones/escalamiento. |
+| [x] | NTF-027 | Integración WorkflowSubmitted | 6 | `[~]` | Paridad/expectativa de canal interno por confirmar. |
 
 ### 4.2. Trabajo pendiente (IDs nuevos para evitar colisión)
 
-| Status | ID      | Tarea                                              | Fase | Prioridad | Validación | Dependencias                                                                 |
-| ------ | ------- | -------------------------------------------------- | ---: | --------: | ---------- | ---------------------------------------------------------------------------- |
-| [~]    | NTF-A01 | Administración de tipos                            |    7 |        P1 | `[ ]`      | Definir fuente de verdad (enum Shared vs config legacy).                     |
-| [ ]    | NTF-A02 | Administración de canales y política de activación |    7 |        P0 | `[ ]`      | Definir semántica de `notifications.enabled`, canal enabled, skipped/paused. |
-| [~]    | NTF-A03 | Vinculaciones Webex: autoservicio + administración |    7 |        P1 | `[ ]`      | NTF-019 E2E; permisos admin.                                                 |
-| [ ]    | NTF-A04 | Historial de entregas (UI admin)                   |    7 |        P1 | `[ ]`      | Queries existentes; NTF-A02.                                                 |
-| [ ]    | NTF-A05 | Detalle de entregas (UI admin)                     |    7 |        P1 | `[ ]`      | NTF-A04.                                                                     |
-| [ ]    | NTF-A06 | Preferencias de usuario                            |    8 |        P1 | `[ ]`      | NTF-A01/A02; política de obligatorias.                                       |
-| [ ]    | NTF-A07 | Historial personal                                 |    8 |        P1 | `[ ]`      | Modelo de autorización/privacidad.                                           |
-| [ ]    | NTF-A08 | Pruebas de seguridad integrales                    |    9 |        P0 | `[ ]`      | Antes de rollout.                                                            |
-| [~]    | NTF-A09 | Pruebas de resiliencia integrales                  |    9 |        P0 | `[ ]`      | Completar escenarios reales.                                                 |
-| [ ]    | NTF-A10 | Despliegue gradual y rollback operativo            |   10 |        P0 | `[ ]`      | NTF-A02/A08/A09 + coexistencia.                                              |
+> Los IDs NTF-028..037 del plan original no se reutilizan. Se usan **NTF-A01..A10** y **NTF-B01..B08**.
 
-### 4.3. Backlog adicional (fuera de la tabla original, requerido para producción)
+| Status | ID | Tarea | Fase | Prioridad | Validación |
+|---|---|---|---:|---:|---|
+| [~] | NTF-A01 | Administración de tipos de notificación | 7 | P1 | `[ ]` |
+| [ ] | NTF-A02 | Administración de canales y política de activación | 7 | P0 | `[ ]` |
+| [~] | NTF-A03 | Administración de vinculaciones Webex | 7 | P1 | `[ ]` |
+| [ ] | NTF-A04 | Historial administrativo de entregas | 7 | P1 | `[ ]` |
+| [ ] | NTF-A05 | Detalle de notificación y entregas | 7 | P1 | `[ ]` |
+| [ ] | NTF-A06 | Preferencias de usuario | 8 | P1 | `[ ]` |
+| [ ] | NTF-A07 | Historial personal | 8 | P1 | `[ ]` |
+| [ ] | NTF-A08 | Pruebas de seguridad integrales | 9 | P0 | `[ ]` |
+| [~] | NTF-A09 | Pruebas de resiliencia integrales | 9 | P0 | `[ ]` |
+| [ ] | NTF-A10 | Despliegue gradual y rollback operativo | 10 | P0 | `[ ]` |
+| [ ] | NTF-B01 | Corrección del contrato `alert_events.employee_id` | 9 | P1 | `[ ]` |
+| [ ] | NTF-B02 | Integrar `ShiftSwapRevoked` | 9 | P1 | `[ ]` |
+| [ ] | NTF-B03 | Integrar `ScheduleAssignmentUpdated` | 9 | P1 | `[ ]` |
+| [ ] | NTF-B04 | Escalamiento de alertas | 9 | P1 | `[ ]` |
+| [ ] | NTF-B05 | Otros eventos ShiftSwap | 9 | P2 | `[ ]` |
+| [ ] | NTF-B06 | `AdherenceAlertTriggered` | 9 | P2 | `[ ]` |
+| [ ] | NTF-B07 | Política de coexistencia y precedencia | 10 | P0 | `[ ]` |
+| [ ] | NTF-B08 | Controles de activación reales | 1 | P0 | `[ ]` |
 
-| Status | ID      | Trabajo                               | Prioridad | Observación                                                                                                                                     |
-| ------ | ------- | ------------------------------------- | --------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| [ ]    | NTF-B01 | Corrección `alert_events.employee_id` |        P1 | Inconsistencia preexistente: FK/contrato vs uso como Employee. NM mitiga defensivamente; requiere contrato canónico/migración/backfill.         |
-| [ ]    | NTF-B02 | Integrar `ShiftSwapRevoked`           |        P1 | Evento legacy sin integración NM.                                                                                                               |
-| [ ]    | NTF-B03 | Integrar `ScheduleAssignmentUpdated`  |        P1 | Cubrir cambios individuales, no solo publicación semanal.                                                                                       |
-| [ ]    | NTF-B04 | Escalamiento de alertas               |        P1 | Definir evento/contrato/idempotencia; no mapear escalación como activación simple.                                                              |
-| [ ]    | NTF-B05 | Otros eventos ShiftSwap               |        P2 | Evaluar Accepted, Rejected, Cancelled, RejectedByPeer según paridad funcional.                                                                  |
-| [ ]    | NTF-B06 | `AdherenceAlertTriggered`             |        P2 | Evaluar ruta específica vs cobertura por `AlertTriggered`.                                                                                      |
-| [ ]    | NTF-B07 | Política de coexistencia/precedencia  |        P0 | Definir qué canales/listeners legacy permanecen activos durante y después del rollout; evitar doble entrega por mismo canal/hecho/destinatario. |
-| [ ]    | NTF-B08 | Controles de activación reales        |        P0 | Conectar o retirar `notifications.enabled` y definir rol operativo de `notification_configs.is_enabled` frente a NM.                            |
+## 5. Plan de trabajo detallado
 
-## 5. Recomendación de orden de trabajo
+## ENTREGA 1 — Control operativo y políticas
 
-No comenzar por vistas administrativas sin cerrar decisiones que condicionan comportamiento.
+**Objetivo:** establecer cómo se habilitan, deshabilitan y controlan las notificaciones antes de construir la administración.
 
-1. **Cerrar NTF-A02 / NTF-B08**: política de activación por canal/tipo y semántica de `skipped/paused/disabled`.
-2. **Completar NTF-A01**: fuente de verdad de tipos, estados, etiquetas y controles administrativos.
-3. **Completar NTF-A03**: autoservicio vs supervisión administrativa de vinculaciones Webex.
-4. **Implementar NTF-A04 y NTF-A05**: supervisión operativa de entregas.
-5. **Implementar NTF-A06 y NTF-A07**: experiencia de usuario.
-6. **Cerrar NTF-A08 y NTF-A09**: seguridad y resiliencia antes de producción.
-7. **Ejecutar NTF-A10 + NTF-B07**: rollout gradual con evidencia y rollback; retirar legacy solo con paridad demostrada.
+### NTF-A02 — Administración de canales y política de activación
+**Estado:** Pendiente  
+**Prioridad:** P0
 
-## 6. Definition of Done — cada tarea
+#### Actividades
 
-- [ ] Cumple el alcance.
-- [ ] Respeta la arquitectura modular.
-- [ ] No introduce dependencias indebidas.
-- [ ] Tiene pruebas apropiadas.
-- [ ] Las pruebas pasan.
-- [ ] Se revisa la seguridad cuando aplica.
-- [ ] No deja código muerto.
-- [ ] No introduce duplicación innecesaria.
-- [ ] Documenta decisiones relevantes.
-- [ ] Tiene validación explícita (implementación vs. validación operativa).
+1. Definir los niveles de activación:
+   - Sistema completo.
+   - Canal de entrega.
+   - Tipo de notificación.
+   - Preferencias individuales del usuario.
+2. Definir el comportamiento de cada estado:
+   - `enabled`: permite procesar nuevas entregas.
+   - `disabled`: impide nuevas entregas por decisión administrativa.
+   - `paused`: conserva entregas pendientes para reanudarlas posteriormente.
+   - `skipped`: entrega descartada por una condición que impide su ejecución.
+   - `failed`: entrega que agotó los intentos o terminó con un error no recuperable.
+   - `cancelled`: entrega cancelada explícitamente.
+3. Resolver el comportamiento de `notifications.enabled`.
+4. Definir el alcance real de `channels.webex.enabled`.
+5. Determinar si `notification_configs.is_enabled` seguirá siendo una configuración legacy o si tendrá alguna responsabilidad en el nuevo módulo.
+6. Implementar los controles en los puntos correspondientes del flujo:
+   - Registro.
+   - Despacho.
+   - Procesamiento del Job.
+7. Garantizar que una desactivación no convierta automáticamente entregas recuperables en estados terminales.
+8. Incorporar pruebas de cada transición.
 
-## 7. Plan de entregas (actualizado)
+#### Criterios de aceptación
 
-### ENTREGA 1 — Notification Core
-Fases 0–3. **Estado**: completada a nivel implementación; validación operativa parcial.
+- [ ] Existe una política documentada de activación.
+- [ ] El control global tiene efecto real.
+- [ ] Los canales pueden habilitarse y deshabilitarse.
+- [ ] Las entregas pausadas pueden reanudarse.
+- [ ] Las entregas `skipped` conservan una causa identificable.
+- [ ] Los cambios administrativos no producen envíos duplicados.
+- [ ] Existen pruebas para las transiciones de estado.
 
-### ENTREGA 2 — Webex Integration
-Fases 4–5. **Estado**: implementada técnicamente; pendiente E2E Webex real.
+### NTF-B07 — Política de coexistencia y precedencia
+**Estado:** Pendiente  
+**Prioridad:** P0
 
-### ENTREGA 3 — WFM/Operations/Workflows Notifications
-Fase 6. **Estado**: implementada; pendiente paridad/coexistencia legacy.
+#### Actividades
 
-### ENTREGA 4 — Notification Administration
-Fases 7–8. **Estado**: pendiente.
+1. Revisar los listeners legacy que generan notificaciones para los eventos NTF-020..027.
+2. Clasificar cada mecanismo existente:
+   - Notificación Webex.
+   - Notificación database.
+   - Broadcast.
+   - Correo electrónico.
+   - Registro de auditoría.
+   - Operación de negocio.
+3. Definir qué mecanismos permanecen activos durante la transición.
+4. Identificar duplicidades por evento, destinatario y canal.
+5. Establecer una estrategia de transición por integración.
+6. Documentar qué listeners pueden retirarse y cuáles deben permanecer.
+7. Preservar operaciones de negocio y listeners de auditoría.
 
-### ENTREGA 5 — Production Ready
-Fases 9–10. **Estado**: pendiente.
+#### Integraciones que requieren especial atención
 
-## 8. Conclusión
+- `LeaveRequestCreated`: fallback de supervisor.
+- `LeaveRequestDecision`: canales y timing legacy.
+- `ShiftSwapRequested`: coexistencia de listeners.
+- `ShiftSwapApproved`: duplicidad y diferencias de destinatarios.
+- `WeeklySchedulePublished`: notificaciones por asignación frente a deduplicación por empleado.
+- `AttendanceIncidentRegistered`: coexistencia con OperationsModule.
+- `AlertTriggered`: reactivaciones y escalamiento.
+- `WorkflowSubmitted`: expectativa de notificación interna.
 
-El NotificationModule tiene el motor construido. Para considerarlo listo para producción faltan tres dimensiones:
+#### Criterios de aceptación
 
-1. **Administración**: configurable y supervisable.
-2. **Experiencia**: preferencias e historial para el usuario.
-3. **Producción**: seguridad, resiliencia, coexistencia legacy y rollout controlado verificados.
+- [ ] Existe una matriz de coexistencia por evento.
+- [ ] Cada mecanismo legacy tiene una decisión documentada.
+- [ ] No existen duplicidades involuntarias.
+- [ ] Se preservan las operaciones de negocio.
+- [ ] Se preservan los registros de auditoría.
+- [ ] Existe una estrategia de retirada gradual.
 
-No avanzar con retiro de legacy ni declarar equivalencia funcional hasta cerrar la política de coexistencia y la validación E2E de Webex.
+### NTF-B08 — Controles de activación reales
+**Estado:** Pendiente  
+**Prioridad:** P0
+
+#### Actividades
+
+1. Revisar todos los controles de configuración existentes.
+2. Conectar los controles que correspondan al nuevo flujo.
+3. Retirar o marcar como legacy los controles que no tengan efecto.
+4. Evitar que existan dos fuentes de verdad para habilitar una misma notificación.
+5. Documentar precedencia entre configuración global, canal y tipo.
+
+#### Criterios de aceptación
+
+- [ ] No existen controles de activación engañosos.
+- [ ] Cada configuración tiene un consumidor identificable.
+- [ ] La precedencia está documentada.
+- [ ] Los cambios tienen cobertura de pruebas.
+
+---
+
+## ENTREGA 2 — Administración
+
+**Objetivo:** permitir que los administradores configuren y supervisen el comportamiento del NotificationModule.
+
+### NTF-A01 — Administración de tipos de notificación
+**Estado:** Parcial  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Auditar el catálogo `App\Shared\Enums\NotificationType`.
+2. Revisar las etiquetas y descripciones existentes.
+3. Determinar la fuente de verdad para:
+   - Código del tipo.
+   - Nombre visible.
+   - Descripción.
+   - Categoría.
+   - Severidad.
+   - Disponibilidad.
+   - Obligatoriedad.
+4. Definir cómo se administra la habilitación de cada tipo.
+5. Evitar duplicar el catálogo del Enum en una tabla sin necesidad funcional.
+6. Implementar la interfaz administrativa.
+7. Incorporar permisos para consultar y modificar configuraciones.
+
+#### Criterios de aceptación
+
+- [ ] Existe un catálogo completo de tipos.
+- [ ] Los tipos tienen etiquetas y descripciones.
+- [ ] Se puede consultar su configuración.
+- [ ] Se puede habilitar o deshabilitar cuando la política lo permita.
+- [ ] Las notificaciones obligatorias respetan las restricciones definidas.
+- [ ] La configuración se aplica efectivamente al flujo.
+
+### NTF-A03 — Administración de vinculaciones Webex
+**Estado:** Parcial  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Mantener el autoservicio actual de vinculación.
+2. Diseñar una vista administrativa de cuentas vinculadas.
+3. Permitir consultar:
+   - Usuario OPSIS.
+   - Identificador Webex.
+   - Estado de vinculación.
+   - Fecha de vinculación.
+   - Fecha de última verificación, si está disponible.
+4. Permitir desvinculación administrativa con autorización.
+5. Registrar auditoría de las operaciones administrativas.
+6. Definir qué ocurre con las entregas pendientes cuando se desvincula una cuenta.
+7. Evitar exponer identificadores sensibles o credenciales innecesarias.
+
+#### Criterios de aceptación
+
+- [ ] El usuario puede gestionar su propia vinculación.
+- [ ] El administrador puede consultar vinculaciones.
+- [ ] La desvinculación administrativa está protegida por permisos.
+- [ ] Las operaciones administrativas quedan auditadas.
+- [ ] Las entregas sin cuenta vinculada tienen un resultado controlado.
+
+---
+
+## ENTREGA 3 — Supervisión operativa
+
+**Objetivo:** ofrecer herramientas para diagnosticar entregas, errores y comportamiento del sistema.
+
+### NTF-A04 — Historial administrativo de entregas
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Revisar las Queries existentes para reutilizar las consultas disponibles.
+2. Diseñar una vista de historial general.
+3. Implementar filtros por:
+   - Rango de fechas.
+   - Tipo de notificación.
+   - Destinatario.
+   - Canal.
+   - Estado.
+   - Severidad.
+4. Incorporar indicadores:
+   - Total de notificaciones.
+   - Entregas pendientes.
+   - Entregas exitosas.
+   - Entregas fallidas.
+   - Entregas omitidas.
+5. Incorporar paginación.
+6. Aplicar autorización por rol y permisos.
+7. Evitar consultas N+1 y cargas innecesarias.
+
+#### Criterios de aceptación
+
+- [ ] Se puede consultar el historial general.
+- [ ] Los filtros funcionan correctamente.
+- [ ] Los estados son consistentes con el Registry.
+- [ ] La vista permite localizar fallos.
+- [ ] El acceso está protegido.
+- [ ] Las consultas son eficientes.
+
+### NTF-A05 — Detalle de notificación y entregas
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Crear una vista de detalle de la notificación.
+2. Mostrar:
+   - Tipo.
+   - Título y contenido.
+   - Fecha de registro.
+   - Evento de origen.
+   - Clave de idempotencia.
+   - Severidad.
+3. Mostrar destinatarios.
+4. Mostrar entregas por destinatario y canal.
+5. Mostrar intentos, fechas y errores.
+6. Mostrar respuesta externa cuando exista y sea seguro hacerlo.
+7. Definir acciones operativas permitidas:
+   - Reintentar entregas recuperables.
+   - Reanudar entregas pausadas.
+   - Cancelar entregas pendientes.
+8. Registrar auditoría de las acciones manuales.
+
+#### Criterios de aceptación
+
+- [ ] Se puede inspeccionar una notificación completa.
+- [ ] Se pueden identificar los destinatarios.
+- [ ] Se pueden consultar los intentos y errores.
+- [ ] Las acciones manuales respetan la máquina de estados.
+- [ ] Las acciones administrativas quedan auditadas.
+- [ ] No se exponen secretos ni datos sensibles innecesarios.
+
+---
+
+## ENTREGA 4 — Experiencia del usuario
+
+**Objetivo:** permitir que cada usuario consulte sus notificaciones y gestione sus preferencias dentro de las políticas del sistema.
+
+### NTF-A06 — Preferencias de usuario
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Definir el modelo de preferencias.
+2. Determinar si las preferencias aplican por tipo, canal o ambos.
+3. Definir notificaciones obligatorias que no pueden deshabilitarse.
+4. Diseñar la interfaz de preferencias.
+5. Implementar persistencia.
+6. Integrar las preferencias con el flujo de registro y entrega.
+7. Definir el comportamiento cuando una preferencia cambia con entregas pendientes.
+
+#### Criterios de aceptación
+
+- [ ] El usuario puede consultar sus preferencias.
+- [ ] Puede modificar las preferencias permitidas.
+- [ ] Las notificaciones obligatorias no pueden deshabilitarse.
+- [ ] Los cambios tienen efecto en las nuevas entregas.
+- [ ] Existe cobertura de pruebas.
+
+### NTF-A07 — Historial personal
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Diseñar la vista personal de notificaciones.
+2. Consultar notificaciones asociadas al usuario autenticado.
+3. Mostrar:
+   - Tipo.
+   - Título.
+   - Fecha.
+   - Severidad.
+   - Estado.
+4. Incorporar filtros básicos.
+5. Permitir consultar el detalle.
+6. Definir si el usuario puede marcar notificaciones como leídas.
+7. Garantizar aislamiento entre usuarios.
+
+#### Criterios de aceptación
+
+- [ ] El usuario solo consulta sus propias notificaciones.
+- [ ] Puede acceder al detalle autorizado.
+- [ ] Los filtros funcionan.
+- [ ] No existen fugas entre usuarios.
+- [ ] Las acciones personales respetan las políticas de autorización.
+
+---
+
+## ENTREGA 5 — Estabilización y brechas funcionales
+
+**Objetivo:** completar las validaciones necesarias y corregir los asuntos que impiden considerar el módulo preparado para producción.
+
+### NTF-A08 — Pruebas de seguridad integrales
+**Estado:** Pendiente  
+**Prioridad:** P0
+
+#### Actividades
+
+1. Auditar permisos de administración.
+2. Verificar aislamiento del historial personal.
+3. Revisar el mecanismo de vinculación Webex.
+4. Revisar validación del webhook.
+5. Verificar protección contra reutilización de códigos.
+6. Revisar expiración y consumo atómico de desafíos.
+7. Revisar rate limiting.
+8. Verificar protección frente a eventos inbound duplicados.
+9. Revisar información sensible en logs y payloads.
+10. Revisar autorización de reintentos y cancelaciones manuales.
+
+#### Criterios de aceptación
+
+- [ ] Pruebas de autorización.
+- [ ] Pruebas de aislamiento entre usuarios.
+- [ ] Pruebas de abuso de webhook.
+- [ ] Pruebas de expiración y reutilización de códigos.
+- [ ] Pruebas de protección contra duplicados.
+- [ ] Auditoría de información sensible.
+- [ ] No existen vulnerabilidades críticas abiertas.
+
+### NTF-A09 — Pruebas de resiliencia integrales
+**Estado:** Parcial  
+**Prioridad:** P0
+
+#### Actividades
+
+1. Probar fallos de conexión con Webex.
+2. Probar timeouts.
+3. Probar respuestas HTTP no exitosas.
+4. Probar límites y errores de API.
+5. Probar reintentos y backoff.
+6. Probar recuperación de entregas abandonadas en `sending`.
+7. Probar concurrencia sobre una misma entrega.
+8. Probar reinicio de workers.
+9. Verificar compatibilidad entre driver de colas y Horizon.
+10. Verificar comportamiento ante indisponibilidad sostenida.
+11. Definir alertas operativas para fallos acumulados.
+
+#### Criterios de aceptación
+
+- [ ] Los errores transitorios se recuperan según política.
+- [ ] Los errores permanentes no generan reintentos infinitos.
+- [ ] No se producen entregas concurrentes duplicadas.
+- [ ] Las entregas abandonadas se recuperan.
+- [ ] Los workers pueden reiniciarse sin perder consistencia.
+- [ ] La configuración de colas está reconciliada.
+- [ ] Existe evidencia de pruebas de integración.
+
+### NTF-B01 — Corrección del contrato `alert_events.employee_id`
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+#### Actividades
+
+1. Auditar la definición de la columna y su clave foránea.
+2. Determinar si representa un `Employee` o un `User`.
+3. Identificar todos los consumidores.
+4. Definir el contrato canónico.
+5. Preparar migración y backfill si corresponde.
+6. Eliminar la resolución defensiva cuando el contrato sea consistente.
+7. Agregar pruebas de integridad.
+
+#### Criterios de aceptación
+
+- [ ] La FK y el contrato representan la misma entidad.
+- [ ] Los consumidores usan la misma semántica.
+- [ ] Los registros históricos están conciliados.
+- [ ] No se rompe la generación de alertas.
+
+### NTF-B02 — Integrar `ShiftSwapRevoked`
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+- [ ] Auditar el evento y su listener legacy.
+- [ ] Definir destinatarios.
+- [ ] Definir contenido y clave de idempotencia.
+- [ ] Implementar listener adaptador.
+- [ ] Agregar pruebas.
+- [ ] Definir convivencia con el mecanismo legacy.
+
+### NTF-B03 — Integrar `ScheduleAssignmentUpdated`
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+- [ ] Auditar el evento y su contexto.
+- [ ] Definir destinatarios afectados.
+- [ ] Diferenciar cambios individuales de publicación semanal.
+- [ ] Definir clave de idempotencia.
+- [ ] Implementar listener adaptador.
+- [ ] Agregar pruebas y revisar duplicidades.
+
+### NTF-B04 — Escalamiento de alertas
+**Estado:** Pendiente  
+**Prioridad:** P1
+
+- [ ] Auditar el mecanismo actual de escalamiento.
+- [ ] Definir un evento o contrato explícito.
+- [ ] Definir destinatarios y niveles.
+- [ ] Definir claves de idempotencia.
+- [ ] Implementar integración sin confundir escalamiento con activación.
+- [ ] Agregar pruebas de escalamiento y reactivación.
+
+### NTF-B05 — Otros eventos ShiftSwap
+**Estado:** Pendiente  
+**Prioridad:** P2
+
+Evaluar individualmente:
+
+- `ShiftSwapAccepted`.
+- `ShiftSwapRejected`.
+- `ShiftSwapCancelled`.
+- `ShiftSwapRejectedByPeer`.
+
+Para cada evento:
+
+- [ ] Verificar existencia y uso real.
+- [ ] Definir si necesita notificación.
+- [ ] Definir destinatarios y contenido.
+- [ ] Implementar únicamente cuando exista necesidad funcional.
+- [ ] Probar idempotencia y coexistencia.
+
+### NTF-B06 — `AdherenceAlertTriggered`
+**Estado:** Pendiente  
+**Prioridad:** P2
+
+- [ ] Auditar el evento y sus consumidores.
+- [ ] Comparar su alcance con `AlertTriggered`.
+- [ ] Determinar si requiere integración específica.
+- [ ] Evitar duplicidad de notificaciones.
+- [ ] Implementar si existe una diferencia funcional justificada.
+
+---
+
+## ENTREGA 6 — Producción
+
+### NTF-A10 — Despliegue gradual y rollback operativo
+**Estado:** Pendiente  
+**Prioridad:** P0
+
+#### Actividades
+
+1. Definir ambientes y configuración por ambiente.
+2. Verificar credenciales y secretos Webex.
+3. Configurar driver, colas y workers.
+4. Configurar Horizon o el mecanismo de supervisión elegido.
+5. Verificar ejecución del comando de despacho.
+6. Preparar métricas de:
+   - Notificaciones registradas.
+   - Entregas pendientes.
+   - Entregas exitosas.
+   - Entregas fallidas.
+   - Antigüedad de pendientes.
+   - Tiempo de entrega.
+7. Implementar logging y alertas.
+8. Definir grupo piloto.
+9. Activar progresivamente las integraciones.
+10. Comparar resultados con los mecanismos legacy.
+11. Ejecutar rollback controlado si aparecen fallos.
+12. Retirar mecanismos legacy solo cuando exista paridad demostrada.
+
+#### Criterios de aceptación
+
+- [ ] Existe runbook de despliegue.
+- [ ] Existe runbook de rollback.
+- [ ] Las métricas están disponibles.
+- [ ] Se ejecutó un piloto con usuarios reales.
+- [ ] Se verificaron entregas reales por Webex.
+- [ ] Se verificó ausencia de duplicidades.
+- [ ] Existe evidencia de estabilidad.
+- [ ] La retirada de legacy está aprobada y documentada.
+
+## 6. Orden de ejecución recomendado
+
+1. NTF-A02 — Política de activación.
+2. NTF-B08 — Controles de activación reales.
+3. NTF-B07 — Coexistencia y precedencia.
+4. NTF-A01 — Administración de tipos.
+5. NTF-A03 — Administración de vinculaciones.
+6. NTF-A04 — Historial administrativo.
+7. NTF-A05 — Detalle de entregas.
+8. NTF-A08 — Seguridad integral.
+9. NTF-A09 — Resiliencia integral.
+10. NTF-B01..B04 — Brechas funcionales P1.
+11. NTF-A06 — Preferencias.
+12. NTF-A07 — Historial personal.
+13. NTF-B05..B06 — Evaluaciones P2.
+14. NTF-A10 — Rollout y rollback.
+
+Las tareas de seguridad y resiliencia deben comenzar desde las primeras entregas, aunque su cierre formal ocurra antes del despliegue.
+
+## 7. Condiciones para declarar el módulo listo para producción
+
+- El control global y los controles por canal/tipo funcionan realmente.
+- Las entregas pausadas, omitidas y fallidas tienen semánticas diferenciadas.
+- Las cuentas Webex están verificadas en un entorno real.
+- Existe paridad funcional acordada para las integraciones que se migrarán.
+- No existen duplicidades involuntarias con listeners legacy.
+- Los administradores pueden supervisar y diagnosticar entregas.
+- Los usuarios solo acceden a sus propias notificaciones.
+- Las pruebas de seguridad y resiliencia están aprobadas.
+- El sistema dispone de métricas, alertas, runbook y rollback.
+- La retirada de mecanismos legacy está respaldada por evidencia.
