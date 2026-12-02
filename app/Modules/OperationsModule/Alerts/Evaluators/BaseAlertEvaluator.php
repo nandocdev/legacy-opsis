@@ -77,6 +77,7 @@ abstract class BaseAlertEvaluator
         ]);
 
         $this->sendNotification($rule, $event, $data);
+        AlertTriggered::dispatch($event, $rule, $data);
     }
 
     protected function sendNotification(AlertRule $rule, AlertEvent $event, array $data): void
