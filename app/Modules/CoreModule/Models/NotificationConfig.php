@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\CoreModule\Models;
 
-use App\Shared\Models\BaseModel;
+use Illuminate\Database\Eloquent\Model;
 
-class NotificationConfig extends BaseModel
+class NotificationConfig extends Model
 {
     protected $fillable = [
         'event_type',
