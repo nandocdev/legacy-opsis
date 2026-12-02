@@ -234,3 +234,30 @@ Fuente: `config/notifications.php`.
 - **Rendimiento**: detalle sin cargar grafo completo; resumen por agregación SQL; entregas paginadas por log; selects acotados.
 - **Estados**: `pending` y `sending` independientes; `cancelled` soportado en visualización aunque sin productor actual.
 - **Fuera de alcance**: reintentar/reanudar/cancelar, recuperación skipped, cambios de procesamiento.
+
+## 19. NTF-A08 — Seguridad integral
+
+### Alcance auditado
+- Superficies admin: `ManageChannelAccounts`, `ManageNotificationDeliveries`, `ShowNotificationDelivery`, rutas `admin.notification-*`, queries y `AdminUnlinkChannelAccountAction`.
+- Autoservicio Webex: `ManageWebexLink`, `GenerateWebexLinkChallengeAction`, `VerifyWebexLinkCodeAction`, `UnlinkWebexAccountAction`.
+- Webhook: `POST /webhooks/webex`, `WebexWebhookController`, `WebexLinkWebhookService`.
+- Datos sensibles: `NotificationLog.context`, `NotificationLogDelivery.response/last_error/external_message_id`.
+
+### Controles verificados/reforzados
+- **Autorización**: rutas con `auth` + `can:admin.system`; Livewire admin con `Gate::authorize` en mount/render/acciones; `AdminUnlinkChannelAccountAction` autoriza server-side; queries admin con `Gate::authorize('admin.system')` como defensa en profundidad.
+- **Autoservicio**: `GenerateWebexLinkChallengeAction` y `UnlinkWebexAccountAction` rechazan usuario autenticado distinto al dueño (403). ManageWebexLink opera solo sobre `auth()->id()`.
+- **IDOR**: admin accede a recursos admin por diseño; no se exponen endpoints personales de historial ajeno. Acciones self-service ligadas al usuario autenticado.
+- **Webhook Webex**: fail-closed sin `WEBEX_WEBHOOK_SECRET`. Soporta validación `X-Spark-Signature` (HMAC-SHA1 sobre body crudo) cuando el header está presente; fallback legacy a secreto en payload por compatibilidad. Idempotencia por `webex_message_id`; identidad externa obtenida vía API Webex con bot token, nunca confiada del payload.
+- **Vinculación**: códigos con entropía `random_int`, hash SHA-256 almacenado; consumo atómico; revocación de desafíos previos; límite de intentos; TTL; verificación de cuenta externa ya vinculada a otro usuario.
+- **Datos sensibles**: `response` y `context` ocultos en serialización de modelos; detalle A05 no expone `response/context`; errores mostrados escapados/truncados; auditoría sin secretos.
+- **Auditoría**: desvinculación admin registra `AuditLog` en la misma transacción con actor, before/after, sin secretos.
+
+### Pruebas de seguridad
+- `tests/Feature/Modules/NotificationModule/NotificationModuleSecurityTest.php`: 11 pruebas, 30 aserciones (auth rutas/componentes, acciones/queries defensa en profundidad, autoservicio IDOR, no exposición response/context, auditoría, firma X-Spark-Signature válida/inválida, fail-closed).
+
+### Limitaciones / pendientes
+- Fallback legacy de webhook por secreto en payload mantiene compatibilidad pero es menos robusto que firma nativa; preferir configurar webhooks con `X-Spark-Signature`.
+- No hay rate limiting específico adicional para generación de códigos self-service más allá de auth/sesión; evaluar si se requiere.
+- `last_error` puede contener texto de proveedor ya almacenado; UI lo trunca/escapa y solo etiqueta códigos conocidos, pero revisar política de redacción de errores en origen.
+- No se auditó infraestructura externa Webex, rotación de secretos, ni configuración de WAF/proxy.
+- Hallazgos Medium/Low no bloqueantes se documentan en el reporte NTF-A08.
