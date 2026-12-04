@@ -1,35 +1,35 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm" wire:poll.60s>
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Alertas</h3>
-    </div>
-    
-    <div class="max-h-[280px] overflow-y-auto space-y-1">
+<x-wfm.widget title="Alertas operativas" description="Excepciones y condiciones que requieren atención" icon="bell-alert">
+    <div class="space-y-2" role="list" aria-label="Alertas operativas">
         @forelse ($alerts as $alert)
-            <div class="flex items-start gap-3 p-2.5 rounded-md {{ $alert['level'] === 'critical' ? 'bg-red-50 dark:bg-red-950/20' : ($alert['level'] === 'warning' ? 'bg-orange-50 dark:bg-orange-950/20' : 'bg-zinc-50 dark:bg-zinc-800/50') }}">
-                <div class="shrink-0 mt-0.5">
-                    @if ($alert['level'] === 'critical')
-                        <div class="w-2.5 h-2.5 rounded-full bg-red-500 ring-2 ring-red-500/20"></div>
-                    @elseif ($alert['level'] === 'warning')
-                        <div class="w-2.5 h-2.5 rounded-full bg-orange-500 ring-2 ring-orange-500/20"></div>
-                    @elseif ($alert['level'] === 'info')
-                        <div class="w-2.5 h-2.5 rounded-full bg-yellow-500 ring-2 ring-yellow-500/20"></div>
-                    @else
-                        <div class="w-2.5 h-2.5 rounded-full bg-green-500 ring-2 ring-green-500/20"></div>
-                    @endif
-                </div>
+            @php
+                $styles = match ($alert['level']) {
+                    'critical' => 'border-rose-200 bg-rose-50/70 text-rose-800',
+                    'warning' => 'border-amber-200 bg-amber-50/70 text-amber-800',
+                    default => 'border-emerald-200 bg-emerald-50/70 text-emerald-800',
+                };
+                $iconClass = match ($alert['level']) {
+                    'critical' => 'text-rose-600',
+                    'warning' => 'text-amber-600',
+                    default => 'text-emerald-600',
+                };
+                $levelLabel = match ($alert['level']) {
+                    'critical' => 'Crítico',
+                    'warning' => 'Atención',
+                    default => 'Normal',
+                };
+            @endphp
+            <div class="flex items-start gap-2.5 rounded border px-3 py-2 {{ $styles }}" style="border-radius:4px" role="listitem">
+                <flux:icon name="{{ $alert['icon'] }}" class="mt-0.5 h-4 w-4 shrink-0 {{ $iconClass }}" aria-hidden="true" />
                 <div class="min-w-0 flex-1">
-                    <span class="text-xs font-semibold text-zinc-800 dark:text-zinc-200">{{ $alert['category'] }}</span>
-                    <p class="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed mt-0.5">{{ $alert['message'] }}</p>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="type-label-caps {{ $iconClass }}">{{ $levelLabel }}</span>
+                        <span class="type-body-dense font-semibold text-slate-800">{{ $alert['category'] }}</span>
+                    </div>
+                    <p class="type-body-dense text-slate-700 mt-0.5">{{ $alert['message'] }}</p>
                 </div>
             </div>
         @empty
-            <div class="flex flex-col items-center justify-center py-8 text-center">
-                <flux:icon name="check-circle" class="w-8 h-8 mb-2 text-green-400" />
-                <p class="text-sm text-zinc-400 dark:text-zinc-500">Sin alertas activas</p>
-            </div>
+            <x-wfm.empty icon="check-circle" message="Sin alertas activas" description="La operación no reporta excepciones en este momento." />
         @endforelse
     </div>
-    <div class="mt-2 pt-2 text-center">
-        <a href="{{ route('operations.realtime') ?? '#' }}" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">[Ver todas las alertas...]</a>
-    </div>
-</div>
+</x-wfm.widget>

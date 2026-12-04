@@ -1,55 +1,29 @@
-<flux:card>
-    <div class="flex items-center justify-between mb-8">
-        <div>
-            <flux:heading size="lg">Comparativo de Volumen: Actual vs. Anterior</flux:heading>
-            <flux:subheading>Distribución diaria de llamadas (Atendidas/Abandonadas) comparando semanas.
-            </flux:subheading>
-        </div>
-        <div class="flex items-center gap-4">
-            <div class="flex items-center gap-2">
-                <div class="w-3 h-3 rounded-sm bg-green-600"></div>
-                <span class="text-xs text-slate-500">Atendidas</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-3 h-3 rounded-sm bg-red-600"></div>
-                <span class="text-xs text-slate-500">Abandonadas</span>
-            </div>
-            <flux:separator vertical />
-            <div class="flex items-center gap-2">
-                <div class="flex flex-col gap-0.5">
-                    <span class="text-[10px] font-bold text-slate-400 uppercase">Semanas</span>
-                    <div class="flex items-center gap-4">
-                        <span class="text-xs font-medium">S1: {{ $volumeComparison['curr_week_label'] }}</span>
-                        <span class="text-xs font-medium text-slate-400">S2: {{ $volumeComparison['prev_week_label'] }}</span>
-                    </div>
-                </div>
-            </div>
-        </div>
+<x-wfm.widget title="Comparativo de volumen" description="Llamadas atendidas y abandonadas: semana actual vs anterior" icon="chart-bar-square">
+    <div class="flex flex-wrap items-center gap-3 mb-3 type-body-dense text-slate-500">
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-600" aria-hidden="true"></span>Atendidas actual</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-600" aria-hidden="true"></span>Abandonadas actual</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-200" aria-hidden="true"></span>Atendidas anterior</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-rose-200" aria-hidden="true"></span>Abandonadas anterior</span>
     </div>
 
     @php
         $apexChartOptions = [
-            'chart' => ['type' => 'bar', 'height' => 350, 'stacked' => true, 'toolbar' => ['show' => true]],
+            'chart' => ['type' => 'bar', 'height' => 320, 'stacked' => true, 'toolbar' => ['show' => false], 'fontFamily' => 'inherit'],
             'series' => [
                 ['name' => 'Atendidas ('.$volumeComparison['prev_week_label'].')', 'group' => 'anterior', 'data' => $volumeComparison['previous_handled']],
                 ['name' => 'Abandonadas ('.$volumeComparison['prev_week_label'].')', 'group' => 'anterior', 'data' => $volumeComparison['previous_abandoned']],
                 ['name' => 'Atendidas ('.$volumeComparison['curr_week_label'].')', 'group' => 'actual', 'data' => $volumeComparison['current_handled']],
                 ['name' => 'Abandonadas ('.$volumeComparison['curr_week_label'].')', 'group' => 'actual', 'data' => $volumeComparison['current_abandoned']],
             ],
-            'xaxis' => [
-                'categories' => $volumeComparison['labels'],
-                'axisBorder' => ['show' => true, 'color' => '#cbd5e1'],
-                'axisTicks' => ['show' => true, 'color' => '#cbd5e1'],
-                'labels' => ['style' => ['colors' => '#64748b', 'fontSize' => '12px']],
-            ],
-            'yaxis' => ['labels' => ['style' => ['colors' => '#64748b', 'fontSize' => '12px']]],
+            'xaxis' => ['categories' => $volumeComparison['labels'], 'labels' => ['style' => ['fontSize' => '11px']]],
             'colors' => ['#86efac', '#fca5a5', '#16a34a', '#dc2626'],
-            'plotOptions' => ['bar' => ['horizontal' => false, 'columnWidth' => '60%', 'borderRadius' => 4]],
+            'plotOptions' => ['bar' => ['horizontal' => false, 'columnWidth' => '60%', 'borderRadius' => 3]],
             'dataLabels' => ['enabled' => false],
-            'legend' => ['position' => 'top', 'labels' => ['colors' => '#64748b']],
-            'grid' => ['borderColor' => '#cbd5e1'],
-            'tooltip' => ['shared' => true, 'intersect' => false, 'theme' => 'dark'],
+            'legend' => ['show' => false],
+            'grid' => ['borderColor' => '#e2e8f0', 'strokeDashArray' => 2],
+            'tooltip' => ['shared' => true, 'intersect' => false],
         ];
     @endphp
-    <x-apex-chart id="volume-comparison-chart" :options="$apexChartOptions" height="350px" />
-</flux:card>
+
+    <x-apex-chart id="volume-comparison-chart" :options="$apexChartOptions" height="320px" label="Comparativo de volumen semanal" />
+</x-wfm.widget>

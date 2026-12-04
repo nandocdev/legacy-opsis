@@ -1,4 +1,4 @@
-<div class="py-2 px-4 space-y-8 bg-slate-50 min-h-screen">
+<div class="py-2 px-4 space-y-8">
     {{-- Header --}}
     <div data-tour="advanced-header" class="flex flex-col md:flex-row md:items-center md:justify-between gapy-2 px-4 bg-white py-2 px-4 rounded-md shadow-sm border border-slate-200">
         <div>

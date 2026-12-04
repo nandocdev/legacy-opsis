@@ -1,24 +1,38 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm flex flex-col h-full">
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700 shrink-0">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Timeline del día</h3>
-    </div>
-    <div class="flex-1 overflow-y-auto max-h-[160px] pr-2">
-        <div class="relative border-l-2 border-zinc-200 dark:border-zinc-700 ml-3 space-y-4">
+<x-wfm.widget title="Timeline del día" description="Eventos operativos registrados" icon="clock" class="h-full">
+    <div class="max-h-[220px] overflow-y-auto pr-1">
+        <div class="relative border-l border-wfm-hairline ml-2 space-y-3">
             @forelse ($events as $event)
+                @php
+                    $dot = match ($event['type']) {
+                        'critical' => 'bg-rose-500',
+                        'warning' => 'bg-amber-500',
+                        'success' => 'bg-emerald-500',
+                        'info' => 'bg-slate-400',
+                        default => 'bg-wfm-operational',
+                    };
+                    $typeLabel = match ($event['type']) {
+                        'critical' => 'Crítico',
+                        'warning' => 'Advertencia',
+                        'success' => 'Éxito',
+                        'info' => 'Info',
+                        default => 'Evento',
+                    };
+                @endphp
                 <div class="relative pl-4">
-                    <div class="absolute -left-[5px] top-1.5 w-2 h-2 rounded-full ring-2 ring-white dark:ring-zinc-800
-                        {{ $event['type'] === 'success' ? 'bg-green-500' : ($event['type'] === 'warning' ? 'bg-yellow-500' : ($event['type'] === 'info' ? 'bg-zinc-400' : ($event['type'] === 'critical' ? 'bg-red-500' : 'bg-blue-500'))) }}">
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="text-[10px] font-bold text-zinc-500">{{ $event['time'] }}</span>
-                        <span class="text-xs font-medium text-zinc-800 dark:text-zinc-200">{{ $event['title'] }}</span>
+                    <span class="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-white {{ $dot }}" aria-hidden="true"></span>
+                    <div class="flex flex-col gap-0.5">
+                        <div class="flex items-center gap-2">
+                            <span class="type-body-dense tabular-nums font-semibold text-slate-500">{{ $event['time'] }}</span>
+                            <span class="type-label-caps text-slate-400">{{ $typeLabel }}</span>
+                        </div>
+                        <p class="type-body-dense text-slate-800">{{ $event['title'] }}</p>
                     </div>
                 </div>
             @empty
-                <div class="pl-4 py-4">
-                    <p class="text-xs text-zinc-400 dark:text-zinc-500">Sin eventos relevantes</p>
+                <div class="pl-4 py-2">
+                    <p class="type-body-dense text-slate-500">Sin eventos operativos registrados para la fecha.</p>
                 </div>
             @endforelse
         </div>
     </div>
-</div>
+</x-wfm.widget>
