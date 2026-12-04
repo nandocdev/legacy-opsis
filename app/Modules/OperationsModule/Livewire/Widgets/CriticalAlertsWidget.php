@@ -23,7 +23,7 @@ class CriticalAlertsWidget extends Component
     public function placeholder()
     {
         return <<<'HTML'
-        <div class="h-[300px] bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl animate-pulse"></div>
+        <div class="h-[300px] bg-wfm-soft border border-wfm-hairline rounded-md animate-pulse"></div>
         HTML;
     }
 
