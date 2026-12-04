@@ -25,7 +25,7 @@ class NotificationCenterWidget extends Component
 
     public function placeholder()
     {
-        return '<div class="h-48 bg-zinc-100 dark:bg-zinc-800 rounded-xl animate-pulse"></div>';
+        return '<div class="h-48 bg-wfm-soft border border-wfm-hairline rounded-md animate-pulse"></div>';
     }
 
     public function mount(string $selectedDate): void
