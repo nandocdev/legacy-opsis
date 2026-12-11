@@ -68,7 +68,7 @@ class CalculateDailyKpisCommand extends Command
         $dateStr = $date->toDateString();
         $this->line("Procesando fecha: <comment>{$dateStr}</comment>");
 
-        $result = $action->execute($date);
+        $result = $action->execute($date, triggeredBy: 'command');
 
         $this->line("  ✓ Empleados: {$result['employees']}, Equipos: {$result['teams']}, Global: {$result['global']}");
     }

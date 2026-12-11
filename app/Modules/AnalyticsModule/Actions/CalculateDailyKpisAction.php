@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\AnalyticsModule\Actions;
 
+use App\Modules\AnalyticsModule\Models\AnalyticsProcessingRun;
 use App\Modules\AnalyticsModule\Models\DailyKpi;
 use App\Modules\AnalyticsModule\Models\ForecastAccuracy;
 use App\Modules\AnalyticsModule\Models\HistoricalShrinkage;
@@ -24,70 +25,98 @@ use Illuminate\Support\Facades\DB;
 
 final class CalculateDailyKpisAction
 {
-    public function execute(CarbonInterface $date): array
+    /**
+     * Consolida KPIs del día en las 4 granularidades.
+     *
+     * Propiedad del run (addendum A2): sin run recibido crea el propio
+     * (process_type=daily-kpis); con run recibido registra su resultado
+     * secundario en él sin crear ejecuciones anidadas.
+     */
+    public function execute(CarbonInterface $date, ?AnalyticsProcessingRun $run = null, ?string $triggeredBy = 'scheduler'): array
     {
         $dateStr = $date->toDateString();
         $result = ['employees' => 0, 'teams' => 0, 'units' => 0, 'global' => 0];
 
-        DB::transaction(function () use ($date, $dateStr, &$result) {
-            $activeIds = Employee::where('is_active', true)->pluck('id')->all();
-            $intervalIds = AgentIntervalMetric::whereDate('interval_start', $dateStr)->pluck('employee_id')->all();
-            $dailyIds = AgentDailyMetric::whereDate('metric_date', $dateStr)->pluck('employee_id')->all();
-            $callIds = CallRecord::whereDate('ivr_started_at', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
-            $evalIds = Evaluation::whereDate('dteval', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+        $ownRun = $run ?? AnalyticsProcessingRun::start('daily-kpis', $date, $date, $triggeredBy);
 
-            $targetEmployeeIds = array_values(array_unique(array_map('intval', array_merge(
-                $activeIds,
-                $intervalIds,
-                $dailyIds,
-                $callIds,
-                $evalIds,
-            ))));
+        try {
+            DB::transaction(function () use ($date, $dateStr, &$result) {
+                $activeIds = Employee::where('is_active', true)->pluck('id')->all();
+                $intervalIds = AgentIntervalMetric::whereDate('interval_start', $dateStr)->pluck('employee_id')->all();
+                $dailyIds = AgentDailyMetric::whereDate('metric_date', $dateStr)->pluck('employee_id')->all();
+                $callIds = CallRecord::whereDate('ivr_started_at', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+                $evalIds = Evaluation::whereDate('dteval', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
 
-            $employees = Employee::whereIn('id', $targetEmployeeIds === [] ? [0] : $targetEmployeeIds)->get();
+                $targetEmployeeIds = array_values(array_unique(array_map('intval', array_merge(
+                    $activeIds,
+                    $intervalIds,
+                    $dailyIds,
+                    $callIds,
+                    $evalIds,
+                ))));
 
-            $employeeKpis = collect();
+                $employees = Employee::whereIn('id', $targetEmployeeIds === [] ? [0] : $targetEmployeeIds)->get();
 
-            foreach ($employees as $employee) {
-                $unitId = EmployeeOrganizationalAssignment::query()
-                    ->where('employee_id', $employee->id)
-                    ->activeAt($dateStr)
-                    ->value('organizational_unit_id');
+                $employeeKpis = collect();
 
-                $teamId = TeamMember::query()
-                    ->where('employee_id', $employee->id)
-                    ->whereDate('joined_at', '<=', $dateStr)
-                    ->where(static function ($q) use ($dateStr): void {
-                        $q->whereNull('left_at')
-                            ->orWhereDate('left_at', '>', $dateStr);
-                    })
-                    ->orderByDesc('joined_at')
-                    ->orderByDesc('id')
-                    ->value('team_id') ?? $employee->team_id;
+                foreach ($employees as $employee) {
+                    $unitId = EmployeeOrganizationalAssignment::query()
+                        ->where('employee_id', $employee->id)
+                        ->activeAt($dateStr)
+                        ->value('organizational_unit_id');
 
-                $kpi = $this->calculateEmployeeKpi(
-                    (int) $employee->id,
-                    $teamId !== null ? (int) $teamId : null,
-                    $unitId !== null ? (int) $unitId : null,
-                    $date
-                );
-                if ($kpi !== null) {
-                    $employeeKpis->push($kpi);
-                    $result['employees']++;
+                    $teamId = TeamMember::query()
+                        ->where('employee_id', $employee->id)
+                        ->whereDate('joined_at', '<=', $dateStr)
+                        ->where(static function ($q) use ($dateStr): void {
+                            $q->whereNull('left_at')
+                                ->orWhereDate('left_at', '>', $dateStr);
+                        })
+                        ->orderByDesc('joined_at')
+                        ->orderByDesc('id')
+                        ->value('team_id') ?? $employee->team_id;
+
+                    $kpi = $this->calculateEmployeeKpi(
+                        (int) $employee->id,
+                        $teamId !== null ? (int) $teamId : null,
+                        $unitId !== null ? (int) $unitId : null,
+                        $date
+                    );
+                    if ($kpi !== null) {
+                        $employeeKpis->push($kpi);
+                        $result['employees']++;
+                    }
                 }
+
+                $teamKpis = $this->aggregateByTeam($employeeKpis, $dateStr);
+                $result['teams'] = count($teamKpis);
+
+                $unitKpis = $this->aggregateByUnit($employeeKpis, $dateStr);
+                $result['units'] = count($unitKpis);
+
+                $globalKpi = $this->calculateGlobal($employeeKpis, $dateStr);
+                if ($globalKpi) {
+                    $result['global'] = 1;
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($run === null) {
+                $ownRun->fail(substr($e->getMessage(), 0, 2000));
             }
 
-            $teamKpis = $this->aggregateByTeam($employeeKpis, $dateStr);
-            $result['teams'] = count($teamKpis);
+            throw $e;
+        }
 
-            $unitKpis = $this->aggregateByUnit($employeeKpis, $dateStr);
-            $result['units'] = count($unitKpis);
-
-            $globalKpi = $this->calculateGlobal($employeeKpis, $dateStr);
-            if ($globalKpi) {
-                $result['global'] = 1;
-            }
-        });
+        if ($run === null) {
+            $ownRun->finish([
+                'records_created' => $result['employees'] + $result['teams'] + $result['units'] + $result['global'],
+                'parameters' => ['date' => $dateStr],
+            ]);
+        } else {
+            $run->update([
+                'parameters' => array_merge($run->parameters ?? [], ['daily_kpis' => $result]),
+            ]);
+        }
 
         return $result;
     }
@@ -193,6 +222,64 @@ final class CalculateDailyKpisAction
         );
     }
 
+    /**
+     * Tasas agregadas recalculadas desde componentes sumados (ADR-0034).
+     *
+     * - Tasas temporales (occupancy/utilization/productivity/conformance)
+     *   y AHT/ACW se recomputan desde totales: equipos desiguales no sesgan.
+     * - Métricas sin denominador propio (adherence/asa/service/fcr/shrinkage/
+     *   quality) usan promedio ponderado por login o llamadas.
+     * - Todo null ⇒ null (sin ceros artificiales).
+     *
+     * @return array{occupancy: ?float, utilization: ?float, productivity: ?float, conformance: ?float, adherence: ?float, aht_seconds: ?float, acw_seconds: ?float, asa_seconds: ?float, service_level: ?float, fcr_pct: ?float, shrinkage_pct: ?float, quality_score: ?float}
+     */
+    private function ratesFromTotals(Collection $kpis): array
+    {
+        $talk = (int) $kpis->sum('total_talk_seconds');
+        $hold = (int) $kpis->sum('total_hold_seconds');
+        $wrap = (int) $kpis->sum('total_wrap_seconds');
+        $ready = (int) $kpis->sum('total_ready_seconds');
+        $login = (int) $kpis->sum('total_login_seconds');
+        $calls = (int) $kpis->sum('total_calls');
+        $scheduled = (int) $kpis->sum('total_scheduled_minutes');
+        $productive = $talk + $hold + $wrap;
+
+        return [
+            'occupancy' => $ready > 0 ? round($productive / $ready * 100, 2) : null,
+            'utilization' => $login > 0 ? round($productive / $login * 100, 2) : null,
+            'productivity' => $login > 0 ? round($productive / $login * 100, 2) : null,
+            'conformance' => $scheduled > 0 ? round(($login / 60) / $scheduled * 100, 2) : null,
+            'adherence' => $this->weightedAvg($kpis, 'adherence', 'total_login_seconds'),
+            'aht_seconds' => $calls > 0 ? round(($talk + $hold + $wrap) / $calls, 2) : null,
+            'acw_seconds' => $calls > 0 ? round($wrap / $calls, 2) : null,
+            'asa_seconds' => $this->weightedAvg($kpis, 'asa_seconds', 'total_calls'),
+            'service_level' => $this->weightedAvg($kpis, 'service_level', 'total_calls'),
+            'fcr_pct' => $this->weightedAvg($kpis, 'fcr_pct', 'total_calls'),
+            'shrinkage_pct' => $this->weightedAvg($kpis, 'shrinkage_pct', 'total_scheduled_minutes'),
+            'quality_score' => $this->weightedAvg($kpis, 'quality_score', 'total_calls'),
+        ];
+    }
+
+    private function weightedAvg(Collection $kpis, string $valueField, string $weightField): ?float
+    {
+        $weighted = 0.0;
+        $weights = 0.0;
+
+        foreach ($kpis as $kpi) {
+            $value = $kpi->{$valueField};
+            $weight = (float) ($kpi->{$weightField} ?? 0);
+
+            if ($value === null || $weight <= 0) {
+                continue;
+            }
+
+            $weighted += ((float) $value) * $weight;
+            $weights += $weight;
+        }
+
+        return $weights > 0 ? round($weighted / $weights, 2) : null;
+    }
+
     private function aggregateByTeam(Collection $employeeKpis, string $dateStr): array
     {
         $byTeam = $employeeKpis->groupBy('dim_team_id')->filter(fn ($items, $teamId) => $teamId !== null && $teamId !== '');
@@ -200,18 +287,8 @@ final class CalculateDailyKpisAction
 
         foreach ($byTeam as $teamId => $kpis) {
             $teamId = (int) $teamId;
-            $avgOccupancy = $kpis->avg('occupancy');
-            $avgUtilization = $kpis->avg('utilization');
-            $avgProductivity = $kpis->avg('productivity');
-            $avgConformance = $kpis->avg('conformance');
-            $avgAdherence = $kpis->avg('adherence');
-            $avgAht = $kpis->avg('aht_seconds');
-            $avgAcw = $kpis->avg('acw_seconds');
-            $avgAsa = $kpis->avg('asa_seconds');
-            $avgSl = $kpis->avg('service_level');
-            $avgFcr = $kpis->avg('fcr_pct');
-            $avgShrinkage = $kpis->avg('shrinkage_pct');
-            $avgQuality = $kpis->avg('quality_score');
+            // ADR-0034: tasas recalculadas desde componentes, no promedios de promedios.
+            $rates = $this->ratesFromTotals($kpis);
 
             DailyKpi::updateOrCreate(
                 [
@@ -223,18 +300,18 @@ final class CalculateDailyKpisAction
                     'dim_queue_id' => null,
                 ],
                 [
-                    'occupancy' => $avgOccupancy ? round((float) $avgOccupancy, 2) : null,
-                    'utilization' => $avgUtilization ? round((float) $avgUtilization, 2) : null,
-                    'productivity' => $avgProductivity ? round((float) $avgProductivity, 2) : null,
-                    'conformance' => $avgConformance ? round((float) $avgConformance, 2) : null,
-                    'adherence' => $avgAdherence ? round((float) $avgAdherence, 2) : null,
-                    'aht_seconds' => $avgAht ? round((float) $avgAht, 2) : null,
-                    'acw_seconds' => $avgAcw ? round((float) $avgAcw, 2) : null,
-                    'asa_seconds' => $avgAsa ? round((float) $avgAsa, 2) : null,
-                    'service_level' => $avgSl ? round((float) $avgSl, 2) : null,
-                    'fcr_pct' => $avgFcr ? round((float) $avgFcr, 2) : null,
-                    'shrinkage_pct' => $avgShrinkage ? round((float) $avgShrinkage, 2) : null,
-                    'quality_score' => $avgQuality ? round((float) $avgQuality, 2) : null,
+                    'occupancy' => $rates['occupancy'],
+                    'utilization' => $rates['utilization'],
+                    'productivity' => $rates['productivity'],
+                    'conformance' => $rates['conformance'],
+                    'adherence' => $rates['adherence'],
+                    'aht_seconds' => $rates['aht_seconds'],
+                    'acw_seconds' => $rates['acw_seconds'],
+                    'asa_seconds' => $rates['asa_seconds'],
+                    'service_level' => $rates['service_level'],
+                    'fcr_pct' => $rates['fcr_pct'],
+                    'shrinkage_pct' => $rates['shrinkage_pct'],
+                    'quality_score' => $rates['quality_score'],
                     'total_calls' => $kpis->sum('total_calls'),
                     'total_talk_seconds' => $kpis->sum('total_talk_seconds'),
                     'total_hold_seconds' => $kpis->sum('total_hold_seconds'),
@@ -258,6 +335,9 @@ final class CalculateDailyKpisAction
         $created = [];
 
         foreach ($byUnit as $unitId => $kpis) {
+            // ADR-0034: tasas recalculadas desde componentes, no promedios de promedios.
+            $rates = $this->ratesFromTotals($kpis);
+
             DailyKpi::updateOrCreate(
                 [
                     'evaluation_date' => $dateStr,
@@ -268,18 +348,18 @@ final class CalculateDailyKpisAction
                     'dim_queue_id' => null,
                 ],
                 [
-                    'occupancy' => $kpis->avg('occupancy') ? round((float) $kpis->avg('occupancy'), 2) : null,
-                    'utilization' => $kpis->avg('utilization') ? round((float) $kpis->avg('utilization'), 2) : null,
-                    'productivity' => $kpis->avg('productivity') ? round((float) $kpis->avg('productivity'), 2) : null,
-                    'conformance' => $kpis->avg('conformance') ? round((float) $kpis->avg('conformance'), 2) : null,
-                    'adherence' => $kpis->avg('adherence') ? round((float) $kpis->avg('adherence'), 2) : null,
-                    'aht_seconds' => $kpis->avg('aht_seconds') ? round((float) $kpis->avg('aht_seconds'), 2) : null,
-                    'acw_seconds' => $kpis->avg('acw_seconds') ? round((float) $kpis->avg('acw_seconds'), 2) : null,
-                    'asa_seconds' => $kpis->avg('asa_seconds') ? round((float) $kpis->avg('asa_seconds'), 2) : null,
-                    'service_level' => $kpis->avg('service_level') ? round((float) $kpis->avg('service_level'), 2) : null,
-                    'fcr_pct' => $kpis->avg('fcr_pct') ? round((float) $kpis->avg('fcr_pct'), 2) : null,
-                    'shrinkage_pct' => $kpis->avg('shrinkage_pct') ? round((float) $kpis->avg('shrinkage_pct'), 2) : null,
-                    'quality_score' => $kpis->avg('quality_score') ? round((float) $kpis->avg('quality_score'), 2) : null,
+                    'occupancy' => $rates['occupancy'],
+                    'utilization' => $rates['utilization'],
+                    'productivity' => $rates['productivity'],
+                    'conformance' => $rates['conformance'],
+                    'adherence' => $rates['adherence'],
+                    'aht_seconds' => $rates['aht_seconds'],
+                    'acw_seconds' => $rates['acw_seconds'],
+                    'asa_seconds' => $rates['asa_seconds'],
+                    'service_level' => $rates['service_level'],
+                    'fcr_pct' => $rates['fcr_pct'],
+                    'shrinkage_pct' => $rates['shrinkage_pct'],
+                    'quality_score' => $rates['quality_score'],
                     'total_calls' => $kpis->sum('total_calls'),
                     'total_talk_seconds' => $kpis->sum('total_talk_seconds'),
                     'total_hold_seconds' => $kpis->sum('total_hold_seconds'),
@@ -303,18 +383,8 @@ final class CalculateDailyKpisAction
             return null;
         }
 
-        $avgOccupancy = $employeeKpis->avg('occupancy');
-        $avgUtilization = $employeeKpis->avg('utilization');
-        $avgProductivity = $employeeKpis->avg('productivity');
-        $avgConformance = $employeeKpis->avg('conformance');
-        $avgAdherence = $employeeKpis->avg('adherence');
-        $avgAht = $employeeKpis->avg('aht_seconds');
-        $avgAcw = $employeeKpis->avg('acw_seconds');
-        $avgAsa = $employeeKpis->avg('asa_seconds');
-        $avgSl = $employeeKpis->avg('service_level');
-        $avgFcr = $employeeKpis->avg('fcr_pct');
-        $avgShrinkage = $employeeKpis->avg('shrinkage_pct');
-        $avgQuality = $employeeKpis->avg('quality_score');
+        // ADR-0034: tasas recalculadas desde componentes, no promedios de promedios.
+        $rates = $this->ratesFromTotals($employeeKpis);
 
         $forecastAccuracy = ForecastAccuracy::where('evaluation_date', $dateStr)
             ->avg('accuracy');
@@ -329,18 +399,18 @@ final class CalculateDailyKpisAction
                 'dim_queue_id' => null,
             ],
             [
-                'occupancy' => $avgOccupancy ? round((float) $avgOccupancy, 2) : null,
-                'utilization' => $avgUtilization ? round((float) $avgUtilization, 2) : null,
-                'productivity' => $avgProductivity ? round((float) $avgProductivity, 2) : null,
-                'conformance' => $avgConformance ? round((float) $avgConformance, 2) : null,
-                'adherence' => $avgAdherence ? round((float) $avgAdherence, 2) : null,
-                'aht_seconds' => $avgAht ? round((float) $avgAht, 2) : null,
-                'acw_seconds' => $avgAcw ? round((float) $avgAcw, 2) : null,
-                'asa_seconds' => $avgAsa ? round((float) $avgAsa, 2) : null,
-                'service_level' => $avgSl ? round((float) $avgSl, 2) : null,
-                'fcr_pct' => $avgFcr ? round((float) $avgFcr, 2) : null,
-                'shrinkage_pct' => $avgShrinkage ? round((float) $avgShrinkage, 2) : null,
-                'quality_score' => $avgQuality ? round((float) $avgQuality, 2) : null,
+                'occupancy' => $rates['occupancy'],
+                'utilization' => $rates['utilization'],
+                'productivity' => $rates['productivity'],
+                'conformance' => $rates['conformance'],
+                'adherence' => $rates['adherence'],
+                'aht_seconds' => $rates['aht_seconds'],
+                'acw_seconds' => $rates['acw_seconds'],
+                'asa_seconds' => $rates['asa_seconds'],
+                'service_level' => $rates['service_level'],
+                'fcr_pct' => $rates['fcr_pct'],
+                'shrinkage_pct' => $rates['shrinkage_pct'],
+                'quality_score' => $rates['quality_score'],
                 'forecast_accuracy_pct' => $forecastAccuracy ? round((float) $forecastAccuracy, 2) : null,
                 'total_calls' => $employeeKpis->sum('total_calls'),
                 'total_talk_seconds' => $employeeKpis->sum('total_talk_seconds'),
