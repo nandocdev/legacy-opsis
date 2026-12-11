@@ -8,7 +8,7 @@
         <div class="flex items-center gap-4">
             <div>
         @endif
-                <flux:heading size="xl">{{ __('Gestión de Equipos') }}</flux:heading>
+                <flux:heading size="xl">{{ __('Gestión de Grupos') }}</flux:heading>
                 <flux:subheading class="mt-2">
                     {{ __('Semana del') }} {{ $week->week_start_date->format('d M') }} {{ __('al') }}
                     {{ $week->week_end_date->format('d M, Y') }}
@@ -26,7 +26,7 @@
 
     <flux:table>
         <flux:table.columns class="sticky top-0 z-10 bg-white">
-            <flux:table.column>{{ __('Equipo') }}</flux:table.column>
+            <flux:table.column>{{ __('Unidad Organizacional') }}</flux:table.column>
             <flux:table.column>{{ __('Turno Base') }}</flux:table.column>
             <flux:table.column>{{ __('Entrada') }}</flux:table.column>
             <flux:table.column>{{ __('Salida') }}</flux:table.column>
@@ -36,16 +36,17 @@
         </flux:table.columns>
 
         <flux:table.rows>
-            @foreach($teams as $team)
-                <flux:table.row :key="$team->id" class="hover:bg-slate-50">
+            @foreach($units as $unit)
+                @php $ukey = 'u'.$unit->id; @endphp
+                <flux:table.row :key="'unit-'.$unit->id" class="hover:bg-slate-50">
                     <flux:table.cell class="py-1">
                         <div class="flex flex-col">
-                            <span class="font-medium">{{ $team->name }}</span>
-                            <span class="text-xs text-slate-500">{{ $team->supervisor?->name }}</span>
+                            <span class="font-medium">{{ $unit->name }}</span>
+                            <span class="text-xs text-slate-500">{{ $unit->code }}{{ $unit->acronym ? ' · '.$unit->acronym : '' }}</span>
                         </div>
                     </flux:table.cell>
                     <flux:table.cell class="py-1">
-                        <flux:select wire:model.live="teamSchedules.{{ $team->id }}"
+                        <flux:select wire:model.live="unitSchedules.{{ $ukey }}"
                             placeholder="{{ __('Seleccionar turno...') }}">
                             <flux:select.option selected readonly value="">{{ __('Sin asignar') }}</flux:select.option>
                             @foreach($schedules as $sched)
@@ -56,35 +57,23 @@
                         </flux:select>
                     </flux:table.cell>
                     <flux:table.cell class="py-1">
-                        <flux:input wire:model="teamStart.{{ $team->id }}" type="time" size="sm" icon="clock" />
+                        <flux:input wire:model="unitStart.{{ $ukey }}" type="time" size="sm" icon="clock" />
                     </flux:table.cell>
                     <flux:table.cell class="py-1">
-                        <flux:input wire:model="teamEnd.{{ $team->id }}" type="time" size="sm" icon="clock" />
+                        <flux:input wire:model="unitEnd.{{ $ukey }}" type="time" size="sm" icon="clock" />
                     </flux:table.cell>
                     <flux:table.cell class="py-1">
-                        <flux:input wire:model="teamLunch.{{ $team->id }}" type="time" size="sm" icon="clock" />
+                        <flux:input wire:model="unitLunch.{{ $ukey }}" type="time" size="sm" icon="clock" />
                     </flux:table.cell>
                     <flux:table.cell class="py-1">
-                        <flux:input wire:model="teamBreak.{{ $team->id }}" type="time" size="sm" icon="clock" />
+                        <flux:input wire:model="unitBreak.{{ $ukey }}" type="time" size="sm" icon="clock" />
                     </flux:table.cell>
                     <flux:table.cell align="end" class="py-1">
                         <div class="flex justify-end gap-2">
-                            <flux:button wire:click="assignToTeam({{ $team->id }})" variant="primary"
+                            <flux:button wire:click="assignToUnit({{ $unit->id }})" variant="primary"
                                 size="sm" icon="check">
                                 {{ __('Asignar') }}
                             </flux:button>
-                            @if($embedded)
-                                <flux:button wire:click="openTeam({{ $team->id }})"
-                                    variant="subtle" size="sm" icon="eye">
-                                    {{ __('Ver Detalle') }}
-                                </flux:button>
-                            @else
-                                <flux:button
-                                    href="{{ route('schedules.planning.team', ['week' => $week->id, 'team' => $team->id]) }}"
-                                    variant="subtle" size="sm" icon="eye" wire:navigate>
-                                    {{ __('Ver Detalle') }}
-                                </flux:button>
-                            @endif
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

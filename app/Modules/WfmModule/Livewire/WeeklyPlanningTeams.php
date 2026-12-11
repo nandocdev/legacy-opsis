@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
-use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\WfmModule\Actions\AssignTeamWeeklyScheduleAction;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklySchedule;
@@ -28,6 +28,16 @@ class WeeklyPlanningTeams extends Component
 
     public array $teamBreak = [];
 
+    public array $unitSchedules = [];
+
+    public array $unitStart = [];
+
+    public array $unitEnd = [];
+
+    public array $unitLunch = [];
+
+    public array $unitBreak = [];
+
     public function mount(WeeklySchedule $week): void
     {
         $this->week = $week;
@@ -46,17 +56,33 @@ class WeeklyPlanningTeams extends Component
         $this->teamEnd = [];
         $this->teamLunch = [];
         $this->teamBreak = [];
+        $this->unitSchedules = [];
+        $this->unitStart = [];
+        $this->unitEnd = [];
+        $this->unitLunch = [];
+        $this->unitBreak = [];
 
         $assignments = WeeklyTeamAssignment::where('weekly_schedule_id', $this->week->id)
-            ->where('day_of_week', 1) // Usamos el lunes como referencia
+            ->where('day_of_week', 1)
             ->get();
 
         foreach ($assignments as $assignment) {
-            $this->teamSchedules[$assignment->team_id] = $assignment->schedule_id;
-            $this->teamStart[$assignment->team_id] = $this->formatTime($assignment->start_time);
-            $this->teamEnd[$assignment->team_id] = $this->formatTime($assignment->end_time);
-            $this->teamLunch[$assignment->team_id] = $this->formatTime($assignment->lunch_start_time);
-            $this->teamBreak[$assignment->team_id] = $this->formatTime($assignment->break_start_time);
+            if ($assignment->organizational_unit_id) {
+                $key = 'u'.$assignment->organizational_unit_id;
+                $this->unitSchedules[$key] = $assignment->schedule_id;
+                $this->unitStart[$key] = $this->formatTime($assignment->start_time);
+                $this->unitEnd[$key] = $this->formatTime($assignment->end_time);
+                $this->unitLunch[$key] = $this->formatTime($assignment->lunch_start_time);
+                $this->unitBreak[$key] = $this->formatTime($assignment->break_start_time);
+            }
+
+            if ($assignment->team_id) {
+                $this->teamSchedules[$assignment->team_id] = $assignment->schedule_id;
+                $this->teamStart[$assignment->team_id] = $this->formatTime($assignment->start_time);
+                $this->teamEnd[$assignment->team_id] = $this->formatTime($assignment->end_time);
+                $this->teamLunch[$assignment->team_id] = $this->formatTime($assignment->lunch_start_time);
+                $this->teamBreak[$assignment->team_id] = $this->formatTime($assignment->break_start_time);
+            }
         }
     }
 
@@ -81,6 +107,15 @@ class WeeklyPlanningTeams extends Component
             if ($schedule) {
                 $this->teamStart[$teamId] = $this->formatTime($schedule->start_time);
                 $this->teamEnd[$teamId] = $this->formatTime($schedule->end_time);
+            }
+        }
+
+        if (str_starts_with($property, 'unitSchedules.') && $value) {
+            $unitKey = explode('.', $property)[1];
+            $schedule = Schedule::find($value);
+            if ($schedule) {
+                $this->unitStart[$unitKey] = $this->formatTime($schedule->start_time);
+                $this->unitEnd[$unitKey] = $this->formatTime($schedule->end_time);
             }
         }
     }
@@ -108,28 +143,49 @@ class WeeklyPlanningTeams extends Component
         \Flux::toast('Horario asignado al equipo y miembros.');
     }
 
+    public function assignToUnit(int $unitId, AssignTeamWeeklyScheduleAction $action): void
+    {
+        $this->authorize('schedules.manage');
+
+        $key = 'u'.$unitId;
+        $scheduleId = $this->unitSchedules[$key] ?? null;
+        $startTime = $this->unitStart[$key] ?? null;
+        $endTime = $this->unitEnd[$key] ?? null;
+        $lunchStart = $this->unitLunch[$key] ?? null;
+        $breakStart = $this->unitBreak[$key] ?? null;
+
+        if (! $scheduleId) {
+            \Flux::toast('Seleccione un turno.', variant: 'danger');
+
+            return;
+        }
+
+        $action->executeForUnit($this->week->id, $unitId, (int) $scheduleId, $lunchStart, $breakStart, $startTime, $endTime);
+
+        $this->loadTeamSchedules();
+
+        \Flux::toast('Horario asignado a la unidad organizacional y miembros.');
+    }
+
     public function render()
     {
         $user = auth()->user();
         $employee = $user->employee;
 
-        $query = Team::with('supervisor')->where('is_active', true);
-
         $scopeService = app(WfmOrganizationalScopeService::class);
         $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
 
-        if (! $context->allowsAll()) {
-            $visibleEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $employee?->id, 'schedules.view_all');
+        $visibleUnits = $scopeService->resolveVisibleUnits((int) $user->id, $employee?->id, 'schedules.view_all');
+        $visibleUnitIds = array_map(fn ($u) => $u->id, $visibleUnits);
 
-            if ($visibleEmployeeIds === []) {
-                $query->whereRaw('1 = 0');
-            } else {
-                $query->whereHas('members', fn ($mq) => $mq->where('is_active', true)->whereIn('employee_id', $visibleEmployeeIds));
-            }
+        $unitsQuery = OrganizationalUnit::where('is_active', true);
+        if (! $context->allowsAll()) {
+            $unitsQuery->whereIn('id', $visibleUnitIds === [] ? [0] : $visibleUnitIds);
         }
+        $units = $unitsQuery->orderBy('name')->get();
 
         return view('wfm::livewire.weekly-planning-teams', [
-            'teams' => $query->orderBy('name')->get(),
+            'units' => $units,
             'schedules' => Schedule::where('is_active', true)->orderBy('name')->get(),
             'days' => [
                 1 => __('Lunes'),

@@ -1,1 +1,0 @@
-<div class="h-24 bg-zinc-100 dark:bg-zinc-800 rounded-xl animate-pulse"></div>
