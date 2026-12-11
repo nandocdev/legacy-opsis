@@ -82,7 +82,7 @@
                     </div>
 
                     <div class="overflow-x-auto border border-slate-200 rounded-md max-h-96">
-                        <x-wfm.table :headers="['Usuario', 'Jornada', 'Entrada', 'Salida', 'Ini Almuerzo', 'Fin Almuerzo', 'Ini Descanso', 'Fin Descanso', 'Estado', '']" compact>
+                        <x-wfm.table :headers="['Usuario', 'Centro / Unidad', 'Jornada', 'Entrada', 'Salida', 'Ini Almuerzo', 'Fin Almuerzo', 'Ini Descanso', 'Fin Descanso', 'Estado', '']" compact>
                             @foreach($importedData as $index => $row)
                                 @php
                                     $rowErrors = array_values(array_filter($row['issues'] ?? [], fn ($i) => ($i['level'] ?? '') === 'error'));
@@ -97,6 +97,7 @@
                                             @endif
                                         </div>
                                     </flux:table.cell>
+                                    <flux:table.cell><flux:input wire:model="importedData.{{ $index }}.centro" size="sm" class="!w-28" placeholder="Centro" /></flux:table.cell>
                                     <flux:table.cell class="text-xs">{{ $row['jornada'] }}</flux:table.cell>
                                     <flux:table.cell><flux:input type="time" wire:model="importedData.{{ $index }}.entrada" size="sm" class="!w-24" /></flux:table.cell>
                                     <flux:table.cell>
@@ -137,7 +138,7 @@
                                 </flux:table.row>
                                 @if(count($row['issues'] ?? []) > 0)
                                     <flux:table.row :key="$row['id'] . '-issues'">
-                                        <flux:table.cell colspan="10" class="!py-1">
+                                        <flux:table.cell colspan="11" class="!py-1">
                                             <ul class="space-y-0.5">
                                                 @foreach($row['issues'] as $issue)
                                                     <li class="flex items-start gap-1.5 text-[11px] {{ ($issue['level'] ?? '') === 'error' ? 'text-rose-700' : 'text-amber-700' }}">
@@ -155,15 +156,38 @@
                 </div>
             @endif
 
+            @if(!empty($lastApplyResult))
+                <div class="rounded-[4px] border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs space-y-1.5">
+                    <p class="font-bold text-emerald-800">Resultado confirmado (verificación posterior sobre datos persistidos)</p>
+                    <p class="text-emerald-700 tabular-nums">
+                        {{ $lastApplyResult['created'] }} creada(s) · {{ $lastApplyResult['updated'] }} actualizada(s) ·
+                        {{ $lastApplyResult['verified_assignments'] }} asignación(es) verificadas en {{ $lastApplyResult['verified_employees'] }} colaborador(es).
+                    </p>
+                    @if(!$lastApplyResult['fully_verified'])
+                        <p class="text-amber-700 font-semibold">Advertencia: lo verificado es menor que lo aplicado. Revise la semana antes de publicar.</p>
+                    @endif
+                    @if(!empty($lastApplyResult['skipped']))
+                        <ul class="space-y-0.5">
+                            @foreach(array_slice($lastApplyResult['skipped'], 0, 10) as $skip)
+                                <li class="text-amber-700">Omitida <span class="font-mono">{{ $skip['usuario'] }}</span>: {{ $skip['motivo'] }}</li>
+                            @endforeach
+                            @if(count($lastApplyResult['skipped']) > 10)
+                                <li class="text-amber-700">… y {{ count($lastApplyResult['skipped']) - 10 }} más.</li>
+                            @endif
+                        </ul>
+                    @endif
+                </div>
+            @endif
+
             <div class="flex flex-wrap justify-between items-center gap-3 pt-4 border-t border-slate-200">
                 <p class="text-[11px] text-slate-500">
                     @if(!empty($importedData))
                         @php $summary = $this->validationSummary(); @endphp
-                        Se aplicarán {{ $summary['valid'] + $summary['warnings'] }} fila(s) a los días seleccionados.
+                        Archivo procesado: {{ $summary['valid'] + $summary['warnings'] }} fila(s) válida(s) pendientes de aplicar (no persistidas aún).
                         @if($summary['errors'] > 0)
                             <span class="text-rose-700 font-semibold">{{ $summary['errors'] }} con errores bloquean la aplicación.</span>
                         @endif
-                    @else
+                    @elseif(empty($lastApplyResult))
                         Cargue un archivo CSV para previsualizar los registros.
                     @endif
                 </p>
