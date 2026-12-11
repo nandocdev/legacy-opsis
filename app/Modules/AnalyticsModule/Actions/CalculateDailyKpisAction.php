@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\AnalyticsModule\Actions;
 
+use App\Modules\AnalyticsModule\Models\AnalyticsProcessingRun;
 use App\Modules\AnalyticsModule\Models\DailyKpi;
 use App\Modules\AnalyticsModule\Models\ForecastAccuracy;
 use App\Modules\AnalyticsModule\Models\HistoricalShrinkage;
@@ -24,70 +25,98 @@ use Illuminate\Support\Facades\DB;
 
 final class CalculateDailyKpisAction
 {
-    public function execute(CarbonInterface $date): array
+    /**
+     * Consolida KPIs del día en las 4 granularidades.
+     *
+     * Propiedad del run (addendum A2): sin run recibido crea el propio
+     * (process_type=daily-kpis); con run recibido registra su resultado
+     * secundario en él sin crear ejecuciones anidadas.
+     */
+    public function execute(CarbonInterface $date, ?AnalyticsProcessingRun $run = null, ?string $triggeredBy = 'scheduler'): array
     {
         $dateStr = $date->toDateString();
         $result = ['employees' => 0, 'teams' => 0, 'units' => 0, 'global' => 0];
 
-        DB::transaction(function () use ($date, $dateStr, &$result) {
-            $activeIds = Employee::where('is_active', true)->pluck('id')->all();
-            $intervalIds = AgentIntervalMetric::whereDate('interval_start', $dateStr)->pluck('employee_id')->all();
-            $dailyIds = AgentDailyMetric::whereDate('metric_date', $dateStr)->pluck('employee_id')->all();
-            $callIds = CallRecord::whereDate('ivr_started_at', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
-            $evalIds = Evaluation::whereDate('dteval', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+        $ownRun = $run ?? AnalyticsProcessingRun::start('daily-kpis', $date, $date, $triggeredBy);
 
-            $targetEmployeeIds = array_values(array_unique(array_map('intval', array_merge(
-                $activeIds,
-                $intervalIds,
-                $dailyIds,
-                $callIds,
-                $evalIds,
-            ))));
+        try {
+            DB::transaction(function () use ($date, $dateStr, &$result) {
+                $activeIds = Employee::where('is_active', true)->pluck('id')->all();
+                $intervalIds = AgentIntervalMetric::whereDate('interval_start', $dateStr)->pluck('employee_id')->all();
+                $dailyIds = AgentDailyMetric::whereDate('metric_date', $dateStr)->pluck('employee_id')->all();
+                $callIds = CallRecord::whereDate('ivr_started_at', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
+                $evalIds = Evaluation::whereDate('dteval', $dateStr)->whereNotNull('employee_id')->pluck('employee_id')->all();
 
-            $employees = Employee::whereIn('id', $targetEmployeeIds === [] ? [0] : $targetEmployeeIds)->get();
+                $targetEmployeeIds = array_values(array_unique(array_map('intval', array_merge(
+                    $activeIds,
+                    $intervalIds,
+                    $dailyIds,
+                    $callIds,
+                    $evalIds,
+                ))));
 
-            $employeeKpis = collect();
+                $employees = Employee::whereIn('id', $targetEmployeeIds === [] ? [0] : $targetEmployeeIds)->get();
 
-            foreach ($employees as $employee) {
-                $unitId = EmployeeOrganizationalAssignment::query()
-                    ->where('employee_id', $employee->id)
-                    ->activeAt($dateStr)
-                    ->value('organizational_unit_id');
+                $employeeKpis = collect();
 
-                $teamId = TeamMember::query()
-                    ->where('employee_id', $employee->id)
-                    ->whereDate('joined_at', '<=', $dateStr)
-                    ->where(static function ($q) use ($dateStr): void {
-                        $q->whereNull('left_at')
-                            ->orWhereDate('left_at', '>', $dateStr);
-                    })
-                    ->orderByDesc('joined_at')
-                    ->orderByDesc('id')
-                    ->value('team_id') ?? $employee->team_id;
+                foreach ($employees as $employee) {
+                    $unitId = EmployeeOrganizationalAssignment::query()
+                        ->where('employee_id', $employee->id)
+                        ->activeAt($dateStr)
+                        ->value('organizational_unit_id');
 
-                $kpi = $this->calculateEmployeeKpi(
-                    (int) $employee->id,
-                    $teamId !== null ? (int) $teamId : null,
-                    $unitId !== null ? (int) $unitId : null,
-                    $date
-                );
-                if ($kpi !== null) {
-                    $employeeKpis->push($kpi);
-                    $result['employees']++;
+                    $teamId = TeamMember::query()
+                        ->where('employee_id', $employee->id)
+                        ->whereDate('joined_at', '<=', $dateStr)
+                        ->where(static function ($q) use ($dateStr): void {
+                            $q->whereNull('left_at')
+                                ->orWhereDate('left_at', '>', $dateStr);
+                        })
+                        ->orderByDesc('joined_at')
+                        ->orderByDesc('id')
+                        ->value('team_id') ?? $employee->team_id;
+
+                    $kpi = $this->calculateEmployeeKpi(
+                        (int) $employee->id,
+                        $teamId !== null ? (int) $teamId : null,
+                        $unitId !== null ? (int) $unitId : null,
+                        $date
+                    );
+                    if ($kpi !== null) {
+                        $employeeKpis->push($kpi);
+                        $result['employees']++;
+                    }
                 }
+
+                $teamKpis = $this->aggregateByTeam($employeeKpis, $dateStr);
+                $result['teams'] = count($teamKpis);
+
+                $unitKpis = $this->aggregateByUnit($employeeKpis, $dateStr);
+                $result['units'] = count($unitKpis);
+
+                $globalKpi = $this->calculateGlobal($employeeKpis, $dateStr);
+                if ($globalKpi) {
+                    $result['global'] = 1;
+                }
+            });
+        } catch (\Throwable $e) {
+            if ($run === null) {
+                $ownRun->fail(substr($e->getMessage(), 0, 2000));
             }
 
-            $teamKpis = $this->aggregateByTeam($employeeKpis, $dateStr);
-            $result['teams'] = count($teamKpis);
+            throw $e;
+        }
 
-            $unitKpis = $this->aggregateByUnit($employeeKpis, $dateStr);
-            $result['units'] = count($unitKpis);
-
-            $globalKpi = $this->calculateGlobal($employeeKpis, $dateStr);
-            if ($globalKpi) {
-                $result['global'] = 1;
-            }
-        });
+        if ($run === null) {
+            $ownRun->finish([
+                'records_created' => $result['employees'] + $result['teams'] + $result['units'] + $result['global'],
+                'parameters' => ['date' => $dateStr],
+            ]);
+        } else {
+            $run->update([
+                'parameters' => array_merge($run->parameters ?? [], ['daily_kpis' => $result]),
+            ]);
+        }
 
         return $result;
     }

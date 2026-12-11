@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Modules\AnalyticsModule;
 
+use App\Modules\AnalyticsModule\Actions\CalculateDailyKpisAction;
 use App\Modules\AnalyticsModule\Models\AnalyticsProcessingRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
@@ -57,4 +58,21 @@ test('failed run records error and reproceso links child', function () {
 
     expect($child->parent_run_id)->toBe($run->id)
         ->and($child->status)->toBe(AnalyticsProcessingRun::STATUS_PENDING);
+});
+
+test('daily kpis action owns standalone run and reuses provided run', function () {
+    $date = CarbonImmutable::parse('2026-12-05');
+
+    app(CalculateDailyKpisAction::class)->execute($date);
+
+    $own = AnalyticsProcessingRun::where('process_type', 'daily-kpis')->latest('id')->first();
+    expect($own)->not->toBeNull()
+        ->and($own->status)->toBe(AnalyticsProcessingRun::STATUS_COMPLETED)
+        ->and($own->triggered_by)->toBe('scheduler');
+
+    $provided = AnalyticsProcessingRun::start('datamart', $date->copy()->startOfDay(), $date->copy()->endOfDay(), 'scheduler');
+    app(CalculateDailyKpisAction::class)->execute($date, $provided);
+
+    expect(AnalyticsProcessingRun::where('process_type', 'daily-kpis')->count())->toBe(1)
+        ->and($provided->fresh()->parameters)->toHaveKey('daily_kpis');
 });
