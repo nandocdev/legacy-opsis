@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Actions\ImportTeamWeeklyScheduleAction;
 use App\Modules\WfmModule\Models\OperationalSetting;
@@ -339,10 +340,15 @@ class ImportWeeklySchedule extends Component
 
             $issues = $this->validateParsedRow($usuario, $userExists, $parsed, $scheduleNames, $layout);
 
-            $jornadaLabel = $cell($colMap['jornada']);
+            $jornadaLabel = $cell($colMap['jornada'] ?? null);
+            $centroLabel = $cell($colMap['centro'] ?? null);
 
             if ($jornadaWarning = $this->jornadaWarning($jornadaLabel, $scheduleNames)) {
                 $issues[] = $jornadaWarning;
+            }
+
+            if ($centroWarning = $this->centroWarning($centroLabel)) {
+                $issues[] = $centroWarning;
             }
 
             $this->importedData[] = array_merge([
@@ -350,6 +356,7 @@ class ImportWeeklySchedule extends Component
                 'usuario' => $usuario,
                 'user_exists' => $userExists,
                 'jornada' => $jornadaLabel,
+                'centro' => $centroLabel,
                 'issues' => $issues,
             ], $parsed);
         }
@@ -506,6 +513,31 @@ class ImportWeeklySchedule extends Component
         return null;
     }
 
+    private function centroWarning(?string $centro): ?array
+    {
+        $centro = trim((string) $centro);
+
+        if ($centro === '') {
+            return null;
+        }
+
+        $exists = OrganizationalUnit::query()
+            ->where('is_active', true)
+            ->where(function ($q) use ($centro) {
+                $q->where('code', $centro)
+                    ->orWhereRaw('LOWER(code) = ?', [mb_strtolower($centro)])
+                    ->orWhereRaw('LOWER(name) = ?', [mb_strtolower($centro)])
+                    ->orWhereRaw('LOWER(acronym) = ?', [mb_strtolower($centro)]);
+            })
+            ->exists();
+
+        if (! $exists) {
+            return ['level' => 'warning', 'message' => "Centro '{$centro}' no coincide con ninguna unidad organizacional activa; se usará la adscripción vigente del colaborador."];
+        }
+
+        return null;
+    }
+
     public function validationSummary(): array
     {
         $valid = 0;
@@ -578,6 +610,10 @@ class ImportWeeklySchedule extends Component
             $issues[] = $jornadaWarning;
         }
 
+        if ($centroWarning = $this->centroWarning($row['centro'] ?? null)) {
+            $issues[] = $centroWarning;
+        }
+
         $row['issues'] = $issues;
     }
 
@@ -618,7 +654,18 @@ class ImportWeeklySchedule extends Component
     }
 
     /**
+     * Resultado de la última aplicación (verificación posterior).
+     *
+     * @var array{created: int, updated: int, skipped: array, verified_assignments: int, verified_employees: int, fully_verified: bool}|null
+     */
+    public ?array $lastApplyResult = null;
+
+    /**
      * Aplica la importación y guarda la información en la base de datos.
+     *
+     * Flujo en 4 estados: previsualización → aplicación pendiente →
+     * verificación posterior → resultado confirmado. El éxito se mide
+     * con lo efectivamente persistido, nunca con lo previsualizado.
      */
     public function applyImport(ImportTeamWeeklyScheduleAction $action): void
     {
@@ -639,15 +686,37 @@ class ImportWeeklySchedule extends Component
             return;
         }
 
-        $action->execute($this->week->id, 0, $this->importSelectedDays, $this->importedData);
+        try {
+            $result = $action->execute($this->week->id, 0, $this->importSelectedDays, $this->importedData);
+        } catch (\Throwable $th) {
+            report($th);
+            \Flux::toast('La importación no se aplicó (cambios revertidos): '.$th->getMessage(), variant: 'danger');
 
-        $applied = $summary['valid'] + $summary['warnings'];
+            return;
+        }
+
+        $this->lastApplyResult = [
+            'created' => $result->created,
+            'updated' => $result->updated,
+            'skipped' => $result->skipped,
+            'verified_assignments' => $result->verifiedAssignments,
+            'verified_employees' => $result->verifiedEmployees,
+            'fully_verified' => $result->isFullyVerified(),
+        ];
 
         $this->importedData = [];
         $this->csvFile = null;
         $this->importSelectedDays = [];
 
-        \Flux::toast("Horario importado: {$applied} fila(s) aplicadas.", variant: 'success');
+        if (! $result->isFullyVerified()) {
+            \Flux::toast("Verificación posterior: {$result->verifiedAssignments} de {$result->appliedRows()} asignación(es) persistidas. Revise el resultado.", variant: 'warning');
+        } else {
+            \Flux::toast("Aplicación confirmada: {$result->created} creada(s), {$result->updated} actualizada(s) en {$result->verifiedEmployees} colaborador(es).", variant: 'success');
+        }
+
+        if ($result->skippedCount() > 0) {
+            \Flux::toast("{$result->skippedCount()} fila(s) omitida(s) con motivo registrado.", variant: 'warning');
+        }
 
         if ($this->embedded) {
             $this->dispatch('import-applied');
