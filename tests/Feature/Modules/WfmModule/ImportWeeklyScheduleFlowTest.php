@@ -188,3 +188,20 @@ it('FLOW-7: días no seleccionados no se modifican', function () {
         ->where('weekly_schedule_id', $this->flowWeek->id)
         ->where('day_of_week', 2)->count())->toBe(0);
 });
+
+it('FLOW-8: resolveUnitCodesForUsernames resuelve centro dinámico por username, correo y prefijo', function () {
+    makeFlowEmployee('flowdyn01', $this->flowUnit->id);
+    makeFlowEmployee('flowdyn02', $this->flowUnit->id);
+    // Sin adscripción: no resuelve.
+    Employee::factory()->create(['username' => 'flowsin01', 'email' => 'flowsin01@test.com', 'team_id' => null, 'is_active' => true]);
+
+    $map = app(ImportTeamWeeklyScheduleAction::class)->resolveUnitCodesForUsernames([
+        'flowdyn01', 'FLOWDYN02', 'flowdyn01@test.com', 'desconocido99',
+    ]);
+
+    expect($map['flowdyn01'])->toBe('FLOW-U1')
+        ->and($map['flowdyn02'])->toBe('FLOW-U1')
+        ->and($map['flowdyn01@test.com'])->toBe('FLOW-U1')
+        ->and($map)->not->toHaveKey('desconocido99')
+        ->and($map)->not->toHaveKey('flowsin01');
+});

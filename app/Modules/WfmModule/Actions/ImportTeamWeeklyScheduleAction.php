@@ -21,6 +21,67 @@ use Illuminate\Support\Facades\Gate;
 
 class ImportTeamWeeklyScheduleAction
 {
+    /**
+     * Resuelve el código de unidad organizacional por identificador de colaborador.
+     *
+     * Fuente: adscripción organizacional vigente (employee_organizational_assignments).
+     * Usado por la previsualización para autocompletar Centro/Unidad según el username.
+     *
+     * @param  array<int, string>  $usernames
+     * @return array<string, string> mapa identificador normalizado → código de unidad
+     */
+    public function resolveUnitCodesForUsernames(array $usernames): array
+    {
+        $targets = array_values(array_unique(array_filter(
+            array_map(fn ($u) => mb_strtolower(trim((string) $u)), $usernames)
+        )));
+
+        if ($targets === []) {
+            return [];
+        }
+
+        $employees = Employee::whereIn(DB::raw('LOWER(username)'), $targets)
+            ->orWhereIn(DB::raw('LOWER(email)'), $targets)
+            ->orWhere(function ($query) use ($targets) {
+                foreach (array_slice($targets, 0, 200) as $target) {
+                    $query->orWhere('email', 'like', $target.'@%');
+                }
+            })
+            ->with('currentOrganizationalAssignment')
+            ->get();
+
+        $unitIds = $employees
+            ->map(fn ($emp) => $emp->currentOrganizationalAssignment?->organizational_unit_id)
+            ->filter()
+            ->unique()
+            ->values();
+
+        $codes = $unitIds->isNotEmpty()
+            ? OrganizationalUnit::whereIn('id', $unitIds)->pluck('code', 'id')
+            : collect();
+
+        $map = [];
+        foreach ($employees as $emp) {
+            $code = $codes[$emp->currentOrganizationalAssignment?->organizational_unit_id] ?? null;
+
+            if ($code === null) {
+                continue;
+            }
+
+            foreach ([
+                mb_strtolower($emp->username ?? ''),
+                mb_strtolower($emp->email ?? ''),
+                mb_strtolower(explode('@', $emp->email ?? '')[0]),
+            ] as $key) {
+                if ($key !== '' && ! isset($map[$key])) {
+                    $map[$key] = $code;
+                }
+            }
+        }
+
+        return $map;
+    }
+
     public function execute(int $weekId, int $teamId, array $days, array $importedData): ImportWeeklyScheduleResultDTO
     {
         if (Auth::check()) {

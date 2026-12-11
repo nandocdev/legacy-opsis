@@ -325,7 +325,11 @@ class ImportWeeklySchedule extends Component
         $delimiterLabel = $delimiter === "\t" ? 'tabulación' : ('\''.$delimiter.'\'');
         $this->parseNotices[] = ['level' => 'info', 'message' => 'Delimitador detectado: '.$delimiterLabel.' · Perfil: '.($layout === 'estandar' ? 'estándar' : 'explícito').'.'];
 
+        // Resolución dinámica de Centro/Unidad según username (adscripción vigente).
+        $unitCodesByUser = app(ImportTeamWeeklyScheduleAction::class)->resolveUnitCodesForUsernames($usernamesInCsv);
+
         $this->importedData = [];
+        $autoFilled = 0;
         foreach ($data as $row) {
             $cell = fn (?int $index) => $index === null ? '' : trim((string) ($row[$index] ?? ''));
 
@@ -343,6 +347,14 @@ class ImportWeeklySchedule extends Component
             $jornadaLabel = $cell($colMap['jornada'] ?? null);
             $centroLabel = $cell($colMap['centro'] ?? null);
 
+            if ($centroLabel === '' && $userExists) {
+                $resolved = $unitCodesByUser[mb_strtolower($usuario)] ?? null;
+                if ($resolved !== null) {
+                    $centroLabel = $resolved;
+                    $autoFilled++;
+                }
+            }
+
             if ($jornadaWarning = $this->jornadaWarning($jornadaLabel, $scheduleNames)) {
                 $issues[] = $jornadaWarning;
             }
@@ -359,6 +371,10 @@ class ImportWeeklySchedule extends Component
                 'centro' => $centroLabel,
                 'issues' => $issues,
             ], $parsed);
+        }
+
+        if ($autoFilled > 0) {
+            $this->parseNotices[] = ['level' => 'info', 'message' => "Centro/Unidad autocompletado desde la adscripción vigente para {$autoFilled} fila(s). Verifique antes de aplicar."];
         }
 
         $summary = $this->validationSummary();
@@ -582,7 +598,13 @@ class ImportWeeklySchedule extends Component
         \Flux::toast('Filas con errores descartadas de la previsualización.');
     }
 
-    public function refreshRowValidation(int $index): void
+    /**
+     * Revalida una fila y, si el centro está vacío, lo resuelve dinámicamente
+     * según el username (adscripción organizacional vigente).
+     *
+     * @param  array<string, string>|null  $unitCodesByUser  mapa precalculado (evita N+1 en lotes)
+     */
+    public function refreshRowValidation(int $index, ?array $unitCodesByUser = null): void
     {
         if (! isset($this->importedData[$index])) {
             return;
@@ -594,6 +616,18 @@ class ImportWeeklySchedule extends Component
         foreach (['entrada', 'salida', 'ini_almuerzo', 'fin_almuerzo', 'ini_descanso', 'fin_descanso'] as $field) {
             if (array_key_exists($field, $row)) {
                 $row[$field.'_raw'] = $row[$field];
+            }
+        }
+
+        // Centro dinámico: solo autocompletar si está vacío (respeta edición manual).
+        if (trim((string) ($row['centro'] ?? '')) === '' && trim((string) ($row['usuario'] ?? '')) !== '') {
+            $map = $unitCodesByUser
+                ?? app(ImportTeamWeeklyScheduleAction::class)->resolveUnitCodesForUsernames([(string) $row['usuario']]);
+            $resolved = $map[mb_strtolower(trim((string) $row['usuario']))] ?? null;
+
+            if ($resolved !== null) {
+                $row['centro'] = $resolved;
+                $row['user_exists'] = true;
             }
         }
 
@@ -674,8 +708,10 @@ class ImportWeeklySchedule extends Component
             'importedData' => 'required|array|min:1',
         ]);
 
+        $unitCodesByUser = $action->resolveUnitCodesForUsernames(array_column($this->importedData, 'usuario'));
+
         foreach ($this->importedData as $index => $row) {
-            $this->refreshRowValidation((int) $index);
+            $this->refreshRowValidation((int) $index, $unitCodesByUser);
         }
 
         $summary = $this->validationSummary();
