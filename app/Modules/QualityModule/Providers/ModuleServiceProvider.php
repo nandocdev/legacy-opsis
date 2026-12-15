@@ -127,6 +127,7 @@ class ModuleServiceProvider extends ServiceProvider
     private function registerLivewireComponents(): void
     {
         Livewire::component('quality.evaluation-index', EvaluationIndex::class);
+        Livewire::component('quality.evaluator-assignment-index', EvaluatorAssignmentIndex::class);
         Livewire::component('quality.evaluation-station', EvaluationStation::class);
         Livewire::component('quality.evaluation-result', EvaluationResult::class);
         Livewire::component('quality.feedback-form', FeedbackForm::class);
@@ -161,6 +162,7 @@ class ModuleServiceProvider extends ServiceProvider
     private function registerPolicies(): void
     {
         Gate::policy(Evaluation::class, EvaluationPolicy::class);
+        Gate::policy(EvaluatorAssignment::class, EvaluatorAssignmentPolicy::class);
         Gate::policy(Criteria::class, CriteriaPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
         Gate::policy(CalibrationLog::class, CalibrationPolicy::class);

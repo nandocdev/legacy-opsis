@@ -18,6 +18,7 @@ use App\Modules\QualityModule\Livewire\CriteriaShow;
 use App\Modules\QualityModule\Livewire\EvaluationIndex;
 use App\Modules\QualityModule\Livewire\EvaluationResult;
 use App\Modules\QualityModule\Livewire\EvaluationStation;
+use App\Modules\QualityModule\Livewire\EvaluatorAssignmentIndex;
 use App\Modules\QualityModule\Livewire\FeedbackForm;
 use App\Modules\QualityModule\Livewire\FormBuilder;
 use App\Modules\QualityModule\Livewire\FormForm;
@@ -70,6 +71,10 @@ Route::get('/criterios/{criteria}/editar', CriteriaForm::class)
 Route::get('/colas/criterios', QueueQualityConfig::class)
     ->middleware('can:quality.criteria.view')
     ->name('queues.criteria');
+
+Route::get('/asignaciones', EvaluatorAssignmentIndex::class)
+    ->middleware('can:quality.assignments.view')
+    ->name('assignments.index');
 
 Route::get('/panel', QualityDashboard::class)
     ->middleware('can:quality.dashboard.view')

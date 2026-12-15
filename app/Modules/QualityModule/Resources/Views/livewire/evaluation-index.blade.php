@@ -11,6 +11,7 @@
                 <flux:select wire:model.live="scope" class="!w-40">
                     <option value="all">Todas</option>
                     <option value="mine">Mías</option>
+                    <option value="assigned_teams">Mis equipos asignados</option>
                     <option value="unassigned">Sin asignar</option>
                     <option value="pending_start">Pendientes de inicio</option>
                     <option value="overdue">Vencidas</option>
