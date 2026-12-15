@@ -90,6 +90,19 @@ final class ImportLegacyDatasetAction
 
     private int $createdUsers = 0;
 
+    private function uniqueEmployeeNumber(string $candidate): string
+    {
+        $number = $candidate;
+        $suffix = 1;
+
+        while (Employee::where('employee_number', $number)->exists()) {
+            $suffix++;
+            $number = "{$candidate}-{$suffix}";
+        }
+
+        return $number;
+    }
+
     public function __construct(
         private PublishFormVersionAction $publish,
     ) {}
@@ -324,22 +337,31 @@ final class ImportLegacyDatasetAction
                 continue;
             }
 
-            $this->employees[$login] = Employee::firstOrCreate(
-                ['username' => $login],
+            $email = filter_var(trim($row['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: strtolower($login).'@legado.local';
+
+            $existing = Employee::where('username', $login)
+                ->when($email, fn ($query) => $query->orWhere('email', $email))
+                ->first();
+
+            if ($existing) {
+                $this->employees[$login] = $existing;
+
+                continue;
+            }
+
+            $this->employees[$login] = Employee::create(
                 [
-                    'employee_number' => trim($row['numemp'] ?? '') !== '' ? trim($row['numemp']) : 'LEG-'.strtoupper($login),
+                    'employee_number' => $this->uniqueEmployeeNumber(trim($row['numemp'] ?? '') !== '' ? trim($row['numemp']) : 'LEG-'.strtoupper($login)),
+                    'username' => $login,
                     'first_name' => trim($row['nombre'] ?? $login),
                     'last_name' => trim(trim($row['apellidopat'] ?? '').' '.trim($row['apellidomat'] ?? '')) ?: null,
-                    'email' => filter_var(trim($row['email'] ?? ''), FILTER_VALIDATE_EMAIL) ?: null,
+                    'email' => $email,
                     'is_active' => trim($row['activo'] ?? '') === 'Si',
                     'hire_date' => $this->nullDate($row['inicio_lab'] ?? null),
                     'metadata' => ['legacy_id' => $row['Id'] ?? null, 'legacy_cedula' => $row['cedula'] ?? null, 'legacy_cargo' => trim($row['cargo'] ?? '') ?: null],
                 ],
             );
-
-            if ($this->employees[$login]->wasRecentlyCreated) {
-                $stats['employees']++;
-            }
+            $stats['employees']++;
         }
 
         return $stats;
@@ -351,13 +373,17 @@ final class ImportLegacyDatasetAction
             return $this->employees[$login];
         }
 
-        $employee = Employee::firstWhere('username', $login);
+        $employee = Employee::where('username', $login)
+            ->orWhere('email', 'like', $login.'@%')
+            ->first();
 
         if (! $employee) {
             $employee = Employee::create([
-                'employee_number' => 'LEG-'.strtoupper($login),
+                'employee_number' => $this->uniqueEmployeeNumber('LEG-'.strtoupper($login)),
                 'username' => $login,
                 'first_name' => $login,
+                'last_name' => 'Legacy',
+                'email' => strtolower($login).'@legado.local',
                 'is_active' => true,
                 'metadata' => ['legacy_stub' => true],
             ]);
@@ -670,12 +696,14 @@ final class ImportLegacyDatasetAction
             return;
         }
 
+        $impact = $criteria->impact_value ?? $criteria->perdida ?? (int) $value;
+
         EvaluationRedFlag::create([
             'evaluation_id' => $evaluation->id,
             'red_flag_criteria_id' => $criteria->id,
-            'impact_type' => $criteria->impact_type,
-            'impact_value' => $criteria->impact_value,
-            'penalty_applied' => $criteria->impact_value,
+            'impact_type' => $criteria->impact_type ?? FindingImpact::Penalty->value,
+            'impact_value' => $impact,
+            'penalty_applied' => $impact,
         ]);
     }
 
@@ -780,14 +808,18 @@ final class ImportLegacyDatasetAction
                     'completed_at' => $this->dateTime($first['dteval'] ?? null, $first['tmeval'] ?? null),
                 ]);
 
-                foreach ($rows as $row) {
-                    $evaluation = $row === $first
+                $seenParticipants = [];
+
+                foreach ($rows as $index => $row) {
+                    $evaluation = $index === 0
                         ? $sourceEvaluation
                         : $this->createCalibrationEvaluation($row, $interaction, $version, $criteria, $queue, $stats);
 
-                    if (! $evaluation) {
+                    if (! $evaluation || isset($seenParticipants[$evaluation->evaluator_id])) {
                         continue;
                     }
+
+                    $seenParticipants[$evaluation->evaluator_id] = true;
 
                     CalibrationParticipant::create([
                         'calibration_session_id' => $session->id,

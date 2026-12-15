@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\QualityModule\Actions\Forms\PublishFormVersionAction;
 use App\Modules\QualityModule\Actions\Import\ImportLegacyDatasetAction;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
@@ -60,16 +61,34 @@ it('importa formularios, personas, evaluaciones y calibración legacy', function
     expect($session)->not->toBeNull()
         ->and($session->status->value)->toBe('completed');
 
+    // Evaluador duplicado en la misma llamada: 3 evaluaciones, 2 participants únicos.
     $participants = CalibrationParticipant::where('calibration_session_id', $session->id)->get();
     expect($participants)->toHaveCount(2)
         ->and($participants->pluck('evaluation_id')->filter()->unique())->toHaveCount(2);
 
     $calibrationEvaluations = Evaluation::with('scores')->where('evaluation_purpose', EvaluationPurpose::Calibration->value)->get();
-    expect($calibrationEvaluations)->toHaveCount(2);
+    expect($calibrationEvaluations)->toHaveCount(3);
 
     foreach ($calibrationEvaluations as $evaluation) {
         expect($evaluation->scores->sum('puntaje_obtenido'))->toBe((int) $evaluation->score);
     }
+});
+
+it('reutiliza empleados existentes con mismo email en vez de violar unicidad', function () {
+    $existing = Employee::create([
+        'employee_number' => 'EMP1',
+        'username' => 'otro_usuario',
+        'first_name' => 'Ana',
+        'last_name' => 'Preexistente',
+        'email' => 'aprueba@example.pa',
+        'is_active' => true,
+    ]);
+
+    $stats = legacyImporter()->execute(legacyFixturePath(), ['people']);
+
+    expect($stats['employees'])->toBe(2)
+        ->and(Employee::where('email', 'aprueba@example.pa')->count())->toBe(1)
+        ->and(Employee::where('username', 'otro_usuario')->exists())->toBeTrue();
 });
 
 it('el import legacy es idempotente', function () {
