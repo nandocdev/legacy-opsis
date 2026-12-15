@@ -95,10 +95,13 @@
                     <div class="text-sm">
                         <p class="font-medium">{{ $session->employee?->full_name }} · {{ $session->queue?->name }}</p>
                         <p class="text-xs text-slate-500">
-                            Interacción #{{ $session->call_record_id }} ·
+                            Interacción #{{ $session->interaction_id ?? $session->call_record_id }} ·
                             {{ $session->employee?->team?->name ?? 'Sin equipo' }} ·
                             {{ $session->formVersion?->form?->name }} v{{ $session->formVersion?->version }}
                         </p>
+                        @if($session->interaction)
+                            <p class="mt-1"><flux:badge size="sm" color="sky">{{ $session->interaction->source_type->label() }}</flux:badge></p>
+                        @endif
                     </div>
                     <flux:button size="sm" variant="subtle" icon="eye" href="{{ route('quality.evaluations.result', $session->source_evaluation_id) }}" wire:navigate>Ver evaluación original</flux:button>
                 </div>
