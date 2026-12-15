@@ -196,6 +196,8 @@ class RealtimeMonitoring extends Component
             $this->sortField = $field;
             $this->sortDirection = 'asc';
         }
+
+        $this->resetPage();
     }
 
     #[On('refresh-realtime')]
@@ -342,15 +344,18 @@ class RealtimeMonitoring extends Component
             $collection = $collection->filter(fn ($a) => in_array($a->current_state, $offlineStates, true));
         }
 
-        if ($this->sortField === 'agent') {
-            $collection = $collection->sortBy(fn ($a) => $a->first_name.' '.$a->last_name, SORT_NATURAL, $this->sortDirection === 'desc');
-        } elseif ($this->sortField === 'duration') {
-            $collection = $collection->sortBy('current_duration', SORT_NUMERIC, $this->sortDirection === 'desc');
-        } elseif ($this->sortField === 'state') {
-            $collection = $collection->sortBy('current_state', SORT_NATURAL, $this->sortDirection === 'desc');
-        } else {
-            $collection = $collection->sortBy($this->sortField, SORT_NATURAL, $this->sortDirection === 'desc');
-        }
+        $descending = $this->sortDirection === 'desc';
+
+        $collection = match ($this->sortField) {
+            'agent' => $collection->sortBy(fn ($a) => mb_strtolower($a->first_name.' '.$a->last_name), SORT_NATURAL, $descending),
+            'organization' => $collection->sortBy(fn ($a) => mb_strtolower(($a->team_name ?? 'zzzz').' '.($a->position_name ?? '')), SORT_NATURAL, $descending),
+            'scheduled' => $collection->sortBy(fn ($a) => mb_strtolower(($a->expected_state['label'] ?? 'zzzz').' '.($a->current_state ?? '')), SORT_NATURAL, $descending),
+            'adherence' => $collection->sortBy(fn ($a) => $a->is_adherent ? 1 : 0, SORT_NUMERIC, $descending),
+            'alerts' => $collection->sortBy(fn ($a) => collect($a->alerts)->sum(fn ($al) => ($al['level'] ?? '') === 'critical' ? 100 : 1), SORT_NUMERIC, $descending),
+            'duration' => $collection->sortBy('current_duration', SORT_NUMERIC, $descending),
+            'state' => $collection->sortBy('current_state', SORT_NATURAL, $descending),
+            default => $collection->sortBy($this->sortField, SORT_NATURAL, $descending),
+        };
 
         $this->calculateStatsFromCollection($collection);
 
