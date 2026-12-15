@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Actions\Sampling;
 use App\Modules\ConnectModule\Models\CallRecord;
 use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Enums\SamplingMode;
 use App\Modules\QualityModule\Models\Evaluation;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\SamplingTarget;
@@ -33,12 +34,15 @@ final class CalculateSamplingComplianceAction
      *     pending_to_complete: int,
      *     pending_to_start: int,
      *     overcompliance: int,
-     *     available: int,
+     *     available: int|null,
      *     compliance: int|null,
      *     strategy: string|null,
      *     strategy_value: string|null,
      *     is_supported: bool,
-     *     is_contradictory: bool
+     *     is_contradictory: bool,
+     *     sampling_mode: string,
+     *     sampling_mode_label: string,
+     *     is_declared: bool
      * }
      */
     public function execute(
@@ -51,6 +55,7 @@ final class CalculateSamplingComplianceAction
         $end = $periodEnd instanceof CarbonInterface ? $periodEnd->toDateString() : $periodEnd;
 
         $configuration = QueueConfiguration::where('queue_id', $queueId)->first();
+        $mode = $configuration?->sampling_mode ?? SamplingMode::Acd;
 
         $activeTargets = SamplingTarget::query()
             ->where('queue_id', $queueId)
@@ -101,17 +106,19 @@ final class CalculateSamplingComplianceAction
             ->whereBetween('dteval', [$start, $end])
             ->count();
 
-        $available = $this->findEligible->buildQuery([
-            'queue_id' => $queueId,
-            'date_from' => $start,
-            'date_to' => $end,
-        ], $viewerId)->count();
+        $available = $mode === SamplingMode::Manual
+            ? null
+            : $this->findEligible->buildQuery([
+                'queue_id' => $queueId,
+                'date_from' => $start,
+                'date_to' => $end,
+            ], $viewerId)->count();
 
         $pendingToComplete = max(0, $targetCount - $completed);
         $pendingToStart = max(0, $targetCount - $completed - $inProgress);
         $overcompliance = max(0, $completed - $targetCount);
 
-        $effectiveStrategy = $isContradictory
+        $effectiveStrategy = $mode === SamplingMode::Manual || $isContradictory
             ? null
             : ($target?->strategy ?? $configuration?->sampling_strategy);
 
@@ -127,8 +134,11 @@ final class CalculateSamplingComplianceAction
             'compliance' => $targetCount > 0 ? (int) round(($completed / $targetCount) * 100) : null,
             'strategy' => $effectiveStrategy?->label(),
             'strategy_value' => $effectiveStrategy?->value,
-            'is_supported' => ! $isContradictory && ($effectiveStrategy?->isSupported() ?? false),
+            'is_supported' => $mode === SamplingMode::Manual || (! $isContradictory && ($effectiveStrategy?->isSupported() ?? false)),
             'is_contradictory' => $isContradictory,
+            'sampling_mode' => $mode->value,
+            'sampling_mode_label' => $mode->label(),
+            'is_declared' => $mode === SamplingMode::Manual,
         ];
     }
 }
