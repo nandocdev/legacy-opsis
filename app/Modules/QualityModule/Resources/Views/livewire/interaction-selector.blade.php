@@ -43,6 +43,13 @@
                 @else
                     <flux:input type="number" wire:model="manualCallRecordId" label="ID call_record ACD *" />
                 @endif
+                <flux:select wire:model="clipClassification" label="Clasificación *">
+                    <option value="internal">Interno</option>
+                    <option value="confidential">Confidencial</option>
+                    <option value="pii">PII</option>
+                </flux:select>
+                <flux:input type="date" wire:model="clipRetentionUntil" label="Retener hasta" />
+                <flux:input wire:model="clipConsentReference" label="Referencia de consentimiento" />
             </div>
             <div class="flex justify-end">
                 <flux:button wire:click="startManualClip" variant="primary" icon="arrow-up-tray" wire:loading.attr="disabled">Subir clip e iniciar evaluación</flux:button>
