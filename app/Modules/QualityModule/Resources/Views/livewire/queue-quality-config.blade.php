@@ -93,6 +93,11 @@
                                 </option>
                             @endforeach
                         </flux:select>
+                        <flux:select wire:model="samplingMode" label="Modo de muestreo">
+                            @foreach(App\Modules\QualityModule\Enums\SamplingMode::cases() as $mode)
+                                <option value="{{ $mode->value }}">{{ $mode->label() }}</option>
+                            @endforeach
+                        </flux:select>
                         <div class="flex items-end">
                             <flux:switch wire:model="samplingActive" label="Muestreo activo" />
                         </div>
