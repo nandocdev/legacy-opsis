@@ -40,6 +40,12 @@ class InteractionSelector extends Component
 
     public ?int $manualCallRecordId = null;
 
+    public string $clipClassification = 'internal';
+
+    public ?string $clipRetentionUntil = null;
+
+    public ?string $clipConsentReference = null;
+
     public string $search = '';
 
     public ?int $queueFilter = null;
@@ -88,6 +94,9 @@ class InteractionSelector extends Component
             'manualQueueId' => ['required', 'integer', 'exists:call_queues,id'],
             'manualCallStartedAt' => [$this->mode === 'clip_manual' ? 'required' : 'nullable', 'date'],
             'manualAgentId' => [$this->mode === 'clip_manual' ? 'required' : 'nullable', 'integer'],
+            'clipClassification' => ['required', 'string', 'in:internal,confidential,pii'],
+            'clipRetentionUntil' => ['nullable', 'date', 'after:today'],
+            'clipConsentReference' => ['nullable', 'string', 'max:100'],
         ]);
 
         try {
@@ -100,6 +109,14 @@ class InteractionSelector extends Component
                     'agent_employee_id' => $this->manualAgentId,
                     'call_started_at' => $this->manualCallStartedAt,
                     'call_duration_seconds' => 0,
+                ],
+                null,
+                null,
+                null,
+                [
+                    'data_classification' => $this->clipClassification,
+                    'retention_until' => $this->clipRetentionUntil,
+                    'consent_reference' => $this->clipConsentReference,
                 ],
             );
 

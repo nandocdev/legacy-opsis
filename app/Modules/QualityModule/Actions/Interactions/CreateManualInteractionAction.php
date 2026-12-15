@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions\Interactions;
 
+use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\FilesystemModule\Actions\UploadFileAction;
@@ -25,6 +26,7 @@ final class CreateManualInteractionAction
 
     /**
      * @param  array{agent_employee_id?: int|null, queue_id?: int|null, call_started_at?: string|null, call_duration_seconds?: int|null}  $metadata
+     * @param  array{data_classification?: string|null, retention_until?: string|null, consent_reference?: string|null}  $privacy
      */
     public function execute(
         UploadedFile $clip,
@@ -34,6 +36,7 @@ final class CreateManualInteractionAction
         ?string $sourceFilePath = null,
         ?string $sourceTimeRange = null,
         ?string $notes = null,
+        array $privacy = [],
     ): Interaction {
         $allowed = ['video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/webm'];
 
@@ -101,7 +104,12 @@ final class CreateManualInteractionAction
                 'extracted_by_user_id' => $extractor->id,
                 'extracted_at' => now(),
                 'notes' => $notes,
+                'data_classification' => $privacy['data_classification'] ?? 'internal',
+                'retention_until' => $privacy['retention_until'] ?? null,
+                'consent_reference' => $privacy['consent_reference'] ?? null,
             ]);
+
+            AuditLog::log($manual, 'created');
 
             return $this->createInteraction->execute(new CreateInteractionDTO(
                 sourceType: $sourceType,
