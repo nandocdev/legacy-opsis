@@ -23,6 +23,7 @@ final class ConfigureQueueQualityAction
         bool $isActive = true,
         SamplingStrategy $strategy = SamplingStrategy::Manual,
         array $validity = [],
+        SamplingMode $mode = SamplingMode::Acd,
     ): QueueConfiguration {
         if (! $strategy->isSupported()) {
             throw new InvalidArgumentException("La estrategia '{$strategy->label()}' aún no está disponible para configuración.");
@@ -72,6 +73,7 @@ final class ConfigureQueueQualityAction
                 [
                     'form_version_id' => $formVersionId,
                     'sampling_strategy' => $strategy,
+                    'sampling_mode' => $mode,
                     'is_active' => $isActive,
                     'valid_from' => $validFrom,
                     'valid_to' => $validTo,
