@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Livewire;
 use App\Modules\QualityModule\Actions\Queue\ConfigureQueueQualityAction;
 use App\Modules\QualityModule\Actions\Queue\FindQueueConfigContextAction;
 use App\Modules\QualityModule\Actions\Sampling\UpsertSamplingTargetAction;
+use App\Modules\QualityModule\Enums\SamplingMode;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use Illuminate\Auth\Access\AuthorizationException;
