@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Livewire;
 
-use App\Modules\QualityModule\Actions\Interactions\FindEligibleCallRecordsAction;
 use App\Modules\QualityModule\Actions\Interactions\FindEvaluatorActiveEvaluationsAction;
 use App\Modules\QualityModule\Actions\Interactions\StartEvaluationAction;
 use App\Modules\QualityModule\Actions\Queue\FindEvaluableQueuesAction;
@@ -18,11 +17,25 @@ use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 class InteractionSelector extends Component
 {
+    use WithFileUploads;
     use WithPagination;
+
+    public string $mode = 'acd';
+
+    public $clip = null;
+
+    public ?int $manualQueueId = null;
+
+    public ?int $manualAgentId = null;
+
+    public ?string $manualCallStartedAt = null;
+
+    public ?int $manualCallRecordId = null;
 
     public string $search = '';
 
@@ -50,6 +63,51 @@ class InteractionSelector extends Component
         $this->resetPage();
         $this->errorMessage = null;
         $this->statusMessage = null;
+    }
+
+    public function selectMode(string $mode): void
+    {
+        $this->mode = in_array($mode, ['acd', 'clip_acd', 'clip_manual'], true) ? $mode : 'acd';
+        $this->errorMessage = null;
+        $this->statusMessage = null;
+        $this->resetPage();
+    }
+
+    public function startManualClip(CreateManualInteractionAction $createManual, StartManualEvaluationAction $startManual): void
+    {
+        Gate::authorize('create', Evaluation::class);
+
+        $this->errorMessage = null;
+        $this->statusMessage = null;
+
+        $this->validate([
+            'clip' => ['required', 'file', 'max:204800', 'mimes:mp4,webm,mov,mp3,wav'],
+            'manualQueueId' => ['required', 'integer', 'exists:call_queues,id'],
+            'manualCallStartedAt' => [$this->mode === 'clip_manual' ? 'required' : 'nullable', 'date'],
+            'manualAgentId' => [$this->mode === 'clip_manual' ? 'required' : 'nullable', 'integer'],
+        ]);
+
+        try {
+            $interaction = $createManual->execute(
+                $this->clip,
+                auth()->user(),
+                $this->mode === 'clip_acd' ? $this->manualCallRecordId : null,
+                [
+                    'queue_id' => $this->manualQueueId,
+                    'agent_employee_id' => $this->manualAgentId,
+                    'call_started_at' => $this->manualCallStartedAt,
+                    'call_duration_seconds' => 0,
+                ],
+            );
+
+            $evaluation = $startManual->execute($interaction, (int) auth()->id());
+        } catch (InvalidArgumentException|AuthorizationException|EvaluationAlreadyExistsException $exception) {
+            $this->errorMessage = $exception->getMessage();
+
+            return;
+        }
+
+        $this->redirectRoute('quality.evaluations.show', ['evaluation' => $evaluation->id], navigate: true);
     }
 
     public function start(int $callRecordId, StartEvaluationAction $action): void
@@ -130,7 +188,7 @@ class InteractionSelector extends Component
     }
 
     public function render(
-        FindEligibleCallRecordsAction $action,
+        FindEligibleInteractionsAction $action,
         FindEvaluatorActiveEvaluationsAction $activeEvaluationsAction,
         FindEvaluableQueuesAction $evaluableQueuesAction,
         ResolveSamplingStrategyAction $resolveStrategy,

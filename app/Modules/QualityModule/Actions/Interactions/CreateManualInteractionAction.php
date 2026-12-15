@@ -1,0 +1,121 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\QualityModule\Actions\Interactions;
+
+use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\CoreModule\Models\User;
+use App\Modules\FilesystemModule\Actions\UploadFileAction;
+use App\Modules\QualityModule\DTOs\CreateInteractionDTO;
+use App\Modules\QualityModule\Enums\InteractionSourceType;
+use App\Modules\QualityModule\Models\Interaction;
+use App\Modules\QualityModule\Models\ManualInteraction;
+use App\Modules\QualityModule\Models\QueueConfiguration;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
+
+final class CreateManualInteractionAction
+{
+    public function __construct(
+        private UploadFileAction $upload,
+        private CreateInteractionAction $createInteraction,
+    ) {}
+
+    /**
+     * @param  array{agent_employee_id?: int|null, queue_id?: int|null, call_started_at?: string|null, call_duration_seconds?: int|null}  $metadata
+     */
+    public function execute(
+        UploadedFile $clip,
+        User $extractor,
+        ?int $callRecordId,
+        array $metadata = [],
+        ?string $sourceFilePath = null,
+        ?string $sourceTimeRange = null,
+        ?string $notes = null,
+    ): Interaction {
+        $allowed = ['video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/webm'];
+
+        if (! in_array($clip->getMimeType(), $allowed, true)) {
+            throw new InvalidArgumentException('Formato de clip no soportado (mp4/webm/mov/mp3/wav).');
+        }
+
+        if ($clip->getSize() > 200 * 1024 * 1024) {
+            throw new InvalidArgumentException('El clip supera el máximo de 200MB.');
+        }
+
+        return DB::transaction(function () use ($clip, $extractor, $callRecordId, $metadata, $sourceFilePath, $sourceTimeRange, $notes) {
+            $file = $this->upload->execute($clip, $extractor, null);
+            $file->update(['is_public' => false]);
+
+            $checksum = hash_file('sha256', $clip->getRealPath());
+
+            if ($checksum === false) {
+                throw new InvalidArgumentException('No se pudo leer el clip para deduplicación.');
+            }
+
+            if (ManualInteraction::where('clip_checksum', $checksum)->exists()
+                || Interaction::where('clip_checksum', $checksum)->exists()) {
+                throw new InvalidArgumentException('Ya existe un clip con el mismo contenido (checksum duplicado).');
+            }
+
+            $queueId = $metadata['queue_id'] ?? null;
+            if ($queueId === null) {
+                throw new InvalidArgumentException('La cola es obligatoria para el clip manual.');
+            }
+
+            $queue = CallQueue::findOrFail($queueId);
+            if (! $queue->is_quality_evaluable) {
+                throw new InvalidArgumentException('La cola no está marcada como evaluable para calidad.');
+            }
+
+            $config = QueueConfiguration::where('queue_id', $queue->id)->first();
+            if ($config === null || ! $config->isCurrentlyActive() || $config->formVersion === null || ! $config->formVersion->isAvailableForNewEvaluations()) {
+                throw new InvalidArgumentException('La cola no tiene un formulario de calidad publicado y vigente.');
+            }
+
+            $sourceType = $callRecordId !== null
+                ? InteractionSourceType::ManualClipWithAcd
+                : InteractionSourceType::ManualClipManualMetadata;
+
+            $agentId = $metadata['agent_employee_id'] ?? null;
+            $startedAt = $metadata['call_started_at'] ?? null;
+            $duration = (int) ($metadata['call_duration_seconds'] ?? 0);
+
+            if ($sourceType === InteractionSourceType::ManualClipManualMetadata
+                && ($agentId === null || $startedAt === null)) {
+                throw new InvalidArgumentException('El clip manual requiere agente y fecha/hora de la llamada.');
+            }
+
+            $manual = ManualInteraction::create([
+                'file_id' => $file->id,
+                'source_file_path' => $sourceFilePath ?? 'OBS',
+                'source_time_range' => $sourceTimeRange,
+                'clip_duration_seconds' => 0,
+                'clip_checksum' => $checksum,
+                'agent_employee_id' => $agentId,
+                'queue_id' => $queue->id,
+                'call_started_at' => $startedAt,
+                'call_duration_seconds' => $duration ?: null,
+                'extracted_by_user_id' => $extractor->id,
+                'extracted_at' => now(),
+                'notes' => $notes,
+            ]);
+
+            return $this->createInteraction->execute(new CreateInteractionDTO(
+                sourceType: $sourceType,
+                agentEmployeeId: (int) ($agentId ?? 0),
+                queueId: (int) $queue->id,
+                callStartedAt: (string) ($startedAt ?? now()->toDateTimeString()),
+                callDurationSeconds: $duration,
+                callRecordId: $callRecordId,
+                manualInteractionId: $manual->id,
+                fileId: $file->id,
+                clipDurationSeconds: 0,
+                clipChecksum: $checksum,
+                createdByUserId: $extractor->id,
+            ));
+        });
+    }
+}
