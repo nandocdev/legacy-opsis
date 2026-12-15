@@ -10,9 +10,11 @@ use App\Modules\QualityModule\DTOs\StartEvaluationResult;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Enums\InteractionEligibility;
+use App\Modules\QualityModule\Enums\InteractionSourceType;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Modules\QualityModule\Exceptions\EvaluationAlreadyExistsException;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Models\Interaction;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -135,10 +137,23 @@ final class StartEvaluationAction
 
             $formVersion->freezePartialCreditPercentage();
 
+            $interaction = Interaction::firstOrCreate(
+                ['source_type' => InteractionSourceType::Acd->value, 'call_record_id' => $call->id, 'manual_interaction_id' => null],
+                [
+                    'agent_employee_id' => $call->employee_id,
+                    'queue_id' => $call->queue_id,
+                    'call_started_at' => $call->ivr_started_at ?? now(),
+                    'call_duration_seconds' => (int) ($call->talk_time ?? 0),
+                    'metadata_source' => 'acd',
+                    'created_by_user_id' => $evaluatorId,
+                ],
+            );
+
             try {
                 $evaluation = Evaluation::create([
                     'queue_id' => $call->queue_id,
                     'call_record_id' => $call->id,
+                    'interaction_id' => $interaction->id,
                     'form_version_id' => $formVersion->id,
                     'evaluation_purpose' => EvaluationPurpose::Operational,
                     'employee_id' => $call->employee_id,
