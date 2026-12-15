@@ -47,6 +47,8 @@ class AssignEmployeeSupervisorAction
                 ->lockForUpdate()
                 ->first();
 
+            app(CheckNepotismAction::class)->assertNoImpediment($dto->supervisorEmployeeId, $dto->employeeId);
+
             if ($current !== null && (int) $current->supervisor_employee_id === $dto->supervisorEmployeeId) {
                 return $current;
             }
