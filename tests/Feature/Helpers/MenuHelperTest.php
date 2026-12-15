@@ -326,16 +326,14 @@ it('todos los permisos referenciados en MenuHelper existen en la base de datos',
     }
 });
 
-it('el coordinador ve Planificación Semanal y Actividades Intradía en el menú', function () {
+it('el coordinador no ve la sección Planificación en el menú (solo WFM)', function () {
     $coordinator = User::factory()->create();
     $coordinator->assignRole(Role::findByName('coordinator', 'web'));
 
     $items = MenuHelper::getSidebarItems($coordinator);
     $planning = collect($items)->firstWhere('label', 'Planificación');
 
-    expect($planning)->not->toBeNull();
-    expect(collect($planning['submenu'])->pluck('label')->all())
-        ->toContain('Planificación Semanal', 'Actividades Intradía');
+    expect($planning)->toBeNull();
 });
 
 it('las rutas de OrganizationModule están protegidas por middleware auth', function () {
