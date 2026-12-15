@@ -23,7 +23,7 @@ test('new users can register', function () {
     ]);
 
     $response->assertSessionHasNoErrors()
-        ->assertRedirect(route('dashboard', absolute: false));
+        ->assertRedirect(route('schedules.my-dashboard', absolute: false));
 
     $this->assertAuthenticated();
 });
