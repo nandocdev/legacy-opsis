@@ -34,6 +34,7 @@ class Evaluation extends BaseModel
     protected $fillable = [
         'queue_id',
         'call_record_id',
+        'interaction_id',
         'form_version_id',
         'evaluation_purpose',
         'employee_id',
@@ -89,6 +90,11 @@ class Evaluation extends BaseModel
     public function callRecord(): BelongsTo
     {
         return $this->belongsTo(CallRecord::class, 'call_record_id');
+    }
+
+    public function interaction(): BelongsTo
+    {
+        return $this->belongsTo(Interaction::class, 'interaction_id');
     }
 
     public function formVersion(): BelongsTo
