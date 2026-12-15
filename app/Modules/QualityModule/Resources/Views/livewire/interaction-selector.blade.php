@@ -68,6 +68,12 @@
                     @else
                         <flux:badge color="zinc">Sin configuración</flux:badge>
                     @endif
+                    @if($compliance !== null)
+                        <flux:badge color="sky">{{ $compliance['sampling_mode_label'] ?? 'ACD' }}</flux:badge>
+                        @if($compliance['is_declared'] ?? false)
+                            <flux:badge color="amber">Declarado</flux:badge>
+                        @endif
+                    @endif
                 </div>
 
                 @if($resolution->isSupported && $resolution->strategy?->value === 'random')
