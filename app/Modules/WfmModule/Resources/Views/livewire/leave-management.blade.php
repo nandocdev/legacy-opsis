@@ -115,7 +115,14 @@
                         @php
                             $typeLabel = match($leave->type) {
                                 'cuatrimestral' => 'Cuatrimestral',
-                                'compensatory' => 'Compensatorio',
+                                'compensatory', 'compensatorio' => 'Compensatorio',
+                                'vacation', 'vacaciones' => 'Vacaciones',
+                                'enfermedad_no_profesional' => 'Enfermedad',
+                                'duelo' => 'Duelo', 'matrimonio' => 'Matrimonio',
+                                'paternidad' => 'Paternidad', 'cita_medica' => 'Cita médica',
+                                'citacion' => 'Citación', 'gremial' => 'Gremial',
+                                'extraordinaria' => 'Extraordinaria', 'estudio' => 'Estudio',
+                                'tesis' => 'Tesis',
                                 default => ucfirst($leave->type)
                             };
                             $variant = match($leave->status) {
@@ -323,8 +330,18 @@
                 <flux:label>Tipo de permiso</flux:label>
                 <flux:select wire:model.live="form.type">
                     <flux:select.option value="cuatrimestral">Permiso Cuatrimestral (8h)</flux:select.option>
-                    <flux:select.option value="compensatory">Permiso Compensatorio</flux:select.option>
+                    <flux:select.option value="compensatorio">Permiso Compensatorio</flux:select.option>
+                    <flux:select.option value="vacaciones">Vacaciones (RIP)</flux:select.option>
+                    <flux:select.option value="enfermedad_no_profesional">Enfermedad no profesional</flux:select.option>
+                    <flux:select.option value="duelo">Duelo</flux:select.option>
+                    <flux:select.option value="matrimonio">Matrimonio</flux:select.option>
+                    <flux:select.option value="paternidad">Paternidad</flux:select.option>
+                    <flux:select.option value="cita_medica">Cita médica / Citación</flux:select.option>
+                    <flux:select.option value="gremial">Permiso gremial</flux:select.option>
+                    <flux:select.option value="extraordinaria">Licencia extraordinaria</flux:select.option>
+                    <flux:select.option value="estudio">Licencia por estudio / Tesis</flux:select.option>
                 </flux:select>
+                <flux:error name="form.type" />
             </flux:field>
             <flux:field>
                 <flux:label>Fecha del permiso</flux:label>
@@ -358,6 +375,26 @@
                 <flux:modal.close><flux:button variant="subtle" type="button">Cancelar</flux:button></flux:modal.close>
             </div>
         </form>
+        @php
+            $ripArticles = match ($form->type) {
+                'cuatrimestral' => 'Art. 18 — Permiso de jefe hasta 8h cada 4 meses.',
+                'compensatorio', 'compensatory' => 'Arts. 96-100 — Tiempo extraordinario y compensatorio.',
+                'vacaciones', 'vacation' => 'Arts. 42-44 — Vacaciones: inicio hábil día 1/16, fracciones ≥7 días, aviso ≥30 días.',
+                'enfermedad_no_profesional' => 'Arts. 14.1, 16, 55 — Enfermedad no profesional: fondo 1 día/24 trabajados, tope 15/año.',
+                'duelo' => 'Art. 14.4-6 — Duelo: 5/3/1 días hábiles según parentesco.',
+                'matrimonio' => 'Art. 14.7 — Matrimonio: 5 días hábiles por una vez, aviso 15 días hábiles.',
+                'paternidad' => 'Art. 14.8 — Paternidad: 3 días hábiles.',
+                'cita_medica' => 'Arts. 17, 20 — Citas médicas y citaciones: constancia al reincorporarse.',
+                'gremial' => 'Art. 19 — Permiso gremial: preaviso 5 días hábiles + constancia.',
+                'extraordinaria' => 'Art. 65 — Extraordinaria: hasta 30 días, tras agotar vacaciones y compensatorio.',
+                'estudio', 'tesis' => 'Arts. 62-63 — Estudio/Tesis: preaviso 30 días; tesis 30 días + título en 6 meses.',
+                default => 'Reglamento Interno de Personal CSS (Res. 58,568-2026-J.D.).',
+            };
+        @endphp
+        <flux:callout variant="secondary">
+            <flux:heading>Base normativa</flux:heading>
+            {{ $ripArticles }}
+        </flux:callout>
     </flux:modal>
 
     {{-- Aprobar / rechazar --}}
