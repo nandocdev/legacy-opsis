@@ -410,8 +410,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'menu.reports',
             'wfm.realtime.view',
             'wfm.availability.view',
-            'wfm.planning.manage',
-            'wfm.intraday.assign',
             'wfm.leaves.manage',
             'schedules.view_own',
             'schedules.view_team',
