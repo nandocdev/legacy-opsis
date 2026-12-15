@@ -21,6 +21,7 @@ final readonly class AnalyticalContextDTO
         public ?int $employeeId = null,
         public ?string $channelId = null,
         public ?int $viewerId = null,
+        public ?string $sourceType = null,
     ) {
         if ($this->periodEnd < $this->periodStart) {
             throw new InvalidArgumentException('La fecha final del período debe ser posterior o igual a la inicial.');
@@ -33,10 +34,14 @@ final readonly class AnalyticalContextDTO
         if ($this->minSampleSize < 1) {
             throw new InvalidArgumentException('El tamaño mínimo de muestra debe ser al menos 1.');
         }
+
+        if ($this->sourceType !== null && ! in_array($this->sourceType, ['acd', 'manual_clip_with_acd', 'manual_clip_manual_metadata'], true)) {
+            throw new InvalidArgumentException('El origen de interacción no es válido.');
+        }
     }
 
     /**
-     * @param  array{date_from?: string|null, date_to?: string|null, baseline_from?: string|null, baseline_to?: string|null, min_sample_size?: int|null, queue_id?: int|null, team_id?: int|null, unit_id?: int|null, organizational_unit_id?: int|null, employee_id?: int|null, channel_id?: string|null}  $filters
+     * @param  array{date_from?: string|null, date_to?: string|null, baseline_from?: string|null, baseline_to?: string|null, min_sample_size?: int|null, queue_id?: int|null, team_id?: int|null, unit_id?: int|null, organizational_unit_id?: int|null, employee_id?: int|null, channel_id?: string|null, source_type?: string|null}  $filters
      */
     public static function fromFilters(array $filters, ?int $viewerId = null): self
     {
@@ -72,6 +77,7 @@ final readonly class AnalyticalContextDTO
             employeeId: isset($filters['employee_id']) && $filters['employee_id'] !== '' ? (int) $filters['employee_id'] : null,
             channelId: isset($filters['channel_id']) && $filters['channel_id'] !== '' ? (string) $filters['channel_id'] : null,
             viewerId: $viewerId,
+            sourceType: isset($filters['source_type']) && $filters['source_type'] !== '' ? (string) $filters['source_type'] : null,
         );
     }
 }

@@ -27,11 +27,22 @@
                     <option value="5">Muestra mín. 5</option>
                     <option value="10">Muestra mín. 10</option>
                 </flux:select>
+                <flux:select wire:model.live="sourceTypeFilter" class="!w-44">
+                    <option value="">Todos los orígenes</option>
+                    <option value="acd">ACD automático</option>
+                    <option value="manual_clip_with_acd">Clip + ACD</option>
+                    <option value="manual_clip_manual_metadata">Clip manual</option>
+                </flux:select>
             </x-wfm.filter-bar>
         </x-slot:filters>
     </x-wfm.page-header>
 
     @php $comp = $trends['comparability']; @endphp
+    @if($context->sourceType !== null)
+        <flux:callout color="sky" icon="funnel">
+            Vista segmentada por origen: {{ $context->sourceType === 'acd' ? 'ACD automático' : ($context->sourceType === 'manual_clip_with_acd' ? 'Clip + ACD' : 'Clip manual') }}. El muestreo declarativo (manual) no se agrega con ACD sin esta etiqueta.
+        </flux:callout>
+    @endif
     @if(! $comp->isComparable)
         <flux:callout color="amber" icon="exclamation-triangle">
             Comparación global no concluyente (actual n={{ $comp->currentSampleSize }}, base n={{ $comp->baselineSampleSize }}, mínimo requerido={{ $comp->minSampleSize }}).
