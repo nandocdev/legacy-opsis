@@ -27,6 +27,7 @@ class WikiArticleIndex extends Component
             ->get();
 
         $articles = WikiArticle::published()
+            ->with(['categories'])
             ->when($this->search, function ($query) {
                 $query->where('title', 'like', '%'.$this->search.'%')
                     ->orWhere('content', 'like', '%'.$this->search.'%');
