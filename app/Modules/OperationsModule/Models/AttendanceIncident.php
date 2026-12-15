@@ -13,10 +13,14 @@ class AttendanceIncident extends BaseModel
     protected $fillable = [
         'employee_id', 'incident_type_id', 'incident_date',
         'start_time', 'end_time', 'user_comment', 'admin_comment',
+        'status', 'justified_by', 'justified_at', 'requires_compensation', 'compensated_at',
     ];
 
     protected $casts = [
         'incident_date' => 'date',
+        'justified_at' => 'datetime',
+        'compensated_at' => 'datetime',
+        'requires_compensation' => 'boolean',
     ];
 
     public function employee(): BelongsTo
