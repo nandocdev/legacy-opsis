@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
+use App\Modules\OperationsModule\Exceptions\AttendanceRuleException;
 use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\CreateLeaveRequestAction;
 use App\Modules\WfmModule\Actions\GenerateFormPdfAction;
@@ -444,14 +445,30 @@ class LeaveManagement extends Component
             return '';
         }
 
-        $typeLabel = $this->form->type === 'cuatrimestral' ? 'cuatrimestral' : 'compensatorio';
-
         return sprintf(
             'Se está solicitando un permiso %s de %s horas para el día %s',
-            $typeLabel,
+            $this->typeLabel(),
             $period->hoursLabel(),
             $period->start->format('d/m/Y')
         );
+    }
+
+    public function typeLabel(): string
+    {
+        return match ($this->form->type) {
+            'cuatrimestral' => 'Cuatrimestral',
+            'compensatorio', 'compensatory' => 'Compensatorio',
+            'vacation', 'vacaciones' => 'Vacaciones (RIP)',
+            'enfermedad_no_profesional' => 'Enfermedad no profesional',
+            'duelo' => 'Duelo',
+            'matrimonio' => 'Matrimonio',
+            'paternidad' => 'Paternidad',
+            'cita_medica' => 'Cita médica / Citación',
+            'gremial' => 'Gremial',
+            'extraordinaria' => 'Licencia extraordinaria',
+            'estudio', 'tesis' => 'Estudio / Tesis',
+            default => $this->form->type,
+        };
     }
 
     private function validatedPeriod(): ?LeavePeriodDTO
@@ -520,7 +537,13 @@ class LeaveManagement extends Component
             reason: $this->form->reason
         );
 
-        $action->execute($dto, (int) auth()->id());
+        try {
+            $action->execute($dto, (int) auth()->id());
+        } catch (AttendanceRuleException $e) {
+            $this->addError('general', $e->getMessage());
+
+            return;
+        }
 
         $this->showConfirmation = false;
         $this->dispatch('modal-close', name: 'leave-create');

@@ -27,6 +27,11 @@ final class ValidateLeaveRequestRulesAction
     {
         $type = strtolower($dto->type);
 
+        // Alias legacy inglés.
+        if ($type === 'compensatory') {
+            $type = 'compensatorio';
+        }
+
         // Tipos legacy existentes: se mantienen, solo se verifica saldo cuatrimestral.
         if ($type === 'cuatrimestral') {
             $this->assertCuatrimestralBalance($dto);
