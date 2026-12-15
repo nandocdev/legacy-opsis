@@ -7,6 +7,8 @@ namespace App\Modules\QualityModule\Repositories;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Models\EvaluatorAssignment;
+use App\Modules\QualityModule\Services\QualityAccessService;
 use App\Shared\Contracts\Quality\EvaluationRepositoryInterface;
 use Illuminate\Pagination\LengthAwarePaginator;
 
@@ -53,6 +55,28 @@ final class EloquentEvaluationRepository implements EvaluationRepositoryInterfac
 
         if ($scope === 'pending_start') {
             $query->where('status', EvaluationStatus::Pending->value);
+        }
+
+        if ($scope === 'assigned_teams' && $viewer !== null) {
+            $access = app(QualityAccessService::class);
+
+            if (! $access->hasGlobalScope($viewer)) {
+                $today = now()->toDateString();
+                $teamIds = EvaluatorAssignment::query()
+                    ->where('evaluator_user_id', $viewer->id)
+                    ->effectiveOn($today)
+                    ->pluck('team_id')
+                    ->all();
+
+                // Precedencia: assigned_to activo manda; luego teams asignados.
+                $query->where(function ($sub) use ($viewer, $teamIds) {
+                    $sub->where('assigned_to', $viewer->id);
+
+                    if ($teamIds !== []) {
+                        $sub->orWhereHas('employee', fn ($employee) => $employee->whereIn('team_id', $teamIds));
+                    }
+                });
+            }
         }
 
         if (! empty($filters['fecha_desde'])) {
