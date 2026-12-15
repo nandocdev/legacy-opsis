@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Providers;
 
 use App\Modules\QualityModule\Console\Commands\BootstrapFormsCommand;
 use App\Modules\QualityModule\Console\Commands\ImportCsvCriteriaCommand;
+use App\Modules\QualityModule\Console\Commands\ImportLegacyDatasetCommand;
 use App\Modules\QualityModule\Console\Commands\SeedQualityData;
 use App\Modules\QualityModule\Events\CalibrationCreated;
 use App\Modules\QualityModule\Events\CoachingCommitmentAssigned;
@@ -232,6 +233,7 @@ class ModuleServiceProvider extends ServiceProvider
             $this->commands([
                 SeedQualityData::class,
                 ImportCsvCriteriaCommand::class,
+                ImportLegacyDatasetCommand::class,
                 BootstrapFormsCommand::class,
             ]);
         }
