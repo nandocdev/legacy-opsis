@@ -20,7 +20,11 @@ final class CreateLeaveRequestAction
     public function execute(CreateLeaveRequestDTO $dto, int $userId, array $context = []): LeaveRequest
     {
         return DB::transaction(function () use ($dto, $userId, $context) {
-            app(ValidateLeaveRequestRulesAction::class)->execute($dto, $context);
+            if (in_array(strtolower($dto->type), ['vacation', 'vacaciones'], true)) {
+                app(ValidateVacationRequestAction::class)->execute($dto, $context);
+            } else {
+                app(ValidateLeaveRequestRulesAction::class)->execute($dto, $context);
+            }
 
             $leave = LeaveRequest::create([
                 'employee_id' => $dto->employeeId,

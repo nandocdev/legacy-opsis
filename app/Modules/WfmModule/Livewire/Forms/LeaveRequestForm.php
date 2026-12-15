@@ -27,7 +27,7 @@ final class LeaveRequestForm extends Form
     public function rules(): array
     {
         return [
-            'type' => 'required|string|in:cuatrimestral,compensatorio,enfermedad_no_profesional,duelo,matrimonio,paternidad,permiso_jefe,gremial,extraordinaria,estudio,tesis,cita_medica,citacion',
+            'type' => 'required|string|in:cuatrimestral,compensatorio,enfermedad_no_profesional,duelo,matrimonio,paternidad,permiso_jefe,gremial,extraordinaria,estudio,tesis,cita_medica,citacion,vacation,vacaciones',
             'date' => 'required|date|after_or_equal:today',
             'startTime' => 'required_if:isFullDay,false',
             'endTime' => 'required_if:isFullDay,false',
