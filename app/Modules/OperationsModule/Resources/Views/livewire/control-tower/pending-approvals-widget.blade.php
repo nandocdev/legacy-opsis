@@ -1,26 +1,29 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm flex flex-col h-full">
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700 shrink-0">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Pendientes</h3>
-    </div>
-    <div class="flex-1 grid grid-cols-2 gap-3 mb-4">
-        <div class="flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-700/30 rounded-md p-3 border border-zinc-100 dark:border-zinc-700">
-            <span class="text-2xl font-bold text-zinc-900 dark:text-white">{{ $pendingApprovals }}</span>
-            <span class="text-[10px] font-medium text-zinc-500 uppercase">Aprobaciones</span>
+<x-wfm.widget title="Pendientes" description="Aprobaciones y solicitudes por gestionar" icon="inbox-stack" class="h-full">
+    <div class="grid grid-cols-2 gap-2.5">
+        <div class="rounded border border-wfm-hairline bg-wfm-canvas/40 p-3 text-center" style="border-radius:4px">
+            <p class="type-kpi-val text-slate-900 tabular-nums">{{ $pendingApprovals }}</p>
+            <p class="type-label-caps text-slate-500 mt-1">Aprobaciones</p>
         </div>
-        <div class="flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-700/30 rounded-md p-3 border border-zinc-100 dark:border-zinc-700">
-            <span class="text-2xl font-bold text-yellow-600 dark:text-yellow-400">{{ $pendingLeaves }}</span>
-            <span class="text-[10px] font-medium text-zinc-500 uppercase">Permisos</span>
+        <div class="rounded border border-wfm-hairline bg-wfm-canvas/40 p-3 text-center" style="border-radius:4px">
+            <p class="type-kpi-val text-amber-700 tabular-nums">{{ $pendingLeaves }}</p>
+            <p class="type-label-caps text-slate-500 mt-1">Permisos</p>
         </div>
-        <div class="flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-700/30 rounded-md p-3 border border-zinc-100 dark:border-zinc-700">
-            <span class="text-2xl font-bold text-blue-600 dark:text-blue-400">{{ $pendingSwaps }}</span>
-            <span class="text-[10px] font-medium text-zinc-500 uppercase">Cambios</span>
+        <div class="rounded border border-wfm-hairline bg-wfm-canvas/40 p-3 text-center" style="border-radius:4px">
+            <p class="type-kpi-val text-wfm-operational tabular-nums">{{ $pendingSwaps }}</p>
+            <p class="type-label-caps text-slate-500 mt-1">Cambios</p>
         </div>
-        <div class="flex flex-col items-center justify-center bg-zinc-50 dark:bg-zinc-700/30 rounded-md p-3 border border-zinc-100 dark:border-zinc-700">
-            <span class="text-2xl font-bold text-purple-600 dark:text-purple-400">{{ $vacations }}</span>
-            <span class="text-[10px] font-medium text-zinc-500 uppercase">Vacaciones</span>
+        <div class="rounded border border-wfm-hairline bg-wfm-canvas/40 p-3 text-center" style="border-radius:4px">
+            <p class="type-kpi-val text-slate-800 tabular-nums">{{ $vacations }}</p>
+            <p class="type-label-caps text-slate-500 mt-1">Vacaciones</p>
         </div>
     </div>
-    <div class="shrink-0 text-center pt-2 border-t border-zinc-100 dark:border-zinc-700">
-        <a href="{{ route('schedules.leave-request') ?? '#' }}" class="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline">[Ver Bandeja]</a>
-    </div>
-</div>
+
+    <x-slot:footer>
+        <div class="flex items-center justify-between gap-2">
+            <span class="type-body-dense text-slate-500">Aprobados hoy: <strong class="text-slate-700 tabular-nums">{{ $approvedLeaves }}</strong></span>
+            @if (Route::has('schedules.leave-request'))
+                <a href="{{ route('schedules.leave-request') }}" class="type-body-dense font-semibold text-wfm-operational hover:underline">Ver bandeja</a>
+            @endif
+        </div>
+    </x-slot:footer>
+</x-wfm.widget>

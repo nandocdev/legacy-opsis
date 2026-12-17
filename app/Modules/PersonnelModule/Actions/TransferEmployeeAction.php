@@ -36,6 +36,8 @@ class TransferEmployeeAction
         $assignment = DB::transaction(function () use ($dto, &$previousUnitId, &$changed): EmployeeOrganizationalAssignment {
             Employee::query()->lockForUpdate()->findOrFail($dto->employeeId);
 
+            app(CheckNepotismAction::class)->execute($dto->employeeId, $dto->organizationalUnitId);
+
             $current = EmployeeOrganizationalAssignment::query()
                 ->where('employee_id', $dto->employeeId)
                 ->whereNull('valid_until')

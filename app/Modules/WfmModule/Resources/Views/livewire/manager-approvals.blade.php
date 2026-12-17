@@ -29,7 +29,16 @@
                         </td>
                         <td class="py-2 px-4 text-sm">
                             <div class="flex flex-col">
-                                <span class="font-medium text-primary-600">{{ ucfirst($request->type) }}</span>
+                                @php
+                                    $typeLabels = [
+                                        'cuatrimestral' => 'Cuatrimestral', 'compensatorio' => 'Compensatorio', 'compensatory' => 'Compensatorio',
+                                        'vacation' => 'Vacaciones', 'vacaciones' => 'Vacaciones', 'enfermedad_no_profesional' => 'Enfermedad',
+                                        'duelo' => 'Duelo', 'matrimonio' => 'Matrimonio', 'paternidad' => 'Paternidad',
+                                        'cita_medica' => 'Cita médica', 'citacion' => 'Citación', 'gremial' => 'Gremial',
+                                        'extraordinaria' => 'Extraordinaria', 'estudio' => 'Estudio', 'tesis' => 'Tesis',
+                                    ];
+                                @endphp
+                                <span class="font-medium text-primary-600">{{ $typeLabels[$request->type] ?? ucfirst($request->type) }}</span>
                                 <span class="text-xs text-slate-500">{{ $request->start_time->format('d M, Y') }}</span>
                             </div>
                         </td>
@@ -74,4 +83,9 @@
             </div>
         @endif
     </flux:card>
+
+    <flux:callout variant="secondary">
+        <flux:heading>Base normativa — aprobación</flux:heading>
+        Arts. 14, 53-65 (licencias: preaviso 30 días, topes por tipo) · Arts. 42-44 (vacaciones) · Arts. 96-97 (extra: tope 25%, DG 50%) · Art. 107 (impedimento por parentesco: reasignar aprobación).
+    </flux:callout>
 </div>

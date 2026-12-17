@@ -1,0 +1,24 @@
+* [33mff343ae[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mfeature/BI-analytics-core[m[33m)[m docs(bi): agregar inventario de persistencia Fase 2 y matriz de reutilización
+* [33m2de85be[m docs(bi): agregar auditoría semántica Fase 1 de fuentes Cisco
+* [33m32817d6[m docs(bi): agregar plan de implementación AnalyticsModule en 7 fases
+* [33m3b4039e[m docs(bi): agregar PRD Contact Center BI y analítica de workforce
+[31m|[m * [33m560eea5[m[33m ([m[1;32mfeature/wfm-schedules-org-scope[m[33m)[m docs(ui): agregar especificaciones de diseño y patrones UI
+[31m|[m * [33m1773047[m docs(skills): actualizar skill de diseño UI
+[31m|[m * [33mb78b9b3[m refactor(docs): ajustar vistas del módulo de documentación
+[31m|[m * [33m5d117a2[m feat(audit): agregar filtros por usuario y módulo en bitácora
+[31m|[m * [33m93f08d4[m feat(wfm): filtrar planificación por departamento o coordinación asignada
+[31m|[m * [33m38659ec[m fix(wfm): alinear importación semanal al alcance organizacional
+[31m|[m * [33m05d2b7f[m fix(wfm): aplicar autorización y alcance organizacional en gestión de horarios
+[31m|[m[31m/[m  
+*   [33m2ab6001[m[33m ([m[1;31mlegacy-opsis/develop[m[33m, [m[1;32mdevelop[m[33m)[m feat(operations): integrar alineación UI de OperationsModule
+[33m|[m[34m\[m  
+[33m|[m * [33m7be976d[m feat(operations): aplicar base ui wfm en vistas principales
+[33m|[m * [33m3d9eca6[m feat(operations): normalizar widgets generales con patrones wfm
+[33m|[m * [33mb379b01[m feat(operations): alinear control tower al design system wfm
+[33m|[m * [33m36778ce[m feat(ui): agregar componente wfm widget reutilizable
+[33m|[m[33m/[m  
+*   [33m0088002[m feat(notifications): integrar NotificationModule y primera integración LeaveRequestCreated
+[35m|[m[36m\[m  
+[35m|[m [36m|[m * [33mdac97dd[m[33m ([m[1;32mfeature/NTF-notification-module[m[33m)[m feat(directorio): mejorar la interfaz de gestión de unidades con carga y acciones más claras
+[35m|[m [36m|[m * [33me9d6bdf[m Refactor user management views and settings layout for improved consistency and localization
+[35m|[m [36m|[m * [33m7ed8d9f[m feat(connect): mejorar filtros, enmascaramiento PII y acciones en listado de llamadas

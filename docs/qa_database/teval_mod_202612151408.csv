@@ -1,0 +1,31 @@
+"id","logeval","logcoor","logsuper","loguser","dtcall","tmcall","dteval","tmeval","tycall","preg1","preg2","preg3","preg4","preg5","preg6","preg7","preg8","preg9","preg10","preg11","preg12","preg13","preg14","preg15","preg16","preg17","preg18","preg19","preg20","preg21","preg22","preg23","preg24","preg25","score","redflag","callobs","feed","dtfeed","tmfeed","obsfeed","chlogcoor","chscore","chnwscore","chobs","dtch","tmch"
+270,loguevara,yrahman,marlopez,kdurango,2023-04-25,"15:06:00",2023-05-03,"14:13:06",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,95,,"Personaliza 1 sola vez. Solicita dos minutos en la llamada, no supera el tiempo. ",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+593,aarchibold,dreina,jospinzon,tpolo,2023-05-09,"07:46:00",2023-05-23,"10:26:56",CONF,6,5,6,0,5,10,10,10,10,5,3,5,5,5,5,5,0,0,0,0,0,0,0,0,0,95,,"Personalizó 1 vez en la llamada. 
+",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+604,aarchibold,dreina,jospinzon,ypineda,2023-05-03,"10:58:00",2023-05-23,"13:18:04",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,0,2,5,3,5,5,5,3,5,5,0,5,5,87,,"Personalizó 1 vez en la llamada.  / Tiempo en espera. / Nota: El paciente no validó la información./  No se le notificó al usuario que si desea cancelar la cita programada, deberá hacerlo con 24 horas de anticipación o 1 día antes. /  ",1,2023-05-26,"09:50:00","La operadora personalizó la llamada. Se le cambia el puntaje a 92.
+",---,87,0,,3000-01-01,"00:00:00"
+639,aarchibold,dreina,jospinzon,ypineda,2023-05-11,"07:12:00",2023-05-24,"07:31:00",AU,3,5,3,3,0,3,6,3,6,2,2,3,6,0,6,6,5,3,5,5,5,5,5,0,0,90,,"Personalizó 1 vez en la llamada. / No preguntó si necesitaba otra atención. 
+",1,2023-05-26,"10:00:00","La operadora personalizó la llamada y le preguntó si necesitaba algo más. Se le cambia el puntaje a 100%
+",---,90,0,,3000-01-01,"00:00:00"
+641,aarchibold,dreina,jospinzon,erphillips,2023-05-03,"10:41:00",2023-05-24,"07:49:56",AU,3,5,3,3,0,3,6,3,6,2,2,3,6,0,6,6,5,3,5,5,5,5,5,0,0,90,,"No personalizó / Recuerde preguntar si necesita algo más.  ¿Algo más en lo que pueda ayudarle?
+",1,2023-05-26,"09:17:00","El operador pregunto al usuario, ¿con quién tengo el gusto? / Cambio de puntaje a 95.",---,90,0,,3000-01-01,"00:00:00"
+643,aarchibold,dreina,jospinzon,erphillips,2023-05-09,"07:47:00",2023-05-24,"08:56:30",AU,3,5,3,3,0,3,6,3,6,2,2,3,6,0,6,6,5,3,5,5,0,5,0,0,0,80,,"Sólo personalizó 1 vez / Agradecer el tiempo en espera / Algo más en que le pueda ayudar /  Sin despedida.
+",1,2023-05-26,"09:27:00",El operador personalizó la llamada. Se le cambia el puntaje a 85%,---,80,0,,3000-01-01,"00:00:00"
+644,aarchibold,dreina,jospinzon,erphillips,2023-05-10,"09:12:00",2023-05-24,"09:51:21",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,5,5,5,92,,"Sólo personalizó 1 vez  /   ¿Algo más en lo que pueda ayudarle?
+",1,2023-05-26,"09:32:00",El operador personalizó la llamada. Se le cambia el puntaje a 97.,---,92,0,,3000-01-01,"00:00:00"
+695,aarchibold,dreina,jospinzon,dmolino,2023-05-11,"07:13:00",2023-05-25,"10:27:59",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,90,,"No personalizó / Tiempo en espera./ 
+",1,2023-05-26,"11:02:00","El operador personalizó, se le cambia el puntaje a 95%.",---,90,0,,3000-01-01,"00:00:00"
+696,aarchibold,dreina,jospinzon,yetienne,2023-05-04,"12:05:00",2023-05-25,"11:03:39",AU,3,5,3,3,0,3,6,3,6,2,2,3,6,0,6,6,5,3,5,5,5,5,5,0,0,90,,"Sólo personalizó 1 vez / No preguntó si necesitaba otra atención.  
+",1,2023-05-26,"10:29:00",Personalizó y se le cambió la nota a 95%.,---,90,0,,3000-01-01,"00:00:00"
+1394,marmosquera,yrahman,marlopez,jearrocha,2023-06-26,"06:01:00",2023-07-07,"08:12:35",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,0,3,3,5,6,5,3,5,5,5,5,5,0,0,97,,Debe solicitar al paciente repetir la información de la cita,0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+1395,marmosquera,yrahman,marlopez,jearrocha,2023-06-27,"07:10:00",2023-07-07,"08:21:39",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,0,3,3,5,6,5,3,5,5,5,5,5,0,0,97,,Debe solicitar repetir la información de la cita,0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+1396,marmosquera,yrahman,marlopez,jearrocha,2023-06-30,"09:17:00",2023-07-07,"08:33:59",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,0,3,3,5,6,5,3,5,5,5,5,5,0,0,97,,Debe solicitar al paciente repetir la información de la cita,0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+1490,marmosquera,yrahman,marlopez,jearrocha,2023-07-05,"09:26:00",2023-07-13,"13:43:16",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,0,3,3,5,6,5,3,5,5,5,5,5,0,0,97,,Debe solicitar al paciente repetir la información de la cita,0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+1491,marmosquera,yrahman,marlopez,jearrocha,2023-07-06,"11:00:00",2023-07-13,"13:47:21",CM-Cnf,3,5,3,3,0,3,5,5,5,5,5,0,3,3,5,6,5,3,5,5,5,5,5,0,0,92,,Debe solicitar al paciente repetir la información de la cita,0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+1793,loguevara,vtejada,neriortega,melmartinez,2023-07-28,"12:45:00",2023-08-04,"12:43:57",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,0,3,2,5,3,5,5,5,3,5,5,5,5,5,97,,Buena Interacción.,0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+2576,loguevara,antejada,nivaldes,cvillaverde,2023-08-24,"06:57:00",2023-09-21,"13:13:38",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,100,,Manejo del tiempo en silencio. No agradece por la espera. ,0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+11402,kchan,antejada,marlopez,pile,2024-01-02,"13:36:00",2025-01-08,"07:38:18",TR-FARM,5,5,5,5,0,8,5,8,2,8,6,5,5,5,5,5,5,5,0,0,0,0,0,0,0,92,,"Perindopril 5 mg tableta / Complejo B	
+Reforzar: 
+1.Forma farmacéutica: .Si no pregunta la forma del medicamento, debe mencionarlo cuando brinda la disponibilidad
+2.Lenguaje: Evite mencionar ""ok""
+",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"

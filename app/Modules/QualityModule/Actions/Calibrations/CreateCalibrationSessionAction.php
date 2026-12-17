@@ -12,10 +12,12 @@ use App\Modules\QualityModule\Enums\CalibrationParticipantStatus;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Enums\EvaluationPurpose;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
+use App\Modules\QualityModule\Enums\InteractionSourceType;
 use App\Modules\QualityModule\Exceptions\CalibrationSessionExistsException;
 use App\Modules\QualityModule\Models\CalibrationParticipant;
 use App\Modules\QualityModule\Models\CalibrationSession;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Models\Interaction;
 use App\Modules\QualityModule\Services\QualityAccessService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
@@ -44,7 +46,22 @@ final class CreateCalibrationSessionAction
                 throw new InvalidArgumentException('La evaluación de origen debe estar completada.');
             }
 
-            if ($evaluation->call_record_id === null || $evaluation->form_version_id === null) {
+            if ($evaluation->interaction_id === null && $evaluation->call_record_id !== null) {
+                $evaluation->interaction_id = Interaction::firstOrCreate(
+                    ['source_type' => InteractionSourceType::Acd->value, 'call_record_id' => $evaluation->call_record_id, 'manual_interaction_id' => null],
+                    [
+                        'agent_employee_id' => $evaluation->employee_id,
+                        'queue_id' => $evaluation->queue_id,
+                        'call_started_at' => $evaluation->dtcall ?? now(),
+                        'call_duration_seconds' => 0,
+                        'metadata_source' => 'acd',
+                        'created_by_user_id' => $evaluation->evaluator_id,
+                    ],
+                )->id;
+                $evaluation->save();
+            }
+
+            if ($evaluation->interaction_id === null || $evaluation->form_version_id === null) {
                 throw new InvalidArgumentException('La evaluación no tiene interacción o formulario asociado.');
             }
 
@@ -105,6 +122,7 @@ final class CreateCalibrationSessionAction
                     'type' => $dto->type,
                     'status' => $status,
                     'call_record_id' => $evaluation->call_record_id,
+                    'interaction_id' => $evaluation->interaction_id,
                     'employee_id' => $evaluation->employee_id,
                     'queue_id' => $evaluation->queue_id,
                     'source_evaluation_id' => $evaluation->id,

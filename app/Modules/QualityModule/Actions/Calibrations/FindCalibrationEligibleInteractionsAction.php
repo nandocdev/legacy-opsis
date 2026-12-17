@@ -30,7 +30,7 @@ final class FindCalibrationEligibleInteractionsAction
         $query = Evaluation::query()
             ->operational()
             ->where('status', EvaluationStatus::Completed->value)
-            ->whereNotNull('call_record_id')
+            ->where(fn ($query) => $query->whereNotNull('interaction_id')->orWhereNotNull('call_record_id'))
             ->whereNotNull('form_version_id')
             ->whereNotIn('id', $activeSources)
             ->whereHas('formVersion', fn ($formVersion) => $formVersion

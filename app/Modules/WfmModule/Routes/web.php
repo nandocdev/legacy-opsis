@@ -14,6 +14,7 @@ use App\Modules\WfmModule\Livewire\ManagerApprovals;
 use App\Modules\WfmModule\Livewire\ManageScheduledActivities;
 use App\Modules\WfmModule\Livewire\ManageScheduleExceptions;
 use App\Modules\WfmModule\Livewire\ManageSchedules;
+use App\Modules\WfmModule\Livewire\MyDashboard;
 use App\Modules\WfmModule\Livewire\MyDay;
 use App\Modules\WfmModule\Livewire\MySchedule;
 use App\Modules\WfmModule\Livewire\MyTeam;
@@ -34,6 +35,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->group(function () {
     // Autogestión (Operador)
+    Route::get('/my-dashboard', MyDashboard::class)->name('my-dashboard');
     Route::get('/my-schedule/{week?}/{day?}', MySchedule::class)->name('my-schedule');
     Route::get('/my-day', MyDay::class)->name('my-day');
     Route::get('/my-team', MyTeam::class)->name('my-team');

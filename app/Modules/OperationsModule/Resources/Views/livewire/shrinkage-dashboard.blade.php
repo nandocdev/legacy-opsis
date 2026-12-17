@@ -1,4 +1,4 @@
-<div class="py-2 px-4 space-y-6 bg-slate-50 min-h-screen">
+<div class="py-2 px-4 space-y-6">
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-4 bg-white py-2 rounded-md shadow-sm border border-slate-200">
         <div>
             <flux:heading size="xl" level="1" class="flex items-center gap-2">

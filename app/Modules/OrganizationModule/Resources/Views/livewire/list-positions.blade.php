@@ -30,7 +30,7 @@
                 <flux:table.row :key="$position->id">
                     <flux:table.cell class="font-medium text-slate-900">{{ $position->name }}</flux:table.cell>
                     <flux:table.cell class="text-xs tabular-nums text-slate-700">{{ $position->position_code }}</flux:table.cell>
-                    <flux:table.cell class="text-xs text-slate-700">{{ $position->department->name }}</flux:table.cell>
+                    <flux:table.cell class="text-xs text-slate-700">{{ $position->department?->name ?? $position->organizationalUnit?->name ?? '—' }}</flux:table.cell>
                     <flux:table.cell>
                         <x-wfm.agent-status :status="$position->is_active ? 'available' : 'offline'" :label="$position->is_active ? 'Activa' : 'Inactiva'" size="xs" />
                     </flux:table.cell>

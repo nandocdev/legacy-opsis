@@ -13,10 +13,19 @@ final class CreateLeaveRequestAction
 {
     /**
      * Crea una nueva solicitud de permiso de forma transaccional.
+     * Adapta flujo existente: valida reglas RIP antes de persistir.
+     *
+     * @param  array{kinship_group?: int, is_first_marriage?: bool, dg_exception?: bool}  $context
      */
-    public function execute(CreateLeaveRequestDTO $dto, int $userId): LeaveRequest
+    public function execute(CreateLeaveRequestDTO $dto, int $userId, array $context = []): LeaveRequest
     {
-        return DB::transaction(function () use ($dto, $userId) {
+        return DB::transaction(function () use ($dto, $userId, $context) {
+            if (in_array(strtolower($dto->type), ['vacation', 'vacaciones'], true)) {
+                app(ValidateVacationRequestAction::class)->execute($dto, $context);
+            } else {
+                app(ValidateLeaveRequestRulesAction::class)->execute($dto, $context);
+            }
+
             $leave = LeaveRequest::create([
                 'employee_id' => $dto->employeeId,
                 'type' => $dto->type,

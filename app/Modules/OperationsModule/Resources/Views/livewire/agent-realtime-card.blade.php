@@ -1,43 +1,30 @@
 <div wire:poll.15s>
-    {{-- Card de Estado Real --}}
-    <flux:card class="relative overflow-hidden group shadow-sm border border-slate-200 bg-white rounded-md">
-        <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
-            <flux:icon icon="signal" class="size-20" />
-        </div>
-        
-        <div class="flex items-center justify-between mb-4">
-            <flux:text size="xs" class="uppercase font-semibold text-slate-500 tracking-wider">Tiempo Real</flux:text>
-            <flux:badge size="sm" :color="$adherence->color" variant="subtle" class="animate-pulse rounded-md">
-                {{ $adherence->label }}
-            </flux:badge>
-        </div>
-        
-        <div class="flex items-center gap-4">
-            <div class="size-12 rounded-md flex items-center justify-center shadow-inner" style="background-color: {{ ($realtime->color_hex ?? '#6b7280') . '20' }}">
-                <flux:icon icon="user-circle" class="size-8" style="color: {{ $realtime->color_hex ?? '#6b7280' }}" />
+    <x-wfm.widget title="Tiempo real" description="Estado actual y actividad planificada" icon="signal">
+        <x-slot:actions>
+            <span class="badge-wfm-{{ ($adherence->color ?? '') === 'green' ? 'adherente' : (($adherence->color ?? '') === 'red' ? 'no-adherente' : 'neutral') }}">
+                {{ $adherence->label ?? 'Sin estado' }}
+            </span>
+        </x-slot:actions>
+
+        <div class="flex items-center gap-3">
+            <div class="h-11 w-11 rounded flex items-center justify-center shrink-0" style="border-radius:6px; background-color: {{ ($realtime->color_hex ?? '#64748b') . '1A' }}; border: 1px solid {{ ($realtime->color_hex ?? '#64748b') . '40' }}">
+                <flux:icon name="user-circle" class="h-6 w-6" style="color: {{ $realtime->color_hex ?? '#64748b' }}" />
             </div>
-            
-            <div>
-                <flux:heading size="lg" class="font-bold">
-                    {{ $realtime->display_name ?? 'Desconectado' }}
-                </flux:heading>
-                <flux:text size="sm" class="font-mono text-slate-700">
+            <div class="min-w-0 flex-1">
+                <p class="type-headline-md text-slate-900 truncate">{{ $realtime->display_name ?? 'Desconectado' }}</p>
+                <p class="type-body-dense text-slate-500 tabular-nums">
                     {{ ($realtime->last_changed_at ?? null) ? \Carbon\Carbon::parse($realtime->last_changed_at)->diffForHumans() : 'Sin actividad reciente' }}
-                </flux:text>
+                </p>
             </div>
         </div>
 
-        <div class="mt-8 pt-8 border-t border-slate-200 dark:border-slate-800">
-            <div class="flex items-center justify-between">
-                <flux:text size="xs" class="uppercase font-bold text-slate-400">Actividad Planificada</flux:text>
-                <flux:text size="xs" class="font-mono text-slate-500">{{ now()->format('H:i') }}</flux:text>
+        <div class="mt-3 pt-3 border-t border-wfm-hairline space-y-1">
+            <div class="flex items-center justify-between gap-2">
+                <span class="type-label-caps text-slate-500">Actividad planificada</span>
+                <span class="type-body-dense tabular-nums text-slate-500">{{ now()->format('H:i') }}</span>
             </div>
-            <flux:heading size="sm" class="mt-1 text-slate-700">
-                {{ $expected['label'] ?? 'Sin actividad' }}
-            </flux:heading>
-            <flux:text size="xs" class="mt-1 text-slate-700">
-                {{ $adherence->description }}
-            </flux:text>
+            <p class="type-body-dense font-semibold text-slate-800">{{ $expected['label'] ?? 'Sin actividad' }}</p>
+            <p class="type-body-dense text-slate-500">{{ $adherence->description ?? '' }}</p>
         </div>
-    </flux:card>
+    </x-wfm.widget>
 </div>

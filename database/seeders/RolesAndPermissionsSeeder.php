@@ -308,6 +308,8 @@ class RolesAndPermissionsSeeder extends Seeder
             'quality.coaching.view',
             'quality.coaching.manage',
             'quality.analytics.view',
+            'quality.assignments.view',
+            'quality.assignments.manage',
             'quality.access.all',
 
             // Workflows Module
@@ -408,8 +410,6 @@ class RolesAndPermissionsSeeder extends Seeder
             'menu.reports',
             'wfm.realtime.view',
             'wfm.availability.view',
-            'wfm.planning.manage',
-            'wfm.intraday.assign',
             'wfm.leaves.manage',
             'schedules.view_own',
             'schedules.view_team',
@@ -523,6 +523,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.criteria.view',
                 'quality.forms.view',
                 'quality.redflags.view',
+                'quality.assignments.view',
             ],
             'quality-supervisor' => [
                 'quality.evaluations.view',
@@ -547,6 +548,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.forms.view',
                 'quality.redflags.view',
                 'quality.analytics.view',
+                'quality.assignments.view',
             ],
             'quality-coordinator' => [
                 'quality.evaluations.view',
@@ -574,6 +576,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.forms.view',
                 'quality.redflags.view',
                 'quality.analytics.view',
+                'quality.assignments.view',
+                'quality.assignments.manage',
                 'quality.access.all',
             ],
             'quality-admin' => [
@@ -607,6 +611,8 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.redflags.view',
                 'quality.redflags.manage',
                 'quality.analytics.view',
+                'quality.assignments.view',
+                'quality.assignments.manage',
                 'quality.access.all',
             ],
             'auditor' => [
@@ -620,6 +626,7 @@ class RolesAndPermissionsSeeder extends Seeder
                 'quality.calibrations.result.view',
                 'quality.coaching.view',
                 'quality.analytics.view',
+                'quality.assignments.view',
                 'quality.access.all',
                 'reports.export',
             ],

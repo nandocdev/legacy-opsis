@@ -28,8 +28,8 @@ readonly class CategoryDTO
             slug: $data['slug'] ?? str($data['name'])->slug()->toString(),
             description: $data['description'] ?? null,
             color: $data['color'] ?? '#3B82F6',
-            is_active: $data['is_active'] ?? true,
-            sort_order: $data['sort_order'] ?? 0,
+            is_active: (bool) ($data['is_active'] ?? true),
+            sort_order: (int) ($data['sort_order'] ?? 0),
         );
     }
 }

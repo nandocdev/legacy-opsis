@@ -134,12 +134,12 @@
                 <table class="w-full min-w-[880px] text-left border-collapse text-sm">
                     <thead>
                         <tr class="border-b bg-slate-50 sticky top-0 z-10">
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer" wire:click="sortBy('agent')">Agente {{ $sortField === 'agent' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Organización</th>
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Programado / Real</th>
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Adherencia</th>
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500">Alertas</th>
-                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 text-right cursor-pointer" wire:click="sortBy('duration')">Duración {{ $sortField === 'duration' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('agent')">Agente {{ $sortField === 'agent' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('organization')">Organización {{ $sortField === 'organization' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('scheduled')">Programado / Real {{ $sortField === 'scheduled' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('adherence')">Adherencia {{ $sortField === 'adherence' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('alerts')">Alertas {{ $sortField === 'alerts' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
+                            <th class="py-2 px-3 font-semibold text-[10px] uppercase tracking-wider text-slate-500 text-right cursor-pointer hover:text-slate-800 select-none" wire:click="sortBy('duration')">Duración {{ $sortField === 'duration' ? ($sortDirection === 'asc' ? '↑' : '↓') : '' }}</th>
                             <th class="py-2 px-3"></th>
                         </tr>
                     </thead>

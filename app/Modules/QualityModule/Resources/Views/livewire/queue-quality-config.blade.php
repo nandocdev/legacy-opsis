@@ -93,6 +93,11 @@
                                 </option>
                             @endforeach
                         </flux:select>
+                        <flux:select wire:model="samplingMode" label="Modo de muestreo">
+                            @foreach(App\Modules\QualityModule\Enums\SamplingMode::cases() as $mode)
+                                <option value="{{ $mode->value }}">{{ $mode->label() }}</option>
+                            @endforeach
+                        </flux:select>
                         <div class="flex items-end">
                             <flux:switch wire:model="samplingActive" label="Muestreo activo" />
                         </div>
@@ -150,13 +155,19 @@
                             Existe una contradicción entre la estrategia de la cola y la meta de muestreo activa para el período.
                         </flux:callout>
                     @endif
+                    <div class="flex items-center gap-2">
+                        <flux:badge size="sm" color="sky">{{ $compliance['sampling_mode_label'] ?? 'ACD' }}</flux:badge>
+                        @if($compliance['is_declared'] ?? false)
+                            <flux:badge size="sm" color="amber">Cumplimiento declarado</flux:badge>
+                        @endif
+                    </div>
                     <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
                         <x-wfm.kpi label="Meta del período" :value="$compliance['target']" />
                         <x-wfm.kpi label="Completadas" :value="$compliance['completed']" color="success" />
                         <x-wfm.kpi label="En progreso" :value="$compliance['in_progress']" color="info" />
                         <x-wfm.kpi label="Por iniciar" :value="$compliance['pending_to_start']" color="warning" />
-                        <x-wfm.kpi label="Cumplimiento" :value="$compliance['compliance'] !== null ? $compliance['compliance'].'%' : '—'" color="info" />
-                        <x-wfm.kpi label="Disponibles" :value="$compliance['available']" />
+                        <x-wfm.kpi label="{{ ($compliance['is_declared'] ?? false) ? 'Cumplimiento (declarado)' : 'Cumplimiento' }}" :value="$compliance['compliance'] !== null ? $compliance['compliance'].'%' : '—'" color="info" />
+                        <x-wfm.kpi label="Disponibles" :value="$compliance['available'] ?? '—'" />
                     </div>
                 @endif
 

@@ -1,51 +1,49 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm"
-    wire:poll.300s>
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Adherencia por Equipo
-        </h3>
-    </div>
-    <div class="overflow-x-auto pb-2">
+<x-wfm.widget title="Adherencia por equipo" description="Porcentaje de adherencia por hora y equipo" icon="squares-2x2" wire:poll.300s>
+    <div class="overflow-x-auto pb-1">
         <div class="min-w-max">
-            <!-- Header -->
             <div class="flex items-center gap-1 mb-2">
-                <div class="w-40 shrink-0"></div>
+                <div class="w-40 shrink-0 type-label-caps text-slate-500">Equipo</div>
                 @foreach ($hours as $h)
-                    <div class="w-8 text-center text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                        {{ sprintf('%02d', $h) }}
-                    </div>
+                    <div class="w-8 text-center type-label-caps text-slate-400">{{ sprintf('%02d', $h) }}</div>
                 @endforeach
             </div>
-            <div class="space-y-1">
-                @foreach ($rows as $row)
-                    <div class="flex items-center gap-1">
-                        <div class="w-40 shrink-0 pr-2 leading-tight" title="{{ $row['name'] }}">
-                            <div class="text-xs font-semibold text-zinc-800 dark:text-zinc-200 truncate">{{ $row['name'] }}
-                            </div>
+
+            <div class="space-y-1" role="table" aria-label="Mapa de adherencia por equipo y hora">
+                @forelse ($rows as $row)
+                    <div class="flex items-center gap-1" role="row">
+                        <div class="w-40 shrink-0 pr-2 leading-tight" role="rowheader" title="{{ $row['name'] }}">
+                            <div class="type-body-dense font-semibold text-slate-800 truncate">{{ $row['name'] }}</div>
                             @if ($row['coordinator'])
-                                <div class="text-[10px] text-zinc-400 dark:text-zinc-500 truncate">{{ $row['coordinator'] }}
-                                </div>
+                                <div class="text-[10px] text-slate-500 truncate">{{ $row['coordinator'] }}</div>
                             @endif
                         </div>
                         @foreach ($row['hours'] as $cell)
-                            <div class="w-8 h-8 rounded-sm flex items-center justify-center {{ $cell['class'] }}">
-                                @if ($cell['value'] !== null)
-                                    <span
-                                        class="text-[10px] font-bold text-white">{{ $cell['value'] >= 100 ? '99' : number_format($cell['value'], 0) }}</span>
-                                @endif
+                            @php
+                                $cellClass = $cell['value'] === null
+                                    ? 'bg-slate-100 text-slate-400 border border-slate-200'
+                                    : ($cell['value'] >= 85 ? 'bg-emerald-500 text-white' : ($cell['value'] >= 70 ? 'bg-amber-400 text-slate-900' : 'bg-rose-500 text-white'));
+                                $label = $cell['value'] === null ? 'Sin dato' : $cell['value'] . '%';
+                            @endphp
+                            <div class="w-8 h-8 rounded-sm flex items-center justify-center {{ $cellClass }}" role="cell"
+                                title="{{ $row['name'] }} {{ sprintf('%02d:00', $cell['hour']) }}: {{ $label }}"
+                                aria-label="{{ $row['name'] }} {{ sprintf('%02d:00', $cell['hour']) }} {{ $label }}">
+                                <span class="text-[10px] font-bold tabular-nums">{{ $cell['value'] === null ? '—' : number_format($cell['value'], 0) }}</span>
                             </div>
                         @endforeach
                     </div>
-                @endforeach
+                @empty
+                    <x-wfm.empty icon="squares-2x2" message="Sin datos de adherencia" description="No hay equipos o métricas disponibles para la fecha seleccionada." />
+                @endforelse
             </div>
         </div>
     </div>
 
-    <div
-        class="flex items-center gap-4 mt-4 pt-3 border-t border-zinc-100 dark:border-zinc-700 text-[10px] text-zinc-500 font-medium">
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span> ≥85%</span>
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-500"></span> 70-84%</span>
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span> &lt;70%</span>
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-zinc-200 dark:bg-zinc-700"></span>
-            S/D</span>
-    </div>
-</div>
+    <x-slot:footer>
+        <div class="flex flex-wrap items-center gap-4 type-body-dense text-slate-500">
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500" aria-hidden="true"></span>≥85% Adherente</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true"></span>70-84% Advertencia</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-rose-500" aria-hidden="true"></span>&lt;70% Crítico</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-slate-200 border border-slate-300" aria-hidden="true"></span>Sin dato</span>
+        </div>
+    </x-slot:footer>
+</x-wfm.widget>

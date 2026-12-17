@@ -1,28 +1,35 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm" wire:poll.30s>
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Estado Operacional</h3>
-        <span class="text-xs font-medium text-zinc-500">Total: {{ $total }} agentes</span>
-    </div>
-    
-    <div class="space-y-3">
-        @foreach ($statuses as $status)
-            <div class="flex items-center gap-4">
-                <span class="w-20 text-xs font-medium text-zinc-700 dark:text-zinc-300">{{ $status['label'] }}</span>
-                <div class="flex-1 flex items-center">
-                    <div class="bg-zinc-100 dark:bg-zinc-700 h-6 flex items-center justify-end px-2 transition-all duration-500 {{ $status['color'] }} rounded-sm"
-                         style="width: {{ max(2, $status['pct']) }}%">
-                    </div>
-                    <span class="ml-2 text-xs font-bold text-zinc-800 dark:text-zinc-200 w-8">{{ $status['count'] }}</span>
-                </div>
-                <span class="w-12 text-right text-xs text-zinc-500 dark:text-zinc-400">{{ $status['pct'] }}%</span>
-            </div>
-        @endforeach
-    </div>
+<x-wfm.widget title="Estado operativo" description="Distribución actual de agentes conectados" icon="signal" wire:poll.60s>
+    @php
+        $totalConnected = max(1, (int) $total);
+    @endphp
 
-    @if($offlineCount > 0)
-        <div class="mt-3 pt-3 border-t border-zinc-100 dark:border-zinc-700 flex items-center justify-between text-xs">
-            <span class="text-zinc-500 dark:text-zinc-400">Desconectados</span>
-            <span class="font-bold text-zinc-400">{{ $offlineCount }}</span>
+    <div class="space-y-3">
+        <div class="flex h-3 overflow-hidden rounded-full border border-wfm-hairline bg-wfm-soft" role="img" aria-label="Distribución de estados operativos">
+            @foreach ($statuses as $status)
+                @if($status['count'] > 0)
+                    <div class="{{ $status['color'] }}" style="width: {{ max(($status['count'] / $totalConnected) * 100, 0) }}%" title="{{ $status['label'] }}: {{ $status['count'] }}"></div>
+                @endif
+            @endforeach
         </div>
-    @endif
-</div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            @foreach ($statuses as $status)
+                <div class="flex items-center justify-between gap-2 rounded border border-wfm-hairline px-2.5 py-2" style="border-radius:4px">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="h-2.5 w-2.5 rounded-sm shrink-0 {{ $status['color'] }}" aria-hidden="true"></span>
+                        <span class="type-body-dense text-slate-700 truncate">{{ $status['label'] }}</span>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="type-data text-slate-900">{{ $status['count'] }}</span>
+                        <span class="type-body-dense text-slate-400 ml-1">{{ $status['pct'] }}%</span>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+
+        <div class="flex items-center justify-between border-t border-wfm-hairline pt-2.5 text-xs text-slate-500">
+            <span>Total conectados: <strong class="text-slate-800 tabular-nums">{{ $total }}</strong></span>
+            <span>Fuera de línea: <strong class="text-slate-800 tabular-nums">{{ $offlineCount }}</strong></span>
+        </div>
+    </div>
+</x-wfm.widget>

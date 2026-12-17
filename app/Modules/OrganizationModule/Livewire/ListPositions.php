@@ -62,7 +62,7 @@ class ListPositions extends Component
     public function getPositionsQuery(): Builder
     {
         return Position::query()
-            ->with('department.directorate')
+            ->with(['department.directorate', 'organizationalUnit'])
             ->when($this->search, fn (Builder $query) => $query->where('name', 'ilike', '%'.$this->search.'%')
                 ->orWhere('description', 'ilike', '%'.$this->search.'%'))
             ->when($this->departmentFilter, fn (Builder $query) => $query->where('department_id', $this->departmentFilter))

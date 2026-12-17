@@ -123,6 +123,18 @@
                 </div>
             </x-wfm.section>
 
+            <x-wfm.section title="Origen de la interacción">
+                <div class="space-y-2 text-xs">
+                    <div class="flex justify-between"><span class="text-slate-500">Tipo de origen</span><flux:badge size="sm" color="sky">{{ $result['origin']['source_label'] ?? 'ACD automático' }}</flux:badge></div>
+                    <div class="flex justify-between"><span class="text-slate-500">Metadata</span><span>{{ $result['origin']['metadata_source'] ?? 'acd' }}</span></div>
+                    @if(! empty($result['origin']['clip_checksum']))
+                        <div class="flex justify-between"><span class="text-slate-500">Checksum</span><span class="font-mono">{{ \Illuminate\Support\Str::limit($result['origin']['clip_checksum'], 16) }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Archivo OBS</span><span>{{ $result['origin']['source_file'] ?? '—' }}</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">Rango</span><span class="font-mono">{{ $result['origin']['source_range'] ?? '—' }}</span></div>
+                    @endif
+                </div>
+            </x-wfm.section>
+
             <x-wfm.section title="Hallazgos críticos">
                 <div class="space-y-2">
                     @forelse($evaluation->redFlags as $finding)

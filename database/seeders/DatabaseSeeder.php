@@ -38,6 +38,7 @@ class DatabaseSeeder extends Seeder
             OperationalSettingsSeeder::class,
             VacacionesSeeder::class,
             KnowledgeBaseSeeder::class,
+            DocumentationWikiSeeder::class,
             IncidentTypeSeeder::class,
             UsersPerRoleSeeder::class,
         ]);

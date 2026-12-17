@@ -1,80 +1,51 @@
-<flux:card>
-    <div class="flex items-center justify-between mb-8">
-        <flux:heading size="lg">Estado de Colas ({{ $this->isHistorical ? 'Histórico' : 'Realtime' }})</flux:heading>
-        <flux:badge variant="subtle" class="rounded-md">ACD Data</flux:badge>
-    </div>
-
-    <div class="space-y-4">
-        <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left">
-                <thead
-                    class="sticky top-0 z-10 text-xs text-slate-500 uppercase bg-slate-50 dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700">
-                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors duration-150">
-                        <th class="px-4 py-2">Cola</th>
-                        <th class="px-4 py-2 text-center">Espera</th>
-                        <th class="px-4 py-2 text-center">Hablando</th>
-                        <th class="px-4 py-2 text-center text-blue-600">Recibidas</th>
-                        <th class="px-4 py-2 text-center text-green-600">Atendidas</th>
-                        <th class="px-4 py-2 text-center text-red-600">Aband.</th>
-                        <th class="px-4 py-2 text-center">T. Máx. Espera</th>
-                        <th class="px-4 py-2 text-center">SL %</th>
+<x-wfm.widget title="Estado de colas" :description="$this->isHistorical ? 'Datos históricos' : 'Datos en tiempo real'" icon="queue-list" :flush="true">
+    <div class="overflow-x-auto">
+        <table class="w-full min-w-[760px] border-collapse">
+            <thead class="bg-wfm-canvas border-b border-wfm-hairline">
+                <tr>
+                    <th scope="col" class="table-wfm-head-cell text-left">Cola</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">Espera</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">Hablando</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">Recibidas</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">Atendidas</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">Aband.</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">T. máx. espera</th>
+                    <th scope="col" class="table-wfm-head-cell text-right">SL %</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-wfm-hairline bg-white">
+                @forelse($queueStats as $queue)
+                    @php
+                        $slColor = ($queue['sl'] ?? 0) < 80 ? 'text-rose-700 bg-rose-50 border-rose-200' : (($queue['sl'] ?? 0) < 90 ? 'text-amber-700 bg-amber-50 border-amber-200' : 'text-emerald-700 bg-emerald-50 border-emerald-200');
+                    @endphp
+                    <tr class="table-wfm-row-hover transition-colors">
+                        <td class="table-wfm-cell font-semibold text-slate-900">{{ $queue['name'] }}</td>
+                        <td class="table-wfm-cell-numeric text-slate-700">{{ $this->isHistorical ? '—' : $queue['waiting'] }}</td>
+                        <td class="table-wfm-cell-numeric text-slate-700">{{ $this->isHistorical ? '—' : $queue['talking'] }}</td>
+                        <td class="table-wfm-cell-numeric text-slate-700">{{ number_format($queue['received'] ?? 0) }}</td>
+                        <td class="table-wfm-cell-numeric text-slate-700">{{ number_format($queue['handled'] ?? 0) }}</td>
+                        <td class="table-wfm-cell-numeric {{ ($queue['abandoned'] ?? 0) > 0 ? 'text-rose-700 font-semibold' : 'text-slate-700' }}">{{ number_format($queue['abandoned'] ?? 0) }}</td>
+                        <td class="table-wfm-cell-numeric text-slate-700">
+                            @if($this->isHistorical || $queue['name'] === 'LLAMADAS DIRECTAS / SALIENTES' || !isset($queue['lwt']))
+                                —
+                            @else
+                                {{ sprintf('%02d:%02d', floor($queue['lwt'] / 60), $queue['lwt'] % 60) }}
+                            @endif
+                        </td>
+                        <td class="table-wfm-cell text-right">
+                            <span class="inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-semibold tabular-nums {{ $slColor }}" style="border-radius:3px">
+                                {{ round($queue['sl'] ?? 0, 0) }}%
+                            </span>
+                        </td>
                     </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-                    @forelse($queueStats as $queue)
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors duration-150">
-                            <td class="px-4 py-2 font-semibold text-slate-900 dark:text-slate-100">
-                                {{ $queue['name'] }}
-                            </td>
-                            <td class="px-4 py-2 text-center font-bold">
-                                @if($this->isHistorical)
-                                    <flux:badge color="zinc" variant="subtle" class="rounded-md">
-                                        -
-                                    </flux:badge>
-                                @else
-                                    <flux:badge
-                                        :color="$queue['status'] === 'danger' ? 'red' : ($queue['status'] === 'warning' ? 'amber' : 'green')"
-                                        variant="subtle" class="rounded-md">
-                                        {{ $queue['waiting'] }}
-                                    </flux:badge>
-                                @endif
-                            </td>
-                            <td class="px-4 py-2 text-center text-blue-600 font-bold">
-                                {{ $this->isHistorical ? '-' : $queue['talking'] }}
-                            </td>
-                            <td class="px-4 py-2 text-center text-slate-600 dark:text-slate-400">
-                                {{ $queue['received'] }}
-                            </td>
-                            <td class="px-4 py-2 text-center text-green-600 dark:text-green-400 font-medium">
-                                {{ $queue['handled'] }}
-                            </td>
-                            <td class="px-4 py-2 text-center text-red-600 dark:text-red-400 font-medium">
-                                {{ $queue['abandoned'] }}
-                            </td>
-                            <td class="px-4 py-2 text-center font-mono text-xs text-slate-500">
-                                @if($this->isHistorical || $queue['name'] === 'LLAMADAS DIRECTAS / SALIENTES' || !isset($queue['lwt']))
-                                    -
-                                @else
-                                    {{ sprintf('%02d:%02d', floor($queue['lwt'] / 60), $queue['lwt'] % 60) }}
-                                @endif
-                            </td>
-                            <td class="px-4 py-2 text-center">
-                                <flux:badge
-                                    :color="$queue['sl'] < 80 ? 'red' : ($queue['sl'] < 90 ? 'amber' : 'green')"
-                                    variant="outline" size="sm" class="rounded-md">
-                                    {{ round($queue['sl'], 0) }}%
-                                </flux:badge>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors duration-150">
-                            <td colspan="8" class="px-4 py-8 text-center text-slate-500">
-                                No hay actividad de llamadas registrada para esta fecha.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
+                @empty
+                    <tr>
+                        <td colspan="8">
+                            <x-wfm.empty icon="queue-list" message="Sin actividad de colas" description="No hay actividad de llamadas registrada para esta fecha." />
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
-</flux:card>
+</x-wfm.widget>

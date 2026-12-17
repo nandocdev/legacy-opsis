@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\AnalyticsModule\Jobs;
 
+use App\Modules\AnalyticsModule\Models\AnalyticsProcessingRun;
 use App\Modules\ConnectModule\Models\AgentCallPerformance;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\OperationsModule\Models\AgentIntervalMetric;
@@ -63,18 +64,34 @@ final class RefreshDataMartJob implements ShouldQueue
 
         Log::info("Refreshing DataMart from {$start->toDateString()} to {$end->toDateString()}");
 
-        DB::transaction(function () use ($start, $end): void {
-            if (DB::getDriverName() === 'pgsql') {
-                DB::statement("SELECT pg_advisory_xact_lock(hashtext('analytics:refresh_datamart'))");
-            }
+        // Propietario del run principal (Fase 4, addendum A2).
+        // Si otro worker ya corre el mismo proceso y período, el índice
+        // parcial 'running' rechaza la fila y el job reintenta.
+        $run = AnalyticsProcessingRun::start('datamart', $start, $end, 'scheduler', [
+            'start' => $start->toDateTimeString(),
+            'end' => $end->toDateTimeString(),
+        ]);
 
-            $this->refreshDimensions();
-            $this->refreshFactCalls($start, $end);
-            $this->refreshFactSchedule($start, $end);
-            $this->refreshFactQuality($start, $end);
-            $this->refreshFactAbsence($start, $end);
-            $this->refreshFactAgentInterval($start, $end);
-        });
+        try {
+            DB::transaction(function () use ($start, $end): void {
+                if (DB::getDriverName() === 'pgsql') {
+                    DB::statement("SELECT pg_advisory_xact_lock(hashtext('analytics:refresh_datamart'))");
+                }
+
+                $this->refreshDimensions();
+                $this->refreshFactCalls($start, $end);
+                $this->refreshFactSchedule($start, $end);
+                $this->refreshFactQuality($start, $end);
+                $this->refreshFactAbsence($start, $end);
+                $this->refreshFactAgentInterval($start, $end);
+            });
+
+            $run->finish();
+        } catch (\Throwable $e) {
+            $run->fail(substr($e->getMessage(), 0, 2000));
+
+            throw $e;
+        }
 
         Log::info('DataMart refresh completed');
     }
@@ -383,7 +400,7 @@ final class RefreshDataMartJob implements ShouldQueue
         Evaluation::query()
             ->operational()
             ->whereBetween('dteval', [$start->toDateString(), $end->toDateString()])
-            ->with(['employee', 'queue'])
+            ->with(['employee', 'queue', 'interaction'])
             ->chunk(100, function ($evaluations): void {
                 $batch = [];
                 foreach ($evaluations as $ev) {
@@ -397,6 +414,9 @@ final class RefreshDataMartJob implements ShouldQueue
                         'dim_team_id' => $ctx['team_id'],
                         'organizational_unit_id' => $ctx['organizational_unit_id'],
                         'source_evaluation_id' => $ev->id,
+                        'interaction_id' => $ev->interaction_id,
+                        'source_type' => $ev->interaction?->source_type?->value,
+                        'metadata_source' => $ev->interaction?->metadata_source,
                         'score' => $ev->score_final ?? $ev->score,
                         'max_score' => $ev->max_score_applicable ?? 100,
                         'score_pct' => ($ev->score_final ?? $ev->score) !== null
@@ -411,19 +431,26 @@ final class RefreshDataMartJob implements ShouldQueue
                     'fact_quality',
                     $batch,
                     ['source_evaluation_id'],
-                    ['dim_team_id', 'organizational_unit_id', 'score', 'score_pct']
+                    ['dim_team_id', 'organizational_unit_id', 'score', 'score_pct', 'interaction_id', 'source_type', 'metadata_source']
                 );
             });
     }
 
+    /**
+     * Sincronización controlada de ausencias (Fase 4, addendum A4).
+     *
+     * Upsert idempotente por (fecha, empleado, source_*) + borrado controlado
+     * de obsoletos, todo dentro de la transacción del run: un fallo intermedio
+     * revierte sin pérdida y un reproceso no duplica.
+     */
     private function refreshFactAbsence(CarbonInterface $start, CarbonInterface $end): void
     {
         $startDim = (int) str_replace('-', '', $start->toDateString());
         $endDim = (int) str_replace('-', '', $end->toDateString());
 
-        DB::table('fact_absence')
+        $before = (int) DB::table('fact_absence')
             ->whereBetween('dim_date_id', [$startDim, $endDim])
-            ->delete();
+            ->count();
 
         $exceptions = ScheduleException::with(['employee', 'reason'])
             ->whereDate('start_at', '<=', $end->toDateString())
@@ -490,8 +517,52 @@ final class RefreshDataMartJob implements ShouldQueue
         }
 
         if ($batch !== []) {
-            DB::table('fact_absence')->insert($batch);
+            $this->upsertFact(
+                'fact_absence',
+                $batch,
+                ['dim_date_id', 'dim_employee_id', 'source_exception_id', 'source_leave_id'],
+                ['dim_team_id', 'dim_department_id', 'organizational_unit_id', 'reason_name', 'duration_minutes', 'is_full_day', 'is_excused']
+            );
         }
+
+        $this->deleteObsoleteAbsences($startDim, $endDim, $batch);
+
+        $after = (int) DB::table('fact_absence')
+            ->whereBetween('dim_date_id', [$startDim, $endDim])
+            ->count();
+
+        if ($batch !== [] && $after === 0) {
+            throw new \RuntimeException('fact_absence quedó vacía tras sincronizar un período con fuentes.');
+        }
+
+        if ($after < $before) {
+            Log::warning("fact_absence: {$before} → {$after} registros en rango [{$startDim}, {$endDim}] (obsoletos depurados).");
+        }
+    }
+
+    /**
+     * Elimina solo los hechos del rango cuyas fuentes ya no existen.
+     * Listas vacías + batch vacío = fuentes sin registros: depura el rango.
+     */
+    private function deleteObsoleteAbsences(int $startDim, int $endDim, array $batch): void
+    {
+        $exceptionIds = collect($batch)->pluck('source_exception_id')->filter()->unique()->values()->all();
+        $leaveIds = collect($batch)->pluck('source_leave_id')->filter()->unique()->values()->all();
+
+        DB::table('fact_absence')
+            ->whereBetween('dim_date_id', [$startDim, $endDim])
+            ->where(function ($q) use ($exceptionIds, $leaveIds): void {
+                $q->where(function ($q) use ($exceptionIds): void {
+                    $exceptionIds === []
+                        ? $q->whereNotNull('source_exception_id')
+                        : $q->whereNotNull('source_exception_id')->whereNotIn('source_exception_id', $exceptionIds);
+                })->orWhere(function ($q) use ($leaveIds): void {
+                    $leaveIds === []
+                        ? $q->whereNotNull('source_leave_id')
+                        : $q->whereNotNull('source_leave_id')->whereNotIn('source_leave_id', $leaveIds);
+                });
+            })
+            ->delete();
     }
 
     private function refreshFactAgentInterval(CarbonInterface $start, CarbonInterface $end): void

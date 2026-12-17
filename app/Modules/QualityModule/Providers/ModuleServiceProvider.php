@@ -6,6 +6,7 @@ namespace App\Modules\QualityModule\Providers;
 
 use App\Modules\QualityModule\Console\Commands\BootstrapFormsCommand;
 use App\Modules\QualityModule\Console\Commands\ImportCsvCriteriaCommand;
+use App\Modules\QualityModule\Console\Commands\ImportLegacyDatasetCommand;
 use App\Modules\QualityModule\Console\Commands\SeedQualityData;
 use App\Modules\QualityModule\Events\CalibrationCreated;
 use App\Modules\QualityModule\Events\CoachingCommitmentAssigned;
@@ -41,6 +42,7 @@ use App\Modules\QualityModule\Livewire\CriteriaShow;
 use App\Modules\QualityModule\Livewire\EvaluationIndex;
 use App\Modules\QualityModule\Livewire\EvaluationResult;
 use App\Modules\QualityModule\Livewire\EvaluationStation;
+use App\Modules\QualityModule\Livewire\EvaluatorAssignmentIndex;
 use App\Modules\QualityModule\Livewire\FeedbackForm;
 use App\Modules\QualityModule\Livewire\FormBuilder;
 use App\Modules\QualityModule\Livewire\FormForm;
@@ -61,9 +63,11 @@ use App\Modules\QualityModule\Models\CoachingCommitment;
 use App\Modules\QualityModule\Models\CoachingSession;
 use App\Modules\QualityModule\Models\Criteria;
 use App\Modules\QualityModule\Models\Evaluation;
+use App\Modules\QualityModule\Models\EvaluatorAssignment;
 use App\Modules\QualityModule\Models\Feedback;
 use App\Modules\QualityModule\Models\Form;
 use App\Modules\QualityModule\Models\ImprovementPlan;
+use App\Modules\QualityModule\Models\ManualInteraction;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use App\Modules\QualityModule\Models\RedFlagCriteria;
 use App\Modules\QualityModule\Observers\EvaluationObserver;
@@ -74,9 +78,11 @@ use App\Modules\QualityModule\Policies\CoachingCommitmentPolicy;
 use App\Modules\QualityModule\Policies\CoachingSessionPolicy;
 use App\Modules\QualityModule\Policies\CriteriaPolicy;
 use App\Modules\QualityModule\Policies\EvaluationPolicy;
+use App\Modules\QualityModule\Policies\EvaluatorAssignmentPolicy;
 use App\Modules\QualityModule\Policies\FeedbackPolicy;
 use App\Modules\QualityModule\Policies\FormPolicy;
 use App\Modules\QualityModule\Policies\ImprovementPlanPolicy;
+use App\Modules\QualityModule\Policies\ManualInteractionPolicy;
 use App\Modules\QualityModule\Policies\QueueConfigurationPolicy;
 use App\Modules\QualityModule\Policies\RedFlagPolicy;
 use App\Modules\QualityModule\Repositories\EloquentCriteriaRepository;
@@ -127,6 +133,7 @@ class ModuleServiceProvider extends ServiceProvider
     private function registerLivewireComponents(): void
     {
         Livewire::component('quality.evaluation-index', EvaluationIndex::class);
+        Livewire::component('quality.evaluator-assignment-index', EvaluatorAssignmentIndex::class);
         Livewire::component('quality.evaluation-station', EvaluationStation::class);
         Livewire::component('quality.evaluation-result', EvaluationResult::class);
         Livewire::component('quality.feedback-form', FeedbackForm::class);
@@ -161,6 +168,8 @@ class ModuleServiceProvider extends ServiceProvider
     private function registerPolicies(): void
     {
         Gate::policy(Evaluation::class, EvaluationPolicy::class);
+        Gate::policy(EvaluatorAssignment::class, EvaluatorAssignmentPolicy::class);
+        Gate::policy(ManualInteraction::class, ManualInteractionPolicy::class);
         Gate::policy(Criteria::class, CriteriaPolicy::class);
         Gate::policy(Feedback::class, FeedbackPolicy::class);
         Gate::policy(CalibrationLog::class, CalibrationPolicy::class);
@@ -224,6 +233,7 @@ class ModuleServiceProvider extends ServiceProvider
             $this->commands([
                 SeedQualityData::class,
                 ImportCsvCriteriaCommand::class,
+                ImportLegacyDatasetCommand::class,
                 BootstrapFormsCommand::class,
             ]);
         }

@@ -1,33 +1,36 @@
-<div class="bg-white dark:bg-zinc-800 rounded-md border border-zinc-200 dark:border-zinc-700 p-4 shadow-sm" wire:poll.120s>
-    <div class="flex items-center justify-between mb-4 pb-2 border-b border-zinc-100 dark:border-zinc-700">
-        <h3 class="text-sm font-semibold text-zinc-900 dark:text-white uppercase tracking-wider">Equipos</h3>
-    </div>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-3">
+<x-wfm.widget title="Rendimiento por equipo" description="Ocupación, adherencia y llamadas del día" icon="user-group" wire:poll.120s>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
         @forelse ($teams as $team)
+            @php
+                $occColor = $team['occupancy'] >= 85 ? 'text-emerald-700' : ($team['occupancy'] >= 70 ? 'text-amber-700' : ($team['occupancy'] > 0 ? 'text-rose-700' : 'text-slate-400'));
+                $adhColor = $team['adherence'] >= 90 ? 'text-emerald-700' : ($team['adherence'] >= 80 ? 'text-amber-700' : ($team['adherence'] > 0 ? 'text-rose-700' : 'text-slate-400'));
+            @endphp
             <a href="{{ Route::has('operations.team-performance-summary') ? route('operations.team-performance-summary', ['team' => $team['id']]) : '#' }}"
-               class="block p-3 rounded-md border border-zinc-200 dark:border-zinc-700 bg-zinc-50/50 dark:bg-zinc-700/30 hover:border-blue-300 dark:hover:border-blue-700 transition-colors"
-               wire:navigate>
-                <p class="text-xs font-semibold text-zinc-900 dark:text-zinc-100 truncate mb-2">{{ $team['name'] }}</p>
-                <div class="space-y-1">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] text-zinc-500 font-medium">Occupancy</span>
-                        <span class="text-xs font-bold {{ $team['occupancyClass'] }}">{{ $team['occupancy'] }}%</span>
-                    </div>
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] text-zinc-500 font-medium">Adherencia</span>
-                        <span class="text-xs font-bold text-zinc-700 dark:text-zinc-300">{{ $team['adherence'] }}%</span>
-                    </div>
+               class="block rounded border border-wfm-hairline bg-wfm-canvas/40 p-3 hover:border-wfm-strong hover:bg-white transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-wfm-operational"
+               style="border-radius:4px" wire:navigate>
+                <div class="flex items-start justify-between gap-2 mb-2">
+                    <p class="type-body-dense font-semibold text-slate-900 truncate">{{ $team['name'] }}</p>
+                    <span class="type-body-dense text-slate-500 tabular-nums shrink-0">{{ $team['members'] }} ag.</span>
                 </div>
+                <dl class="grid grid-cols-3 gap-2">
+                    <div>
+                        <dt class="type-label-caps text-slate-400">Occ</dt>
+                        <dd class="type-data {{ $occColor }}">{{ $team['occupancy'] > 0 ? $team['occupancy'] . '%' : '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-400">Adh</dt>
+                        <dd class="type-data {{ $adhColor }}">{{ $team['adherence'] > 0 ? $team['adherence'] . '%' : '—' }}</dd>
+                    </div>
+                    <div>
+                        <dt class="type-label-caps text-slate-400">Llam.</dt>
+                        <dd class="type-data text-slate-800">{{ number_format($team['calls']) }}</dd>
+                    </div>
+                </dl>
             </a>
         @empty
-            <div class="col-span-2 lg:col-span-3 rounded-md border border-dashed border-zinc-200 dark:border-zinc-700 p-6 text-center">
-                <p class="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-                    Sin métricas para la fecha seleccionada.
-                </p>
-                <p class="text-[10px] text-zinc-400 dark:text-zinc-500 mt-1">
-                    Las métricas de intervalo se generan cada 15 minutos cuando hay un horario publicado.
-                </p>
+            <div class="sm:col-span-2">
+                <x-wfm.empty icon="user-group" message="Sin métricas de equipos" description="Las métricas de intervalo se generan cada 15 minutos cuando hay horario publicado." />
             </div>
         @endforelse
     </div>
-</div>
+</x-wfm.widget>
