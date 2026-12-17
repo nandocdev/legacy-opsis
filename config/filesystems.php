@@ -43,6 +43,7 @@ return [
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),
+            // 'root' => storage_path('/mnt/DATA/opsis_storage'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
             'throw' => false,
@@ -65,6 +66,7 @@ return [
         'external' => [ // o el nombre que prefieras, ej: 'nas', 'data'
             'driver' => 'local',
             'root' => env('EXTERNAL_STORAGE_PATH', '/mnt/DATA/opsis_storage'),
+            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'serve' => false,
             'throw' => false,
             'report' => false,
@@ -85,6 +87,7 @@ return [
 
     'links' => [
         public_path('storage') => storage_path('app/public'),
+        // public_path('storage') => env('EXTERNAL_STORAGE_PATH', '/mnt/DATA/opsis_storage'),
     ],
 
 ];
