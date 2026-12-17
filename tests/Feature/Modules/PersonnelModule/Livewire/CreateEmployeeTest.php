@@ -42,6 +42,34 @@ it('renders the create employee form', function () {
         ->assertStatus(200);
 });
 
+it('shades the minimum required fields to create an employee', function () {
+    $component = Livewire::test(CreateEmployee::class);
+    $html = $component->html();
+
+    expect(substr_count($html, '!bg-sky-50'))->toBeGreaterThanOrEqual(12)
+        ->and(strpos($html, 'form.user_id'))->toBeLessThan(strpos($html, 'form.username'))
+        ->and($html)->toMatch('/<input(?=[^>]*wire:model="form\.username")(?=[^>]*\breadonly\b)[^>]*>/s');
+
+    $component
+        ->assertSee('Los campos sombreados son obligatorios para crear el empleado.')
+        ->assertSee('Fecha de nacimiento *')
+        ->assertSee('Unidad Organizacional *');
+});
+
+it('autocompleta username, nombre, apellido y email al seleccionar un usuario', function () {
+    $selectedUser = User::factory()->create([
+        'name' => 'Juan Carlos Pérez',
+        'email' => 'juan.perez@empresa.com',
+    ]);
+
+    Livewire::test(CreateEmployee::class)
+        ->set('form.user_id', $selectedUser->id)
+        ->assertSet('form.username', 'juan.perez')
+        ->assertSet('form.first_name', 'Juan')
+        ->assertSet('form.last_name', 'Carlos Pérez')
+        ->assertSet('form.email', 'juan.perez@empresa.com');
+});
+
 it('validates required fields', function () {
     Livewire::test(CreateEmployee::class)
         ->call('save')
@@ -54,6 +82,7 @@ it('validates required fields', function () {
 
 it('creates an employee with valid data', function () {
     Livewire::test(CreateEmployee::class)
+        ->set('form.user_id', $this->user->id)
         ->set('form.employee_number', 'EMP001')
         ->set('form.username', 'jdoe')
         ->set('form.first_name', 'John')
@@ -61,7 +90,6 @@ it('creates an employee with valid data', function () {
         ->set('form.email', 'john@example.com')
         ->set('form.birth_date', '1990-01-01')
         ->set('form.gender', 'M')
-        ->set('form.user_id', $this->user->id)
         ->set('form.hire_date', now()->toDateString())
         ->set('form.department_id', $this->department->id)
         ->set('form.organizational_unit_id', $this->unit->id)
