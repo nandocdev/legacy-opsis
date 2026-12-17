@@ -28,7 +28,7 @@ class DocumentationWikiSeeder extends Seeder
             if ($author === null) {
                 $author = User::factory()->create([
                     'name' => 'Supervisor WFM',
-                    'email' => 'supervisor_wfm@css.gob.pa',
+                    'email' => 'admin_wfm@css.gob.pa',
                 ]);
             }
 
