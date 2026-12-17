@@ -35,6 +35,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('/mnt/DATA/opsis_storage'),
+            'root' => storage_path('/mnt/DATA/opsis_storage'),
             'serve' => true,
             'throw' => false,
             'report' => false,
