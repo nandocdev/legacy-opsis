@@ -400,7 +400,7 @@ final class RefreshDataMartJob implements ShouldQueue
         Evaluation::query()
             ->operational()
             ->whereBetween('dteval', [$start->toDateString(), $end->toDateString()])
-            ->with(['employee', 'queue'])
+            ->with(['employee', 'queue', 'interaction'])
             ->chunk(100, function ($evaluations): void {
                 $batch = [];
                 foreach ($evaluations as $ev) {
@@ -414,6 +414,9 @@ final class RefreshDataMartJob implements ShouldQueue
                         'dim_team_id' => $ctx['team_id'],
                         'organizational_unit_id' => $ctx['organizational_unit_id'],
                         'source_evaluation_id' => $ev->id,
+                        'interaction_id' => $ev->interaction_id,
+                        'source_type' => $ev->interaction?->source_type?->value,
+                        'metadata_source' => $ev->interaction?->metadata_source,
                         'score' => $ev->score_final ?? $ev->score,
                         'max_score' => $ev->max_score_applicable ?? 100,
                         'score_pct' => ($ev->score_final ?? $ev->score) !== null
@@ -428,7 +431,7 @@ final class RefreshDataMartJob implements ShouldQueue
                     'fact_quality',
                     $batch,
                     ['source_evaluation_id'],
-                    ['dim_team_id', 'organizational_unit_id', 'score', 'score_pct']
+                    ['dim_team_id', 'organizational_unit_id', 'score', 'score_pct', 'interaction_id', 'source_type', 'metadata_source']
                 );
             });
     }

@@ -1,6 +1,8 @@
 @php
     $editable = $evaluation->status->isEditable() && (! $isCalibration || $canSubmitCalibration);
     $call = $evaluation->callRecord;
+    $interaction = $evaluation->relationLoaded('interaction') ? $evaluation->interaction : null;
+    $originLabel = $interaction?->source_type?->label() ?? 'ACD automático';
     $backUrl = $isCalibration && $calibrationSessionId
         ? route('quality.calibrations.show', $calibrationSessionId)
         : route('quality.evaluations.index');
@@ -49,6 +51,20 @@
         <div class="space-y-4">
             <x-wfm.section title="Contexto de la interacción">
                 <div class="space-y-3 text-sm">
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Origen</span>
+                        <flux:badge size="sm" color="sky">{{ $originLabel }}</flux:badge>
+                    </div>
+                    @if($interaction?->manualInteraction)
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Rango OBS</span>
+                            <span class="text-right font-mono">{{ $interaction->manualInteraction->source_time_range ?? '—' }}</span>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <span class="text-slate-500">Checksum</span>
+                            <span class="text-right font-mono text-xs">{{ \Illuminate\Support\Str::limit($interaction->clip_checksum ?? '', 16) }}</span>
+                        </div>
+                    @endif
                     @if($isCalibration)
                         <div class="flex justify-between gap-3">
                             <span class="text-slate-500">Sesión</span>
@@ -87,9 +103,15 @@
             </x-wfm.section>
 
             <x-wfm.section title="Grabación / recurso">
-                <flux:text size="xs" class="text-slate-400">
-                    No hay una grabación reproducible asociada a esta interacción en el sistema.
-                </flux:text>
+                @if($interaction?->file_id)
+                    <flux:text size="xs" class="text-slate-400">
+                        Clip QA (FilesystemModule) · {{ $interaction->manualInteraction?->source_file_path ?? 'OBS' }} · {{ $interaction->manualInteraction?->source_time_range ?? '' }}
+                    </flux:text>
+                @else
+                    <flux:text size="xs" class="text-slate-400">
+                        No hay una grabación reproducible asociada a esta interacción en el sistema.
+                    </flux:text>
+                @endif
             </x-wfm.section>
 
             <x-wfm.section title="Notas del evaluador">

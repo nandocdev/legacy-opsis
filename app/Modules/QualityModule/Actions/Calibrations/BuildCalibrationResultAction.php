@@ -180,6 +180,8 @@ final class BuildCalibrationResultAction
                 'employee_team' => $session->employee?->team?->name,
                 'queue' => $session->queue?->name,
                 'call_record_id' => $session->call_record_id,
+                'interaction_id' => $session->interaction_id,
+                'source_type' => $session->interaction?->source_type?->value,
                 'form' => $session->formVersion?->form?->name,
                 'form_version' => $session->formVersion?->version,
                 'facilitator' => $session->facilitator?->name,

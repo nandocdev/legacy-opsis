@@ -97,7 +97,7 @@ final class CheckCalibrationSessionSubmissionReadinessAction
             return 'La evaluación no usa la versión congelada de la sesión.';
         }
 
-        if ($evaluation->call_record_id !== $session->call_record_id) {
+        if ($evaluation->interaction_id !== $session->interaction_id) {
             return 'La evaluación no corresponde a la interacción de la sesión.';
         }
 

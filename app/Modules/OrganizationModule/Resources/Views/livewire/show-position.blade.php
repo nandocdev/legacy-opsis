@@ -29,19 +29,29 @@
                     <div>
                         <dt class="type-label-caps text-slate-500">Departamento</dt>
                         <dd class="mt-1">
-                            <flux:link href="{{ route('organization.departments.show', $position->department) }}"
-                                variant="link" class="text-wfm-operational hover:underline" wire:navigate>
-                                {{ $position->department->name }}
-                            </flux:link>
+                            @if($position->department)
+                                <flux:link href="{{ route('organization.departments.show', $position->department) }}"
+                                    variant="link" class="text-wfm-operational hover:underline" wire:navigate>
+                                    {{ $position->department->name }}
+                                </flux:link>
+                            @elseif($position->organizationalUnit)
+                                <span class="text-slate-900">{{ $position->organizationalUnit->name }}</span>
+                            @else
+                                <span class="text-slate-500">—</span>
+                            @endif
                         </dd>
                     </div>
                     <div>
                         <dt class="type-label-caps text-slate-500">Dirección</dt>
                         <dd class="mt-1">
-                            <flux:link href="{{ route('organization.directorates.show', $position->department->directorate) }}"
-                                variant="link" class="text-wfm-operational hover:underline" wire:navigate>
-                                {{ $position->department->directorate->name }}
-                            </flux:link>
+                            @if($position->department?->directorate)
+                                <flux:link href="{{ route('organization.directorates.show', $position->department->directorate) }}"
+                                    variant="link" class="text-wfm-operational hover:underline" wire:navigate>
+                                    {{ $position->department->directorate->name }}
+                                </flux:link>
+                            @else
+                                <span class="text-slate-500">—</span>
+                            @endif
                         </dd>
                     </div>
                     <div>

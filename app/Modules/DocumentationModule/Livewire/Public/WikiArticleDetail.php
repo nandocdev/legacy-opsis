@@ -13,7 +13,7 @@ class WikiArticleDetail extends Component
 
     public function mount(string $slug)
     {
-        $this->article = WikiArticle::published()->where('slug', $slug)->firstOrFail();
+        $this->article = WikiArticle::published()->with(['categories', 'author'])->where('slug', $slug)->firstOrFail();
 
         // Incrementar contador de vistas de forma simple
         $this->article->increment('view_count');

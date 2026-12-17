@@ -1,0 +1,4 @@
+"id","criterio","puntaje","descripción"
+1,¿Contestó en los primeros 5 segundos?,3,Contestar antes de 5 segundos.
+2,¿Brindó el saludo correctamente?,5,Saludo completo con identificación.
+3,¿Personalizó la atención?,5,Uso del nombre del usuario.

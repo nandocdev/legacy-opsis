@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Actions\Queue;
 
 use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\QualityModule\Enums\SamplingMode;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Modules\QualityModule\Models\FormVersion;
 use App\Modules\QualityModule\Models\QueueConfiguration;
@@ -23,6 +24,7 @@ final class ConfigureQueueQualityAction
         bool $isActive = true,
         SamplingStrategy $strategy = SamplingStrategy::Manual,
         array $validity = [],
+        SamplingMode $mode = SamplingMode::Acd,
     ): QueueConfiguration {
         if (! $strategy->isSupported()) {
             throw new InvalidArgumentException("La estrategia '{$strategy->label()}' aún no está disponible para configuración.");
@@ -35,7 +37,7 @@ final class ConfigureQueueQualityAction
             throw new InvalidArgumentException('La fecha de vigencia final debe ser posterior o igual a la inicial.');
         }
 
-        return DB::transaction(function () use ($queueId, $formVersionId, $isActive, $strategy, $validFrom, $validTo) {
+        return DB::transaction(function () use ($queueId, $formVersionId, $isActive, $strategy, $validFrom, $validTo, $mode) {
             $queue = CallQueue::findOrFail($queueId);
 
             if (! $queue->is_quality_evaluable) {
@@ -72,6 +74,7 @@ final class ConfigureQueueQualityAction
                 [
                     'form_version_id' => $formVersionId,
                     'sampling_strategy' => $strategy,
+                    'sampling_mode' => $mode,
                     'is_active' => $isActive,
                     'valid_from' => $validFrom,
                     'valid_to' => $validTo,

@@ -27,6 +27,7 @@ class CalibrationSession extends BaseModel
         'type',
         'status',
         'call_record_id',
+        'interaction_id',
         'employee_id',
         'queue_id',
         'source_evaluation_id',
@@ -61,6 +62,11 @@ class CalibrationSession extends BaseModel
     public function callRecord(): BelongsTo
     {
         return $this->belongsTo(CallRecord::class, 'call_record_id');
+    }
+
+    public function interaction(): BelongsTo
+    {
+        return $this->belongsTo(Interaction::class, 'interaction_id');
     }
 
     public function employee(): BelongsTo

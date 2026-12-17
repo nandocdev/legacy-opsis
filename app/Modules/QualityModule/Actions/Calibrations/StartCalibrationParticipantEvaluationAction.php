@@ -37,6 +37,7 @@ final class StartCalibrationParticipantEvaluationAction
                 'formVersion',
                 'employee',
                 'callRecord',
+                'interaction',
             ])->lockForUpdate()->findOrFail($session->id);
 
             $lockedParticipant = CalibrationParticipant::with(['session', 'evaluation'])
@@ -76,7 +77,7 @@ final class StartCalibrationParticipantEvaluationAction
             }
 
             if ($sourceEvaluation->form_version_id !== $lockedSession->form_version_id
-                || $sourceEvaluation->call_record_id !== $lockedSession->call_record_id) {
+                || $sourceEvaluation->interaction_id !== $lockedSession->interaction_id) {
                 throw new InvalidArgumentException('El formulario o la interacción no coinciden con la evaluación de origen.');
             }
 
@@ -87,6 +88,7 @@ final class StartCalibrationParticipantEvaluationAction
             $evaluation = Evaluation::create([
                 'queue_id' => $lockedSession->queue_id,
                 'call_record_id' => $lockedSession->call_record_id,
+                'interaction_id' => $lockedSession->interaction_id,
                 'form_version_id' => $lockedSession->form_version_id,
                 'evaluation_purpose' => EvaluationPurpose::Calibration,
                 'employee_id' => $lockedSession->employee_id,
@@ -157,7 +159,7 @@ final class StartCalibrationParticipantEvaluationAction
             throw new InvalidArgumentException('La evaluación no usa el formulario congelado de la sesión.');
         }
 
-        if ($evaluation->call_record_id !== $participant->session?->call_record_id) {
+        if ($evaluation->interaction_id !== $participant->session?->interaction_id) {
             throw new InvalidArgumentException('La evaluación no corresponde a la interacción de la sesión.');
         }
 

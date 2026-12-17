@@ -7,6 +7,7 @@ use App\Modules\AnalyticsModule\Jobs\RefreshDataMartJob;
 use App\Modules\ConnectModule\Actions\EnsureRealtimeSyncChainsAction;
 use App\Modules\ConnectModule\Jobs\CiscoSync;
 use App\Modules\OperationsModule\Jobs\AggregateIntervalMetricsJob;
+use App\Modules\QualityModule\Jobs\PurgeExpiredQualityClipsJob;
 use App\Modules\QualityModule\Jobs\RecalculateQueueStats;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Inspiring;
@@ -50,6 +51,11 @@ Schedule::command('operations:reconcile-attendance')
 // Quality Module: Recalcular estadísticas de colas
 Schedule::job(new RecalculateQueueStats)
     ->daily()
+    ->withoutOverlapping();
+
+// Quality Module: Purgar clips vencidos (retention_until)
+Schedule::job(new PurgeExpiredQualityClipsJob)
+    ->dailyAt('03:00')
     ->withoutOverlapping();
 
 // WFM: Limpiar asignaciones temporales expiradas (swap de turnos)

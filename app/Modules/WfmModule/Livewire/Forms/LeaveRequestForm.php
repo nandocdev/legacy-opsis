@@ -22,10 +22,12 @@ final class LeaveRequestForm extends Form
 
     /**
      * Reglas de validación dinámicas basadas en el estado del formulario.
+     * Tipos RIP: cuatrimestral/compensatorio (legacy) + enfermedad_no_profesional/duelo/matrimonio/paternidad/gremial/extraordinaria/tesis/estudio/cita_medica/citacion.
      */
     public function rules(): array
     {
         return [
+            'type' => 'required|string|in:cuatrimestral,compensatorio,enfermedad_no_profesional,duelo,matrimonio,paternidad,permiso_jefe,gremial,extraordinaria,estudio,tesis,cita_medica,citacion,vacation,vacaciones',
             'date' => 'required|date|after_or_equal:today',
             'startTime' => 'required_if:isFullDay,false',
             'endTime' => 'required_if:isFullDay,false',

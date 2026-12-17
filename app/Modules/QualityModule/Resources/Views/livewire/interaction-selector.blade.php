@@ -22,6 +22,41 @@
         <flux:callout color="red" icon="exclamation-triangle">{{ $errorMessage }}</flux:callout>
     @endif
 
+    <flux:card class="space-y-3">
+        <flux:heading size="sm">Modo de origen</flux:heading>
+        <div class="flex flex-wrap gap-2">
+            <flux:button size="sm" variant="{{ $mode === 'acd' ? 'primary' : 'ghost' }}" wire:click="selectMode('acd')">Desde ACD</flux:button>
+            <flux:button size="sm" variant="{{ $mode === 'clip_acd' ? 'primary' : 'ghost' }}" wire:click="selectMode('clip_acd')">Clip + ACD</flux:button>
+            <flux:button size="sm" variant="{{ $mode === 'clip_manual' ? 'primary' : 'ghost' }}" wire:click="selectMode('clip_manual')">Clip manual</flux:button>
+        </div>
+        @if($mode !== 'acd')
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <flux:input type="file" wire:model="clip" label="Clip OBS (mp4/webm/mov/mp3/wav, máx 200MB)" />
+                <flux:select wire:model.live="manualQueueId" label="Cola CSQ_* evaluable *" placeholder="Seleccione cola">
+                    @foreach($queues as $queue)
+                        <option value="{{ $queue->id }}">{{ $queue->name }}</option>
+                    @endforeach
+                </flux:select>
+                @if($mode === 'clip_manual')
+                    <flux:input type="number" wire:model="manualAgentId" label="ID agente (employees) *" />
+                    <flux:input type="datetime-local" wire:model="manualCallStartedAt" label="Fecha/hora llamada *" />
+                @else
+                    <flux:input type="number" wire:model="manualCallRecordId" label="ID call_record ACD *" />
+                @endif
+                <flux:select wire:model="clipClassification" label="Clasificación *">
+                    <option value="internal">Interno</option>
+                    <option value="confidential">Confidencial</option>
+                    <option value="pii">PII</option>
+                </flux:select>
+                <flux:input type="date" wire:model="clipRetentionUntil" label="Retener hasta" />
+                <flux:input wire:model="clipConsentReference" label="Referencia de consentimiento" />
+            </div>
+            <div class="flex justify-end">
+                <flux:button wire:click="startManualClip" variant="primary" icon="arrow-up-tray" wire:loading.attr="disabled">Subir clip e iniciar evaluación</flux:button>
+            </div>
+        @endif
+    </flux:card>
+
     @if($statusMessage)
         <flux:callout color="blue" icon="information-circle">{{ $statusMessage }}</flux:callout>
     @endif
@@ -39,6 +74,12 @@
                         </flux:badge>
                     @else
                         <flux:badge color="zinc">Sin configuración</flux:badge>
+                    @endif
+                    @if($compliance !== null)
+                        <flux:badge color="sky">{{ $compliance['sampling_mode_label'] ?? 'ACD' }}</flux:badge>
+                        @if($compliance['is_declared'] ?? false)
+                            <flux:badge color="amber">Declarado</flux:badge>
+                        @endif
                     @endif
                 </div>
 

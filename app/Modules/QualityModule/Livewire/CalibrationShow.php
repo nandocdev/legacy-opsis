@@ -313,6 +313,7 @@ class CalibrationShow extends Component
             'employee.team',
             'queue',
             'formVersion.form',
+            'interaction.manualInteraction',
             'sourceEvaluation.evaluator',
             'facilitator',
             'creator',

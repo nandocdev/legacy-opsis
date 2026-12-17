@@ -183,7 +183,7 @@ final class BuildCalibrationComparisonAction
             throw CalibrationComparisonNotAvailableException::forInvalidData('una evaluación usa otra versión del formulario.');
         }
 
-        if ($evaluation->call_record_id !== $session->call_record_id
+        if ($evaluation->interaction_id !== $session->interaction_id
             || $evaluation->employee_id !== $session->employee_id) {
             throw CalibrationComparisonNotAvailableException::forInvalidData('una evaluación no corresponde a la interacción de la sesión.');
         }
