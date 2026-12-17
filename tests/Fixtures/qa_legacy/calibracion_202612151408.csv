@@ -1,0 +1,4 @@
+"id","logeval","logcoor","logsuper","loguser","dtcall","tmcall","dteval","tmeval","tycall","preg1","preg2","preg3","preg4","preg5","score","redflag","callobs","feed","dtfeed","tmfeed","obsfeed","chlogcoor","chscore","chnwscore","chobs","dtch","tmch"
+201,eeval,coord1,super1,aprueba,2024-07-23,"06:17:00",2024-07-24,"10:00:00",CM-Tr,3,5,5,0,0,13,,Sesión de calibración uno.,0,3000-01-01,"00:00:00",,---,13,0,,3000-01-01,"00:00:00"
+202,eeval2,coord1,super1,aprueba,2024-07-23,"06:17:00",2024-07-24,"11:00:00",CM-Tr,3,0,5,0,0,8,,Sesión de calibración dos.,0,3000-01-01,"00:00:00",,---,8,0,,3000-01-01,"00:00:00"
+203,eeval,coord1,super1,aprueba,2024-07-23,"06:17:00",2024-07-24,"13:00:00",CM-Tr,3,5,0,0,0,8,,Doble envío del mismo evaluador.,0,3000-01-01,"00:00:00",,---,8,0,,3000-01-01,"00:00:00"

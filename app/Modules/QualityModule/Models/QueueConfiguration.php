@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\QualityModule\Models;
 
 use App\Modules\ConnectModule\Models\CallQueue;
+use App\Modules\QualityModule\Enums\SamplingMode;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Shared\Models\BaseModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -17,6 +18,7 @@ class QueueConfiguration extends BaseModel
         'queue_id',
         'form_version_id',
         'sampling_strategy',
+        'sampling_mode',
         'is_active',
         'valid_from',
         'valid_to',
@@ -26,6 +28,7 @@ class QueueConfiguration extends BaseModel
     {
         return [
             'sampling_strategy' => SamplingStrategy::class,
+            'sampling_mode' => SamplingMode::class,
             'is_active' => 'boolean',
             'valid_from' => 'date',
             'valid_to' => 'date',

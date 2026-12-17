@@ -88,7 +88,7 @@ final class SaveCalibrationParticipantEvaluationDraftAction
             throw new InvalidArgumentException('La evaluación no usa el formulario congelado de la sesión.');
         }
 
-        if ($evaluation->call_record_id !== $participant->session?->call_record_id) {
+        if ($evaluation->interaction_id !== $participant->session?->interaction_id) {
             throw new InvalidArgumentException('La evaluación no corresponde a la interacción de la sesión.');
         }
 

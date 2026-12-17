@@ -43,7 +43,8 @@ final class BuildAnalyticalBaseQueryAction
             ->when($context->employeeId !== null, fn (Builder $query) => $query->where('employee_id', $context->employeeId))
             ->when($context->teamId !== null, fn (Builder $query) => $query->whereHas('employee', fn (Builder $emp) => $emp->where('team_id', $context->teamId)))
             ->when($context->unitId !== null, fn (Builder $query) => $this->historicalUnits->applyEvaluationInUnit($query, $context->unitId))
-            ->when($context->channelId !== null, fn (Builder $query) => $query->whereHas('queue', fn (Builder $q) => $q->where('channel_id', $context->channelId)));
+            ->when($context->channelId !== null, fn (Builder $query) => $query->whereHas('queue', fn (Builder $q) => $q->where('channel_id', $context->channelId)))
+            ->when($context->sourceType !== null, fn (Builder $query) => $query->whereHas('interaction', fn (Builder $i) => $i->where('source_type', $context->sourceType)));
     }
 
     public function assessComparability(AnalyticalContextDTO $context, ?User $viewer = null): ComparabilityAssessmentDTO

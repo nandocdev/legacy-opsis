@@ -9,6 +9,7 @@ use App\Modules\QualityModule\Actions\Coaching\CreateCoachingSessionAction;
 use App\Modules\QualityModule\DTOs\CreateCoachingSessionDTO;
 use App\Modules\QualityModule\Enums\EvaluationStatus;
 use App\Modules\QualityModule\Models\Evaluation;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class CoachingForm extends Component

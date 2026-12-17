@@ -13,6 +13,7 @@ use App\Modules\CommunicationsModule\Models\Poll;
 use App\Modules\CommunicationsModule\Models\Reaction;
 use App\Modules\CommunicationsModule\Models\Shoutout;
 use App\Modules\PersonnelModule\Models\Employee;
+use Illuminate\Support\Facades\Route;
 use Livewire\Component;
 
 /**
@@ -266,13 +267,72 @@ class Home extends Component
     }
 
     /**
+     * Contenido Markdown sanitizado para el modal de noticia.
+     * Evita XSS almacenado: convierte Markdown y permite solo HTML seguro.
+     */
+    public function safeMarkdown(?string $content): string
+    {
+        if (blank($content)) {
+            return '';
+        }
+
+        $html = (string) str($content)->markdown();
+
+        // Neutraliza vectores comunes: event handlers, javascript:/data: URLs, iframes/objetos.
+        $html = (string) preg_replace('/\son\w+\s*=\s*(["\']).*?\1/i', '', $html);
+        $html = (string) preg_replace('/(href|src|xlink:href)\s*=\s*(["\'])\s*javascript:.*?\2/i', '$1=$2#$2', $html);
+        $html = (string) preg_replace('/(href|src)\s*=\s*(["\'])\s*data:text\/html.*?\2/i', '$1=$2#$2', $html);
+        $html = (string) preg_replace('/<\s*(script|iframe|object|embed|form|input|button|style)[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $html);
+        $html = (string) preg_replace('/<\s*(script|iframe|object|embed)[^>]*\/?>/i', '', $html);
+
+        return strip_tags($html, '<p><br><strong><em><ul><ol><li><blockquote><h1><h2><h3><h4><a><code><pre>');
+    }
+
+    /**
+     * Accesos rápidos institucionales.
+     * Solo rutas existentes (Route::has) y visibles según autenticación.
+     *
+     * @return array<int, array{label: string, icon: string, url: string}>
+     */
+    public function quickLinks(bool $isAuthenticated): array
+    {
+        $candidates = [
+            ['label' => 'Horarios', 'icon' => 'calendar', 'route' => 'schedules.my-schedule', 'auth' => true],
+            ['label' => 'Métricas', 'icon' => 'chart-pie', 'route' => 'dashboard', 'auth' => true],
+            ['label' => 'Soporte', 'icon' => 'lifebuoy', 'route' => 'helpdesk.my-tickets', 'auth' => true],
+            ['label' => 'Descargas', 'icon' => 'folder-arrow-down', 'route' => 'filesystem.download-center', 'auth' => false],
+            ['label' => 'Base de Conocimiento', 'icon' => 'book-open', 'route' => 'knowledge.index', 'auth' => false],
+            ['label' => 'Ayuda', 'icon' => 'question-mark-circle', 'route' => 'documentation.index', 'auth' => false],
+        ];
+
+        $links = [];
+        foreach ($candidates as $item) {
+            if (! Route::has($item['route'])) {
+                continue;
+            }
+            if ($item['auth'] && ! $isAuthenticated) {
+                continue;
+            }
+            $links[] = [
+                'label' => $item['label'],
+                'icon' => $item['icon'],
+                'url' => route($item['route']),
+            ];
+        }
+
+        return array_slice($links, 0, 6);
+    }
+
+    /**
      * Renderizado del componente.
      */
     public function render()
     {
         $isAuthenticated = auth()->check();
+        $user = auth()->user();
 
         $newsItems = News::with('author', 'media', 'comments.user', 'categories')
+            ->withCount(['comments as active_comments_count' => fn ($q) => $q->where('is_active', true)])
             ->withCount('comments')
             ->where('is_active', true)
             ->where('status', 'published')
@@ -286,10 +346,16 @@ class Home extends Component
                     ->orWhere('archive_at', '>', now());
             })
             ->latest('published_at')
-            ->take(4)
+            ->take(8)
             ->get();
 
-        $shoutoutItems = Shoutout::with(['employee.user', 'employee.team', 'reactions', 'media'])
+        $featuredNews = $newsItems->first(fn ($item) => $item->hasMedia('featured_image')) ?? $newsItems->first();
+
+        $importantNotices = $featuredNews
+            ? $newsItems->where('id', '!=', $featuredNews->id)->take(4)
+            : $newsItems->take(4);
+
+        $shoutoutItems = Shoutout::with(['employee.user', 'employee.team', 'employee.position', 'tags', 'reactions', 'media'])
             ->withCount('reactions')
             ->where('is_active', true)
             ->where('status', 'published')
@@ -363,6 +429,13 @@ class Home extends Component
         return view('communications::livewire.home', [
             'isAuthenticated' => $isAuthenticated,
             'newsItems' => $newsItems,
+            'featuredNews' => $featuredNews,
+            'importantNotices' => $importantNotices,
+            'quickLinks' => $this->quickLinks($isAuthenticated),
+            'canCreateShoutout' => $isAuthenticated,
+            'canComment' => $isAuthenticated,
+            'userFirstName' => $user ? (string) str($user->name ?? '')->before(' ') : null,
+            'todayLabel' => now()->translatedFormat('l, d \\d\\e F \\d\\e Y'),
             'shoutoutItems' => $shoutoutItems,
             'activePoll' => $activePoll,
             'hasVotedInActivePoll' => $isAuthenticated && $activePoll !== null
@@ -370,6 +443,7 @@ class Home extends Component
                 : false,
             'selectedNews' => $selectedNews,
             'viewingNews' => $viewingNews,
+            'viewingNewsContent' => $viewingNews ? $this->safeMarkdown($viewingNews->content) : '',
             'recentNotifications' => $recentNotifications,
             'featuredShoutout' => $featuredShoutout,
             'employees' => $employees,

@@ -19,18 +19,18 @@ Pero el punto de partida real no es "un módulo con formularios, feedback y cali
 
 ### Qué cambia respecto a la versión anterior de este documento
 
-| Tema | Versión anterior | Versión ajustada |
-|---|---|---|
-| Fuente de casos de uso | Citaba `modulos-casos-de-uso.md` y `VIEWS_INVENTORY.md` | Esos archivos **no existen en el repositorio**. El catálogo de casos de uso debe crearse en la Fase 0 |
-| Estado del módulo | Asumía formularios, feedback y calibración evolucionables | Se documenta qué existe realmente y qué es nuevo |
-| Red Flags | "Impacto configurable" | Hoy la penalización **se muestra pero no se aplica**; es un bug activo |
-| Calibración | "No debe sobrescribir" | Hoy **sobrescribe** el score original |
-| Colas | "No perpetuar la duplicación" | Se confirma la duplicación y se define el mapeo y el dueño único |
-| Interacción | "Seleccionar interacción" | No existe vínculo con `call_records`; `clip_id` apunta a una tabla inexistente |
-| Navegación | 25 rutas lógicas como objetivo, sin árbol de sidebar consistente | 6 áreas de trabajo; las vistas de contexto no son ítems del sidebar |
-| Analítica | Vista `quality.reports.index` | Se reutiliza ReportingModule para exportar; no se crea un segundo motor de reportes |
-| Diseño visual | Paleta teal propia | Se reutilizan los tokens `wfm-*` existentes (`--color-wfm-tertiary` ya es teal) |
-| Test | "Cobertura validada" | La suite de tests **no corre hoy**; hay que arreglarla antes de tocar QA |
+| Tema                   | Versión anterior                                                 | Versión ajustada                                                                                      |
+| ---------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Fuente de casos de uso | Citaba `modulos-casos-de-uso.md` y `VIEWS_INVENTORY.md`          | Esos archivos **no existen en el repositorio**. El catálogo de casos de uso debe crearse en la Fase 0 |
+| Estado del módulo      | Asumía formularios, feedback y calibración evolucionables        | Se documenta qué existe realmente y qué es nuevo                                                      |
+| Red Flags              | "Impacto configurable"                                           | Hoy la penalización **se muestra pero no se aplica**; es un bug activo                                |
+| Calibración            | "No debe sobrescribir"                                           | Hoy **sobrescribe** el score original                                                                 |
+| Colas                  | "No perpetuar la duplicación"                                    | Se confirma la duplicación y se define el mapeo y el dueño único                                      |
+| Interacción            | "Seleccionar interacción"                                        | No existe vínculo con `call_records`; `clip_id` apunta a una tabla inexistente                        |
+| Navegación             | 25 rutas lógicas como objetivo, sin árbol de sidebar consistente | 6 áreas de trabajo; las vistas de contexto no son ítems del sidebar                                   |
+| Analítica              | Vista `quality.reports.index`                                    | Se reutiliza ReportingModule para exportar; no se crea un segundo motor de reportes                   |
+| Diseño visual          | Paleta teal propia                                               | Se reutilizan los tokens `wfm-*` existentes (`--color-wfm-tertiary` ya es teal)                       |
+| Test                   | "Cobertura validada"                                             | La suite de tests **no corre hoy**; hay que arreglarla antes de tocar QA                              |
 
 ### Tres decisiones bloqueantes
 
@@ -46,35 +46,35 @@ Antes de implementar cualquier vista hay que cerrar:
 
 ### 1.1 Inventario real
 
-| Elemento | Cantidad | Detalle |
-|---|---|---|
-| Rutas | 11 | `php artisan route:list --path=quality` |
-| Componentes Livewire | 10 | Evaluation, Criteria, Queue, Feedback, Calibration, TeamSelector |
-| Vistas Blade | 10 | `Resources/Views/livewire/*.blade.php` |
-| Tablas propias | 10 | `quality_*` |
-| Permisos | 10 | `quality.*` en `RolesAndPermissionsSeeder` |
-| Entradas en el sidebar | 2 | `Calidad > Evaluaciones` y `Nueva Evaluación` |
-| Criterios cargados | 117 | 117 versiones, 117 asignaciones cola-criterio |
-| Red Flags cargados | 11 | Catálogo global, sin asociación por cola |
-| Evaluaciones | 0 | Base local; confirmar volumen en producción |
-| Colas QA | 11 | `quality_queues` (ULID) |
-| Colas Connect | 8 | `call_queues` (bigint), sin `is_quality_evaluable` |
+| Elemento               | Cantidad | Detalle                                                          |
+| ---------------------- | -------- | ---------------------------------------------------------------- |
+| Rutas                  | 11       | `php artisan route:list --path=quality`                          |
+| Componentes Livewire   | 10       | Evaluation, Criteria, Queue, Feedback, Calibration, TeamSelector |
+| Vistas Blade           | 10       | `Resources/Views/livewire/*.blade.php`                           |
+| Tablas propias         | 10       | `quality_*`                                                      |
+| Permisos               | 10       | `quality.*` en `RolesAndPermissionsSeeder`                       |
+| Entradas en el sidebar | 2        | `Calidad > Evaluaciones` y `Nueva Evaluación`                    |
+| Criterios cargados     | 117      | 117 versiones, 117 asignaciones cola-criterio                    |
+| Red Flags cargados     | 11       | Catálogo global, sin asociación por cola                         |
+| Evaluaciones           | 0        | Base local; confirmar volumen en producción                      |
+| Colas QA               | 11       | `quality_queues` (ULID)                                          |
+| Colas Connect          | 8        | `call_queues` (bigint), sin `is_quality_evaluable`               |
 
 ### 1.2 Capacidades reales vs. supuestas
 
-| Afirmación habitual | Realidad verificada | Evidencia |
-|---|---|---|
-| Existe el concepto de formulario | No. Solo criterios sueltos asignados a una cola | `quality_criteria`, `quality_queue_criteria` |
-| Las escalas son configurables | No. El form usa un switch Sí/No | `evaluation-form.blade.php:45-46` |
-| Se soporta parcial / N/A | No | `EvaluationFormData` solo guarda `cumple: bool` |
-| Los Red Flags restan puntos | **No.** `perdida` se muestra pero no se aplica | `StoreEvaluationAction.php:23` vs `evaluation-form.blade.php:73` |
-| La calibración preserva el original | **No.** Sobrescribe `score` y cambia estado | `StoreCalibrationAction.php:21-34` |
-| Feedback es un proceso rastreable | No. Es un `text` por evaluación | `quality_feedback` |
-| La evaluación se vincula a una interacción | No. `clip_id` apunta a `processed_clips`, tabla inexistente | `2026_07_01_000011_add_clip_id...` |
-| El dashboard existe | No. Hay permiso, no ruta ni vista | `quality.dashboard.view` |
-| El scoring alimenta analítica | Roto por tipo de ID | `fact_quality.source_evaluation_id` bigint vs ULID |
-| Las policies limitan por alcance | No. Solo validan permiso global | `EvaluationPolicy.php` |
-| La suite de tests pasa | No. Falla por migración Postgres en SQLite | `tests/TestCase.php` + `AnalyticsModule` |
+| Afirmación habitual                        | Realidad verificada                                         | Evidencia                                                        |
+| ------------------------------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------- |
+| Existe el concepto de formulario           | No. Solo criterios sueltos asignados a una cola             | `quality_criteria`, `quality_queue_criteria`                     |
+| Las escalas son configurables              | No. El form usa un switch Sí/No                             | `evaluation-form.blade.php:45-46`                                |
+| Se soporta parcial / N/A                   | No                                                          | `EvaluationFormData` solo guarda `cumple: bool`                  |
+| Los Red Flags restan puntos                | **No.** `perdida` se muestra pero no se aplica              | `StoreEvaluationAction.php:23` vs `evaluation-form.blade.php:73` |
+| La calibración preserva el original        | **No.** Sobrescribe `score` y cambia estado                 | `StoreCalibrationAction.php:21-34`                               |
+| Feedback es un proceso rastreable          | No. Es un `text` por evaluación                             | `quality_feedback`                                               |
+| La evaluación se vincula a una interacción | No. `clip_id` apunta a `processed_clips`, tabla inexistente | `2026_07_01_000011_add_clip_id...`                               |
+| El dashboard existe                        | No. Hay permiso, no ruta ni vista                           | `quality.dashboard.view`                                         |
+| El scoring alimenta analítica              | Roto por tipo de ID                                         | `fact_quality.source_evaluation_id` bigint vs ULID               |
+| Las policies limitan por alcance           | No. Solo validan permiso global                             | `EvaluationPolicy.php`                                           |
+| La suite de tests pasa                     | No. Falla por migración Postgres en SQLite                  | `tests/TestCase.php` + `AnalyticsModule`                         |
 
 ### 1.3 Bloqueadores P0 (antes de construir vistas)
 
@@ -91,23 +91,23 @@ Antes de implementar cualquier vista hay que cerrar:
 
 ### QA tradicional vs. QA estratégico
 
-| QA tradicional | QA estratégico |
-|---|---|
-| Lista de evaluaciones | Control de calidad continuo |
-| Criterios | Detección de riesgos |
-| Formularios | Identificación de patrones |
-| Calibraciones | Coaching y mejora |
-| Feedback | Trazabilidad e impacto operativo |
+| QA tradicional        | QA estratégico                   |
+| --------------------- | -------------------------------- |
+| Lista de evaluaciones | Control de calidad continuo      |
+| Criterios             | Detección de riesgos             |
+| Formularios           | Identificación de patrones       |
+| Calibraciones         | Coaching y mejora                |
+| Feedback              | Trazabilidad e impacto operativo |
 
 La evaluación individual es una pieza de un flujo mayor. QA debe responder cinco preguntas:
 
-| Pregunta | Capacidad |
-|---|---|
-| ¿Cómo estamos? | Panel de Calidad e indicadores |
-| ¿Qué debemos evaluar? | Muestreo y selección de interacciones |
-| ¿Cómo evaluamos? | Formularios, criterios y scoring |
+| Pregunta                         | Capacidad                             |
+| -------------------------------- | ------------------------------------- |
+| ¿Cómo estamos?                   | Panel de Calidad e indicadores        |
+| ¿Qué debemos evaluar?            | Muestreo y selección de interacciones |
+| ¿Cómo evaluamos?                 | Formularios, criterios y scoring      |
 | ¿Qué hacemos con los resultados? | Feedback, coaching y planes de mejora |
-| ¿Cómo garantizamos consistencia? | Calibración, auditoría y seguimiento |
+| ¿Cómo garantizamos consistencia? | Calibración, auditoría y seguimiento  |
 
 ---
 
@@ -115,21 +115,21 @@ La evaluación individual es una pieza de un flujo mayor. QA debe responder cinc
 
 **Regla:** QA es dueño de la interpretación de calidad; no de las colas, las llamadas, las personas, los reportes, la auditoría ni el sistema de diseño.
 
-| Recurso que QA necesita | Ya existe en | Decisión |
-|---|---|---|
-| Colas y canales | `ConnectModule` → `call_queues`, `channels`, `CallRecord` | QA **consume**. Se agrega `call_queues.is_quality_evaluable`; se elimina `quality_queues` |
-| Interacción / llamada | `ConnectModule` → `call_records` | Se reutiliza `call_record_id`. Se retira `clip_id` o se crea la tabla real de clips |
-| Agente / equipo | `PersonnelModule` → `employees`, `teams` | Se reutiliza. No se replica |
-| Usuarios y roles | `CoreModule` + Spatie | Se reutiliza. **Una sola fuente** de roles/permisos |
-| Exportación PDF/CSV | `ReportingModule` → `GeneratePdfReportAction`, `GenerateXlsReportAction`, `reports.export` | Se reutiliza. QA no crea motor propio de exportación |
-| Auditoría | `AuditModule` → `AuditLog::log()` | Se reutiliza para reapertura, publicación de formularios y acuerdos de calibración |
-| Notificaciones | `Shared\Notifications\BaseNotification` + `EvaluationNotification` | Se reutiliza y se completa |
-| Data mart de calidad | `AnalyticsModule` → `fact_quality`, `DailyKpi.quality_score`, `CalculateDailyKpisAction` | Se reutiliza tras corregir ULID/bigint y `max_score` |
-| Explorador ad-hoc | `OperationsModule` → `DataExplorer` | No se duplica; se enlaza para análisis puntual |
-| Diseño visual | `resources/css/app.css` → tokens `wfm-*` y Flux | Se reutiliza. `--color-wfm-tertiary` (#0d9488) ya es teal |
-| Menú | `MenuHelper::buildItems()` | Se extiende. No se crea otro sistema de navegación |
-| Badges del menú | `MenuDataService` + `menu-item.blade.php` | Se extiende. No se duplica lógica de conteo |
-| Promedios de cola | `QualityModule/Services/ReportService` | Se reutiliza o se mueve a Analytics; no se crea un segundo servicio |
+| Recurso que QA necesita | Ya existe en                                                                               | Decisión                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| Colas y canales         | `ConnectModule` → `call_queues`, `channels`, `CallRecord`                                  | QA **consume**. Se agrega `call_queues.is_quality_evaluable`; se elimina `quality_queues` |
+| Interacción / llamada   | `ConnectModule` → `call_records`                                                           | Se reutiliza `call_record_id`. Se retira `clip_id` o se crea la tabla real de clips       |
+| Agente / equipo         | `PersonnelModule` → `employees`, `teams`                                                   | Se reutiliza. No se replica                                                               |
+| Usuarios y roles        | `CoreModule` + Spatie                                                                      | Se reutiliza. **Una sola fuente** de roles/permisos                                       |
+| Exportación PDF/CSV     | `ReportingModule` → `GeneratePdfReportAction`, `GenerateXlsReportAction`, `reports.export` | Se reutiliza. QA no crea motor propio de exportación                                      |
+| Auditoría               | `AuditModule` → `AuditLog::log()`                                                          | Se reutiliza para reapertura, publicación de formularios y acuerdos de calibración        |
+| Notificaciones          | `Shared\Notifications\BaseNotification` + `EvaluationNotification`                         | Se reutiliza y se completa                                                                |
+| Data mart de calidad    | `AnalyticsModule` → `fact_quality`, `DailyKpi.quality_score`, `CalculateDailyKpisAction`   | Se reutiliza tras corregir ULID/bigint y `max_score`                                      |
+| Explorador ad-hoc       | `OperationsModule` → `DataExplorer`                                                        | No se duplica; se enlaza para análisis puntual                                            |
+| Diseño visual           | `resources/css/app.css` → tokens `wfm-*` y Flux                                            | Se reutiliza. `--color-wfm-tertiary` (#0d9488) ya es teal                                 |
+| Menú                    | `MenuHelper::buildItems()`                                                                 | Se extiende. No se crea otro sistema de navegación                                        |
+| Badges del menú         | `MenuDataService` + `menu-item.blade.php`                                                  | Se extiende. No se duplica lógica de conteo                                               |
+| Promedios de cola       | `QualityModule/Services/ReportService`                                                     | Se reutiliza o se mueve a Analytics; no se crea un segundo servicio                       |
 
 ### Duplicaciones que este rediseño evita explícitamente
 
@@ -201,15 +201,15 @@ Calidad
 
 ### 4.3 Reglas de implementación del menú
 
-| Regla | Detalle |
-|---|---|
-| Permiso del padre | Debe ser un **array OR** con todos los permisos de sus hijos. Hoy el padre exige `quality.evaluations.view` (`MenuHelper.php:131`) y ocultaría Administración a un perfil solo-configuración |
-| Rutas inexistentes | `menu-item.blade.php` cae a `#` si `Route::has()` falla. **No agregar ítems hasta que la ruta exista** |
-| Duplicados | Quitar los ítems de QA de `Administración > Catálogos y Sistema` (`MenuHelper.php:258-260`) en el mismo commit |
-| Estado activo | Cada hoja necesita `pattern` propio. Dos hojas con `quality/evaluaciones*` se iluminan juntas |
-| Badges | El marcado existe solo en hojas; `getSidebarItems($user, $counts)` ignora `$counts`. Cablearlo es trabajo aparte |
-| Submenús anidados | El partial soporta 3 niveles; no usar más |
-| Móvil | El mismo sidebar se usa en móvil (`collapsible="mobile"`). Evitar anidar Evaluaciones |
+| Regla              | Detalle                                                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Permiso del padre  | Debe ser un **array OR** con todos los permisos de sus hijos. Hoy el padre exige `quality.evaluations.view` (`MenuHelper.php:131`) y ocultaría Administración a un perfil solo-configuración |
+| Rutas inexistentes | `menu-item.blade.php` cae a `#` si `Route::has()` falla. **No agregar ítems hasta que la ruta exista**                                                                                       |
+| Duplicados         | Quitar los ítems de QA de `Administración > Catálogos y Sistema` (`MenuHelper.php:258-260`) en el mismo commit                                                                               |
+| Estado activo      | Cada hoja necesita `pattern` propio. Dos hojas con `quality/evaluaciones*` se iluminan juntas                                                                                                |
+| Badges             | El marcado existe solo en hojas; `getSidebarItems($user, $counts)` ignora `$counts`. Cablearlo es trabajo aparte                                                                             |
+| Submenús anidados  | El partial soporta 3 niveles; no usar más                                                                                                                                                    |
+| Móvil              | El mismo sidebar se usa en móvil (`collapsible="mobile"`). Evitar anidar Evaluaciones                                                                                                        |
 
 ### 4.4 Vistas que no son entradas de menú
 
@@ -217,12 +217,12 @@ Calidad
 
 ### 4.5 Impacto en archivos existentes
 
-| Archivo | Cambio |
-|---|---|
-| `app/Shared/Helpers/MenuHelper.php` | Reemplazar bloque Calidad (`:127-136`) y eliminar ítems de QA en Administración (`:258-260`) |
-| `tests/Feature/Helpers/MenuHelperTest.php` | Actualizar labels; el test ya valida rutas existentes y ausencia de duplicados (`:42-53`) |
-| `docs/MENU_Y_ACCESOS.md` | Actualizar sección Calidad y matriz de roles |
-| `app/Shared/Services/MenuDataService.php` | Añadir conteos de QA si se usan badges |
+| Archivo                                    | Cambio                                                                                       |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `app/Shared/Helpers/MenuHelper.php`        | Reemplazar bloque Calidad (`:127-136`) y eliminar ítems de QA en Administración (`:258-260`) |
+| `tests/Feature/Helpers/MenuHelperTest.php` | Actualizar labels; el test ya valida rutas existentes y ausencia de duplicados (`:42-53`)    |
+| `docs/MENU_Y_ACCESOS.md`                   | Actualizar sección Calidad y matriz de roles                                                 |
+| `app/Shared/Services/MenuDataService.php`  | Añadir conteos de QA si se usan badges                                                       |
 
 ---
 
@@ -275,11 +275,11 @@ pending → in_progress → completed → voided
 
 **Estados separados (no mezclar con el anterior):**
 
-| Dimensión | Estados |
-|---|---|
-| Revisión | `none`, `requested`, `in_review`, `approved`, `rejected` |
-| Feedback | `none`, `pending`, `scheduled`, `delivered`, `closed` |
-| Calibración | `none`, `pending`, `in_calibration`, `agreed` |
+| Dimensión   | Estados                                                  |
+| ----------- | -------------------------------------------------------- |
+| Revisión    | `none`, `requested`, `in_review`, `approved`, `rejected` |
+| Feedback    | `none`, `pending`, `scheduled`, `delivered`, `closed`    |
+| Calibración | `none`, `pending`, `in_calibration`, `agreed`            |
 
 La versión anterior mezclaba estos estados en un solo enum; eso es la causa de que hoy `pendiente_calibracion` bloquee el feedback.
 
@@ -310,12 +310,12 @@ Barra persistente: score · progreso · guardar borrador · finalizar
 
 **Escalas por criterio (configurables, no hardcodeadas):**
 
-| Respuesta | Puntaje | Denominador |
-|---|---|---|
-| Cumple | 100% del peso | Sí |
-| Parcial | 50% del peso (configurable) | Sí |
-| No cumple | 0% | Sí |
-| No aplica | Excluido | No |
+| Respuesta | Puntaje                     | Denominador |
+| --------- | --------------------------- | ----------- |
+| Cumple    | 100% del peso               | Sí          |
+| Parcial   | 50% del peso (configurable) | Sí          |
+| No cumple | 0%                          | Sí          |
+| No aplica | Excluido                    | No          |
 
 **Fórmula:**
 
@@ -328,12 +328,12 @@ score_final = aplicar_reglas_de_hallazgos(score_base)
 
 **Hallazgos críticos:** se evalúan aparte del score. Regla de impacto configurable:
 
-| Impacto | Efecto |
-|---|---|
-| `penalty` | Resta puntos al score final |
-| `cap` | Limita el score a un máximo |
-| `flag_only` | No cambia el score; genera alerta |
-| `requires_review` | Fuerza revisión |
+| Impacto           | Efecto                            |
+| ----------------- | --------------------------------- |
+| `penalty`         | Resta puntos al score final       |
+| `cap`             | Limita el score a un máximo       |
+| `flag_only`       | No cambia el score; genera alerta |
+| `requires_review` | Fuerza revisión                   |
 
 La regla aplicada debe quedar **congelada** en la evaluación (`impact_type`, `impact_value`, `penalty_applied`), para que un cambio futuro del catálogo no altere el histórico.
 
@@ -357,13 +357,13 @@ Vista de lectura para evaluador, supervisor y agente (según alcance). Mismo com
 
 Un formulario define: nombre, descripción, canal, colas, secciones, criterios, pesos, escalas, reglas N/A, hallazgos críticos, puntaje mínimo, versionado y estado.
 
-| Vista | Ruta | Propósito |
-|---|---|---|
-| Listado | `quality.forms.index` | Administrar formularios |
-| Crear | `quality.forms.create` | Metadatos del instrumento |
-| Editar borrador | `quality.forms.edit` | Cambiar metadatos de una versión no publicada |
-| Detalle | `quality.forms.show` | Consultar configuración |
-| Editor | `quality.forms.builder` | Construir secciones, criterios y pesos |
+| Vista           | Ruta                    | Propósito                                     |
+| --------------- | ----------------------- | --------------------------------------------- |
+| Listado         | `quality.forms.index`   | Administrar formularios                       |
+| Crear           | `quality.forms.create`  | Metadatos del instrumento                     |
+| Editar borrador | `quality.forms.edit`    | Cambiar metadatos de una versión no publicada |
+| Detalle         | `quality.forms.show`    | Consultar configuración                       |
+| Editor          | `quality.forms.builder` | Construir secciones, criterios y pesos        |
 
 **Ciclo de vida:** `draft → in_review → published → obsolete → archived`.
 
@@ -375,12 +375,12 @@ Un formulario publicado **no se altera**: se crea una nueva versión. Las evalua
 
 Catálogo reutilizable y versionado.
 
-| Vista | Ruta |
-|---|---|
-| Listado | `quality.criteria.index` |
-| Crear | `quality.criteria.create` |
-| Editar | `quality.criteria.edit` |
-| Detalle | `quality.criteria.show` |
+| Vista   | Ruta                      |
+| ------- | ------------------------- |
+| Listado | `quality.criteria.index`  |
+| Crear   | `quality.criteria.create` |
+| Editar  | `quality.criteria.edit`   |
+| Detalle | `quality.criteria.show`   |
 
 **Campos:** código, nombre, categoría, descripción, tipo, escala, peso por defecto, indicador crítico, estado, versión.
 
@@ -404,10 +404,10 @@ Hoy el catálogo existe (`quality_red_flag_criteria`, 11 registros) pero **no ti
 
 **Propósito:** determinar qué formulario, criterios, muestreo y hallazgos aplican a cada cola.
 
-| Cola | Formulario | Muestreo | Hallazgos | Estado |
-|---|---|---|---|---|
-| Información | Formulario general | 5 por agente | 3 | Activa |
-| Reclamos | Reclamos V2 | 8 por agente | 5 | Activa |
+| Cola        | Formulario         | Muestreo     | Hallazgos | Estado |
+| ----------- | ------------------ | ------------ | --------- | ------ |
+| Información | Formulario general | 5 por agente | 3         | Activa |
+| Reclamos    | Reclamos V2        | 8 por agente | 5         | Activa |
 
 *(Valores ilustrativos.)*
 
@@ -429,12 +429,12 @@ Evaluación completada → ¿Requiere feedback?
    └─ Sí → feedback asignado → sesión con agente → compromisos → seguimiento → mejora verificada
 ```
 
-| Vista | Ruta | Propósito |
-|---|---|---|
-| Listado | `quality.coaching.index` | Bandeja de feedback y seguimiento |
-| Crear | `quality.coaching.create` | Programar/registrar sesión |
-| Detalle | `quality.coaching.show` | Sesión, acuerdos, historial |
-| Seguimiento | `quality.coaching.follow-up` | Compromisos y avances |
+| Vista       | Ruta                         | Propósito                         |
+| ----------- | ---------------------------- | --------------------------------- |
+| Listado     | `quality.coaching.index`     | Bandeja de feedback y seguimiento |
+| Crear       | `quality.coaching.create`    | Programar/registrar sesión        |
+| Detalle     | `quality.coaching.show`      | Sesión, acuerdos, historial       |
+| Seguimiento | `quality.coaching.follow-up` | Compromisos y avances             |
 
 **Contenido:** agente, evaluación relacionada, responsable, fecha, hallazgo, fortalezas, oportunidades, compromisos, fecha de seguimiento, estado.
 
@@ -460,11 +460,11 @@ Evaluación completada → ¿Requiere feedback?
 7. Registrar acuerdos.
 8. Documentar la calibración.
 
-| Vista | Ruta |
-|---|---|
-| Listado | `quality.calibration.index` |
-| Crear | `quality.calibration.create` |
-| Detalle | `quality.calibration.show` |
+| Vista       | Ruta                          |
+| ----------- | ----------------------------- |
+| Listado     | `quality.calibration.index`   |
+| Crear       | `quality.calibration.create`  |
+| Detalle     | `quality.calibration.show`    |
 | Comparación | `quality.calibration.compare` |
 
 **Resultado/acuerdo:** se registra como pestaña o sección de `show`, no como ruta separada. Evita duplicar la vista de detalle.
@@ -477,14 +477,14 @@ Evaluación completada → ¿Requiere feedback?
 
 **Propósito:** interpretar calidad; no duplicar `ReportingModule`.
 
-| Vista | Ruta | Propósito |
-|---|---|---|
-| Resumen | `quality.analytics.dashboard` | Tendencia y distribución |
-| Agentes | `quality.analytics.agents` | Calidad individual |
-| Equipos | `quality.analytics.teams` | Comparación por equipo |
-| Colas | `quality.analytics.queues` | Comparación por servicio |
-| Criterios | `quality.analytics.criteria` | Incumplimientos por criterio |
-| Tendencias | `quality.analytics.trends` | Evolución histórica |
+| Vista      | Ruta                          | Propósito                    |
+| ---------- | ----------------------------- | ---------------------------- |
+| Resumen    | `quality.analytics.dashboard` | Tendencia y distribución     |
+| Agentes    | `quality.analytics.agents`    | Calidad individual           |
+| Equipos    | `quality.analytics.teams`     | Comparación por equipo       |
+| Colas      | `quality.analytics.queues`    | Comparación por servicio     |
+| Criterios  | `quality.analytics.criteria`  | Incumplimientos por criterio |
+| Tendencias | `quality.analytics.trends`    | Evolución histórica          |
 
 **Indicadores:** score promedio, evaluaciones realizadas, cumplimiento de muestreo, hallazgos críticos, calidad por equipo/agente/cola, tendencia, criterios con más fallos, reincidencia, coaching realizado, mejora posterior.
 
@@ -498,40 +498,40 @@ Evaluación completada → ¿Requiere feedback?
 
 ### 6.1 Entidades
 
-| Entidad | Estado | Tabla / dueño |
-|---|---|---|
-| `Interaction` | **No crear** | `call_records` (ConnectModule) |
-| `EvaluationAssignment` | Nueva (o estado `pending` en Evaluation) | `quality_evaluations` |
-| `EvaluationForm` | Nueva | `quality_forms` |
-| `FormVersion` | Nueva | `quality_form_versions` |
-| `FormSection` | Nueva | `quality_form_sections` |
-| `FormCriterion` | Nueva | `quality_form_criteria` |
-| `QualityCriterion` | Existe | `quality_criteria` |
-| `CriterionVersion` | Existe | `quality_criteria_versions` |
-| `QueueQualityConfiguration` | Adaptar | `quality_queue_criteria` + configuración |
-| `SamplingTarget` | Nueva | `quality_sampling_targets` |
-| `Evaluation` | Existe; ampliar | `quality_evaluations` |
-| `EvaluationScore` | Existe; ampliar | `quality_evaluation_scores` |
-| `EvaluationFinding` | Adaptar | `quality_evaluation_red_flags` |
-| `Feedback` | Adaptar | `quality_feedback` |
-| `CoachingSession` | Nueva | `quality_coaching_sessions` |
-| `ImprovementPlan` | Nueva | `quality_improvement_plans` |
-| `ImprovementAction` | Nueva | `quality_improvement_actions` |
-| `CalibrationSession` | Nueva | `quality_calibration_sessions` |
-| `CalibrationParticipant` | Nueva | `quality_calibration_participants` |
-| `CalibrationResult` | Nueva | `quality_calibration_results` |
+| Entidad                     | Estado                                   | Tabla / dueño                            |
+| --------------------------- | ---------------------------------------- | ---------------------------------------- |
+| `Interaction`               | **No crear**                             | `call_records` (ConnectModule)           |
+| `EvaluationAssignment`      | Nueva (o estado `pending` en Evaluation) | `quality_evaluations`                    |
+| `EvaluationForm`            | Nueva                                    | `quality_forms`                          |
+| `FormVersion`               | Nueva                                    | `quality_form_versions`                  |
+| `FormSection`               | Nueva                                    | `quality_form_sections`                  |
+| `FormCriterion`             | Nueva                                    | `quality_form_criteria`                  |
+| `QualityCriterion`          | Existe                                   | `quality_criteria`                       |
+| `CriterionVersion`          | Existe                                   | `quality_criteria_versions`              |
+| `QueueQualityConfiguration` | Adaptar                                  | `quality_queue_criteria` + configuración |
+| `SamplingTarget`            | Nueva                                    | `quality_sampling_targets`               |
+| `Evaluation`                | Existe; ampliar                          | `quality_evaluations`                    |
+| `EvaluationScore`           | Existe; ampliar                          | `quality_evaluation_scores`              |
+| `EvaluationFinding`         | Adaptar                                  | `quality_evaluation_red_flags`           |
+| `Feedback`                  | Adaptar                                  | `quality_feedback`                       |
+| `CoachingSession`           | Nueva                                    | `quality_coaching_sessions`              |
+| `ImprovementPlan`           | Nueva                                    | `quality_improvement_plans`              |
+| `ImprovementAction`         | Nueva                                    | `quality_improvement_actions`            |
+| `CalibrationSession`        | Nueva                                    | `quality_calibration_sessions`           |
+| `CalibrationParticipant`    | Nueva                                    | `quality_calibration_participants`       |
+| `CalibrationResult`         | Nueva                                    | `quality_calibration_results`            |
 
 ### 6.2 Cambios mínimos en `quality_evaluations`
 
-| Campo | Motivo |
-|---|---|
-| `call_record_id` | Interacción real |
-| `form_version_id` | Instrumento usado |
-| `score_base`, `score_final` | Separar score ponderado de impacto de hallazgos |
-| `max_score_applicable` | Denominador real con N/A |
-| `assigned_to`, `due_at` | Bandeja y "mis evaluaciones" sin ruta nueva |
-| `review_status`, `feedback_status`, `calibration_status` | Estados separados |
-| `reopened_at`, `reopened_by` | Trazabilidad |
+| Campo                                                    | Motivo                                          |
+| -------------------------------------------------------- | ----------------------------------------------- |
+| `call_record_id`                                         | Interacción real                                |
+| `form_version_id`                                        | Instrumento usado                               |
+| `score_base`, `score_final`                              | Separar score ponderado de impacto de hallazgos |
+| `max_score_applicable`                                   | Denominador real con N/A                        |
+| `assigned_to`, `due_at`                                  | Bandeja y "mis evaluaciones" sin ruta nueva     |
+| `review_status`, `feedback_status`, `calibration_status` | Estados separados                               |
+| `reopened_at`, `reopened_by`                             | Trazabilidad                                    |
 
 **Retirar:** `clip_id` (tabla inexistente) o crear `processed_clips` si videoparser se integra de verdad.
 
@@ -564,10 +564,10 @@ Evaluación completada → ¿Requiere feedback?
 
 Opciones:
 
-| Opción | Ventaja | Riesgo |
-|---|---|---|
-| Mantener ULID | Consistente con `BaseModel` y el resto de módulos | `fact_quality` y `docs/tmp/Model.md` usan bigint; hay que migrar el data mart |
-| Migrar QA a bigint | Alinea con el modelo objetivo | Rompe FKs ULID, formularios y enlaces actuales |
+| Opción             | Ventaja                                           | Riesgo                                                                        |
+| ------------------ | ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Mantener ULID      | Consistente con `BaseModel` y el resto de módulos | `fact_quality` y `docs/tmp/Model.md` usan bigint; hay que migrar el data mart |
+| Migrar QA a bigint | Alinea con el modelo objetivo                     | Rompe FKs ULID, formularios y enlaces actuales                                |
 
 Recomendación: **mantener ULID** y corregir `fact_quality.source_evaluation_id` a `char(26)`/`ulid`. Es menos costoso y no obliga a reescribir el módulo.
 
@@ -601,14 +601,14 @@ flowchart LR
 
 ### 8.1 Roles
 
-| Rol | Capacidades |
-|---|---|
+| Rol              | Capacidades                                                       |
+| ---------------- | ----------------------------------------------------------------- |
 | Administrador QA | Configuración, formularios, criterios, hallazgos, colas, permisos |
-| Coordinador QA | Supervisión, métricas, calibración, coaching y planes |
-| Evaluador QA | Evaluar asignadas, participar en calibración |
-| Supervisor | Consultar su equipo, feedback y seguimiento |
-| Agente | Consultar sus evaluaciones y feedback autorizado |
-| Auditor | Consultar evidencias, resultados e historial sin modificar |
+| Coordinador QA   | Supervisión, métricas, calibración, coaching y planes             |
+| Evaluador QA     | Evaluar asignadas, participar en calibración                      |
+| Supervisor       | Consultar su equipo, feedback y seguimiento                       |
+| Agente           | Consultar sus evaluaciones y feedback autorizado                  |
+| Auditor          | Consultar evidencias, resultados e historial sin modificar        |
 
 ### 8.2 Permisos
 
@@ -663,12 +663,12 @@ quality.analytics.view
 
 El menú oculta; **no autoriza**. Las policies deben implementar:
 
-| Alcance | Regla |
-|---|---|
-| Propio | Agente: solo sus evaluaciones/feedback publicados |
-| Equipo | Supervisor: empleados de su equipo |
-| Cola | Coordinador de cola: solo su cola |
-| Global | Administrador/Coordinador QA |
+| Alcance | Regla                                             |
+| ------- | ------------------------------------------------- |
+| Propio  | Agente: solo sus evaluaciones/feedback publicados |
+| Equipo  | Supervisor: empleados de su equipo                |
+| Cola    | Coordinador de cola: solo su cola                 |
+| Global  | Administrador/Coordinador QA                      |
 
 Pendiente actual: `EvaluationPolicy::view` solo valida permiso global.
 
@@ -682,63 +682,63 @@ Hoy `QualityRole::permissions()` y `RolesAndPermissionsSeeder` definen los mismo
 
 **30 rutas lógicas**, no 30 archivos Blade. Varias comparten componente y vista.
 
-| # | Ruta | Tipo | Estado | Permiso |
-|---|---|---|---|---|
-| 1 | `quality.dashboard` | Dashboard | Nuevo | `quality.dashboard.view` |
-| 2 | `quality.evaluations.index` | Listado | Adaptar | `quality.evaluations.view` |
-| 3 | `quality.evaluations.create` | Selector de interacción | Adaptar | `quality.evaluations.create` |
-| 4 | `quality.evaluations.show` | Estación | Adaptar | `quality.evaluations.view` (editar: `quality.evaluations.evaluate`) |
-| 5 | `quality.evaluations.result` | Detalle lectura | Nuevo | `quality.evaluations.view` + alcance |
-| 6 | `quality.forms.index` | Listado | Nuevo | `quality.forms.view` |
-| 7 | `quality.forms.create` | Formulario | Nuevo | `quality.forms.manage` |
-| 8 | `quality.forms.edit` | Formulario | Nuevo | `quality.forms.manage` |
-| 9 | `quality.forms.show` | Detalle | Nuevo | `quality.forms.view` |
-| 10 | `quality.forms.builder` | Editor | Nuevo | `quality.forms.manage` |
-| 11 | `quality.criteria.index` | Listado | Existe | `quality.criteria.view` |
-| 12 | `quality.criteria.create` | Formulario | Existe | `quality.criteria.create` |
-| 13 | `quality.criteria.edit` | Formulario | Existe | `quality.criteria.update` |
-| 14 | `quality.criteria.show` | Detalle | Nuevo | `quality.criteria.view` |
-| 15 | `quality.red-flags.index` | Catálogo | Nuevo | `quality.redflags.view` (editar: `quality.redflags.manage`) |
-| 16 | `quality.queues.criteria` | Configuración | Existe | ver: `quality.criteria.view`; editar: `quality.queues.manage` |
-| 17 | `quality.coaching.index` | Listado | Nuevo | `quality.coaching.view` |
-| 18 | `quality.coaching.create` | Formulario | Nuevo | `quality.coaching.manage` |
-| 19 | `quality.coaching.show` | Detalle | Nuevo | `quality.coaching.view` |
-| 20 | `quality.coaching.follow-up` | Seguimiento | Nuevo | `quality.coaching.manage` |
-| 21 | `quality.calibration.index` | Listado | Nuevo | `quality.calibrations.view` |
-| 22 | `quality.calibration.create` | Formulario | Nuevo | `quality.calibrations.create` |
-| 23 | `quality.calibration.show` | Detalle + acuerdo | Nuevo | `quality.calibrations.view` |
-| 24 | `quality.calibration.compare` | Comparación | Nuevo | `quality.calibrations.view` |
-| 25 | `quality.analytics.dashboard` | Analítica | Nuevo | `quality.analytics.view` |
-| 26 | `quality.analytics.agents` | Reporte | Nuevo | `quality.analytics.view` + alcance |
-| 27 | `quality.analytics.teams` | Reporte | Nuevo | `quality.analytics.view` + alcance |
-| 28 | `quality.analytics.queues` | Reporte | Nuevo | `quality.analytics.view` |
-| 29 | `quality.analytics.criteria` | Reporte | Nuevo | `quality.analytics.view` |
-| 30 | `quality.analytics.trends` | Reporte | Nuevo | `quality.analytics.view` |
+| #   | Ruta                          | Tipo                    | Estado  | Permiso                                                             |
+| --- | ----------------------------- | ----------------------- | ------- | ------------------------------------------------------------------- |
+| 1   | `quality.dashboard`           | Dashboard               | Nuevo   | `quality.dashboard.view`                                            |
+| 2   | `quality.evaluations.index`   | Listado                 | Adaptar | `quality.evaluations.view`                                          |
+| 3   | `quality.evaluations.create`  | Selector de interacción | Adaptar | `quality.evaluations.create`                                        |
+| 4   | `quality.evaluations.show`    | Estación                | Adaptar | `quality.evaluations.view` (editar: `quality.evaluations.evaluate`) |
+| 5   | `quality.evaluations.result`  | Detalle lectura         | Nuevo   | `quality.evaluations.view` + alcance                                |
+| 6   | `quality.forms.index`         | Listado                 | Nuevo   | `quality.forms.view`                                                |
+| 7   | `quality.forms.create`        | Formulario              | Nuevo   | `quality.forms.manage`                                              |
+| 8   | `quality.forms.edit`          | Formulario              | Nuevo   | `quality.forms.manage`                                              |
+| 9   | `quality.forms.show`          | Detalle                 | Nuevo   | `quality.forms.view`                                                |
+| 10  | `quality.forms.builder`       | Editor                  | Nuevo   | `quality.forms.manage`                                              |
+| 11  | `quality.criteria.index`      | Listado                 | Existe  | `quality.criteria.view`                                             |
+| 12  | `quality.criteria.create`     | Formulario              | Existe  | `quality.criteria.create`                                           |
+| 13  | `quality.criteria.edit`       | Formulario              | Existe  | `quality.criteria.update`                                           |
+| 14  | `quality.criteria.show`       | Detalle                 | Nuevo   | `quality.criteria.view`                                             |
+| 15  | `quality.red-flags.index`     | Catálogo                | Nuevo   | `quality.redflags.view` (editar: `quality.redflags.manage`)         |
+| 16  | `quality.queues.criteria`     | Configuración           | Existe  | ver: `quality.criteria.view`; editar: `quality.queues.manage`       |
+| 17  | `quality.coaching.index`      | Listado                 | Nuevo   | `quality.coaching.view`                                             |
+| 18  | `quality.coaching.create`     | Formulario              | Nuevo   | `quality.coaching.manage`                                           |
+| 19  | `quality.coaching.show`       | Detalle                 | Nuevo   | `quality.coaching.view`                                             |
+| 20  | `quality.coaching.follow-up`  | Seguimiento             | Nuevo   | `quality.coaching.manage`                                           |
+| 21  | `quality.calibration.index`   | Listado                 | Nuevo   | `quality.calibrations.view`                                         |
+| 22  | `quality.calibration.create`  | Formulario              | Nuevo   | `quality.calibrations.create`                                       |
+| 23  | `quality.calibration.show`    | Detalle + acuerdo       | Nuevo   | `quality.calibrations.view`                                         |
+| 24  | `quality.calibration.compare` | Comparación             | Nuevo   | `quality.calibrations.view`                                         |
+| 25  | `quality.analytics.dashboard` | Analítica               | Nuevo   | `quality.analytics.view`                                            |
+| 26  | `quality.analytics.agents`    | Reporte                 | Nuevo   | `quality.analytics.view` + alcance                                  |
+| 27  | `quality.analytics.teams`     | Reporte                 | Nuevo   | `quality.analytics.view` + alcance                                  |
+| 28  | `quality.analytics.queues`    | Reporte                 | Nuevo   | `quality.analytics.view`                                            |
+| 29  | `quality.analytics.criteria`  | Reporte                 | Nuevo   | `quality.analytics.view`                                            |
+| 30  | `quality.analytics.trends`    | Reporte                 | Nuevo   | `quality.analytics.view`                                            |
 
 **Rutas actuales que desaparecen o se reemplazan:**
 
-| Actual | Destino |
-|---|---|
-| `quality.evaluations.form` | Se elimina; `create` selecciona la interacción y `show` es la estación |
-| `quality.feedback.create` | `quality.coaching.create` |
-| `quality.queues.index` | Se elimina; colas en ConnectModule |
-| `quality.queues.criteria` | Se conserva (configuración por cola) |
-| `quality.reports.index` (propuesta) | No se crea; exportaciones dentro de Indicadores |
+| Actual                              | Destino                                                                |
+| ----------------------------------- | ---------------------------------------------------------------------- |
+| `quality.evaluations.form`          | Se elimina; `create` selecciona la interacción y `show` es la estación |
+| `quality.feedback.create`           | `quality.coaching.create`                                              |
+| `quality.queues.index`              | Se elimina; colas en ConnectModule                                     |
+| `quality.queues.criteria`           | Se conserva (configuración por cola)                                   |
+| `quality.reports.index` (propuesta) | No se crea; exportaciones dentro de Indicadores                        |
 
 ### 9.1 Consolidación de vistas actuales
 
-| Actual | Propuesta |
-|---|---|
-| `evaluation-index.blade.php` | `evaluations.index` |
-| `evaluation-form.blade.php` | `evaluations.show` (estación) |
-| `evaluation-detail.blade.php` | `evaluations.result` |
-| `criteria-list.blade.php` | `criteria.index` |
-| `criteria-form.blade.php` | `criteria.create` / `criteria.edit` |
-| `manage-queue-criteria.blade.php` | `queues.criteria` |
-| `feedback-form.blade.php` | `coaching.create` |
-| `calibration-form.blade.php` | `calibration.create` |
-| `team-evaluation-selector.blade.php` | Se integra en `evaluations.create` |
-| `queue-list.blade.php` | Se elimina (ConnectModule) |
+| Actual                               | Propuesta                           |
+| ------------------------------------ | ----------------------------------- |
+| `evaluation-index.blade.php`         | `evaluations.index`                 |
+| `evaluation-form.blade.php`          | `evaluations.show` (estación)       |
+| `evaluation-detail.blade.php`        | `evaluations.result`                |
+| `criteria-list.blade.php`            | `criteria.index`                    |
+| `criteria-form.blade.php`            | `criteria.create` / `criteria.edit` |
+| `manage-queue-criteria.blade.php`    | `queues.criteria`                   |
+| `feedback-form.blade.php`            | `coaching.create`                   |
+| `calibration-form.blade.php`         | `calibration.create`                |
+| `team-evaluation-selector.blade.php` | Se integra en `evaluations.create`  |
+| `queue-list.blade.php`               | Se elimina (ConnectModule)          |
 
 ---
 
@@ -746,15 +746,15 @@ Hoy `QualityRole::permissions()` y `RolesAndPermissionsSeeder` definen los mismo
 
 No se introduce una paleta nueva. El sistema ya define tokens en `resources/css/app.css`:
 
-| Uso | Token existente |
-|---|---|
-| Identidad QA (teal) | `--color-wfm-tertiary` (#0d9488) |
-| Texto principal | `--color-wfm-navy-900` (#0f172a) |
-| Fondo | `--color-wfm-canvas` (#f8fafc) |
-| Crítico | `--color-wfm-danger` (#f43f5e) |
-| Advertencia | `--color-wfm-warning` (#f59e0b) |
+| Uso                 | Token existente                     |
+| ------------------- | ----------------------------------- |
+| Identidad QA (teal) | `--color-wfm-tertiary` (#0d9488)    |
+| Texto principal     | `--color-wfm-navy-900` (#0f172a)    |
+| Fondo               | `--color-wfm-canvas` (#f8fafc)      |
+| Crítico             | `--color-wfm-danger` (#f43f5e)      |
+| Advertencia         | `--color-wfm-warning` (#f59e0b)     |
 | Acción / navegación | `--color-wfm-operational` (#0284c7) |
-| Éxito | `--color-wfm-success` (#10b981) |
+| Éxito               | `--color-wfm-success` (#10b981)     |
 
 **Principios:**
 
@@ -853,17 +853,17 @@ No se introduce una paleta nueva. El sistema ya define tokens en `resources/css/
 
 ## 13. Riesgos y decisiones pendientes
 
-| Riesgo | Impacto | Mitigación |
-|---|---|---|
-| Suite de tests rota | No se puede validar nada | Fase 0, primer entregable |
-| ULID vs bigint | Analítica y data mart rotos | Decidir y corregir antes de Fase 1 |
-| Colas sin mapeo | Pérdida de configuración al consolidar | Tabla de correspondencia + script de migración |
-| Sin interacción real | Muestreo y estación inviables | Usar `call_records` |
-| Permisos incompletos | Menús vacíos o accesos indebidos | Matriz rol→permiso + seeder |
-| Alcance no aplicado en policies | Fuga de datos entre equipos | Policies con scope + tests |
-| Dos dashboards | Duplicación de KPIs | Frontera operativa vs histórica |
-| Menú con rutas inexistentes | Enlaces muertos (`#`) | No publicar ítem sin ruta + test |
-| Roles duplicados (enum/seeder) | Deriva de permisos | Fuente única |
+| Riesgo                          | Impacto                                | Mitigación                                     |
+| ------------------------------- | -------------------------------------- | ---------------------------------------------- |
+| Suite de tests rota             | No se puede validar nada               | Fase 0, primer entregable                      |
+| ULID vs bigint                  | Analítica y data mart rotos            | Decidir y corregir antes de Fase 1             |
+| Colas sin mapeo                 | Pérdida de configuración al consolidar | Tabla de correspondencia + script de migración |
+| Sin interacción real            | Muestreo y estación inviables          | Usar `call_records`                            |
+| Permisos incompletos            | Menús vacíos o accesos indebidos       | Matriz rol→permiso + seeder                    |
+| Alcance no aplicado en policies | Fuga de datos entre equipos            | Policies con scope + tests                     |
+| Dos dashboards                  | Duplicación de KPIs                    | Frontera operativa vs histórica                |
+| Menú con rutas inexistentes     | Enlaces muertos (`#`)                  | No publicar ítem sin ruta + test               |
+| Roles duplicados (enum/seeder)  | Deriva de permisos                     | Fuente única                                   |
 
 ### Decisiones pendientes
 
@@ -917,19 +917,19 @@ El siguiente paso es el **PRD funcional del módulo QA** con: catálogo de casos
 
 ### Mapa de implementación
 
-| Capacidad | Implementación |
-|---|---|
-| Bandeja | `EvaluationIndex`, filtros de estado/fecha/agente/equipo/cola/evaluador/canal/resultado/hallazgo/alcance |
-| Selector de interacción | `InteractionSelector` + `FindEligibleCallRecordsAction` sobre `call_records` |
-| Estación | `EvaluationStation`, dos paneles, borrador, finalización y barra persistente |
-| Resultado | `EvaluationResult` + `BuildEvaluationResultAction`, PDF vía `GeneratePdfReportAction` |
-| Formularios | `FormIndex`, `FormForm`, `FormBuilder`, `FormShow`, publicación inmutable y clonado |
-| Criterios | `CriteriaShow` + administración existente |
-| Hallazgos | `RedFlagIndex` con impacto `penalty/cap/flag_only/requires_review` |
-| Configuración por cola | `QueueQualityConfig` con formulario publicado, vigencia y muestreo |
-| Muestreo | `quality_sampling_targets` + `CalculateSamplingComplianceAction` |
-| Panel | `QualityDashboard` + `BuildQualityDashboardAction` |
-| Navegación | Bloque Calidad con Panel, Evaluaciones y Administración de QA; sin duplicados |
+| Capacidad               | Implementación                                                                                           |
+| ----------------------- | -------------------------------------------------------------------------------------------------------- |
+| Bandeja                 | `EvaluationIndex`, filtros de estado/fecha/agente/equipo/cola/evaluador/canal/resultado/hallazgo/alcance |
+| Selector de interacción | `InteractionSelector` + `FindEligibleCallRecordsAction` sobre `call_records`                             |
+| Estación                | `EvaluationStation`, dos paneles, borrador, finalización y barra persistente                             |
+| Resultado               | `EvaluationResult` + `BuildEvaluationResultAction`, PDF vía `GeneratePdfReportAction`                    |
+| Formularios             | `FormIndex`, `FormForm`, `FormBuilder`, `FormShow`, publicación inmutable y clonado                      |
+| Criterios               | `CriteriaShow` + administración existente                                                                |
+| Hallazgos               | `RedFlagIndex` con impacto `penalty/cap/flag_only/requires_review`                                       |
+| Configuración por cola  | `QueueQualityConfig` con formulario publicado, vigencia y muestreo                                       |
+| Muestreo                | `quality_sampling_targets` + `CalculateSamplingComplianceAction`                                         |
+| Panel                   | `QualityDashboard` + `BuildQualityDashboardAction`                                                       |
+| Navegación              | Bloque Calidad con Panel, Evaluaciones y Administración de QA; sin duplicados                            |
 
 ### Pruebas de aceptación ejecutadas
 
@@ -997,13 +997,13 @@ quality.coaching.plans.show
 
 Se reutilizan `quality.coaching.view` y `quality.coaching.manage`:
 
-| Rol | view | manage |
-|---|---|---|
-| quality-admin / quality-coordinator | ✅ | ✅ |
-| quality-supervisor / supervisor | ✅ | ✅ |
-| quality-evaluator / coordinator | ✅ | ❌ |
-| auditor | ✅ | ❌ |
-| agente | Policy self | ❌ |
+| Rol                                 | view        | manage |
+| ----------------------------------- | ----------- | ------ |
+| quality-admin / quality-coordinator | ✅           | ✅      |
+| quality-supervisor / supervisor     | ✅           | ✅      |
+| quality-evaluator / coordinator     | ✅           | ❌      |
+| auditor                             | ✅           | ❌      |
+| agente                              | Policy self | ❌      |
 
 ### Integración con Fase 1
 
@@ -1114,15 +1114,15 @@ CalibrationShow
 
 ### Permisos
 
-| Rol | view | create/manage |
-|---|---|---|
-| quality-admin | ✅ | ✅ |
-| quality-coordinator | ✅ | ✅ |
-| quality-supervisor | ✅ | ✅ |
-| quality-evaluator | ✅ | ❌ |
-| auditor | ✅ | ❌ |
-| supervisor/coordinator operativo | ✅ | ❌ |
-| agente | ❌ | ❌ |
+| Rol                              | view | create/manage |
+| -------------------------------- | ---- | ------------- |
+| quality-admin                    | ✅    | ✅             |
+| quality-coordinator              | ✅    | ✅             |
+| quality-supervisor               | ✅    | ✅             |
+| quality-evaluator                | ✅    | ❌             |
+| auditor                          | ✅    | ❌             |
+| supervisor/coordinator operativo | ✅    | ❌             |
+| agente                           | ❌    | ❌             |
 
 ### Integridad operativa
 
@@ -1248,14 +1248,14 @@ La readiness no cambia el estado de la sesión ni habilita comparación; solo de
 
 ### Permisos
 
-| Actor | Iniciar | Borrador | Finalizar | Ver propia | Ver ajena |
-|---|---|---|---|---|---|
-| Participante evaluador | ✅ | ✅ | ✅ | ✅ | ❌ |
-| Facilitador no evaluador | Gestión | ❌ | ❌ | ❌ | ❌ |
-| Observador | ❌ | ❌ | ❌ | ❌ | ❌ |
-| Gestión QA global | Inicio asistido | ❌ | ❌ | ❌ | Lectura |
-| Auditor | ❌ | ❌ | ❌ | ❌ | Lectura |
-| Agente | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Actor                    | Iniciar         | Borrador | Finalizar | Ver propia | Ver ajena |
+| ------------------------ | --------------- | -------- | --------- | ---------- | --------- |
+| Participante evaluador   | ✅               | ✅        | ✅         | ✅          | ❌         |
+| Facilitador no evaluador | Gestión         | ❌        | ❌         | ❌          | ❌         |
+| Observador               | ❌               | ❌        | ❌         | ❌          | ❌         |
+| Gestión QA global        | Inicio asistido | ❌        | ❌         | ❌          | Lectura   |
+| Auditor                  | ❌               | ❌        | ❌         | ❌          | Lectura   |
+| Agente                   | ❌               | ❌        | ❌         | ❌          | ❌         |
 
 ### Verificación
 
@@ -1398,15 +1398,15 @@ Nuevo permiso:
 quality.calibrations.compare
 ```
 
-| Rol | Comparar |
-|---|---|
-| quality-admin | ✅ |
-| quality-coordinator | ✅ |
-| quality-supervisor | ✅ |
-| auditor | ✅ solo lectura |
-| quality-evaluator | ❌ |
-| observador | ❌ |
-| agente | ❌ |
+| Rol                 | Comparar       |
+| ------------------- | -------------- |
+| quality-admin       | ✅              |
+| quality-coordinator | ✅              |
+| quality-supervisor  | ✅              |
+| auditor             | ✅ solo lectura |
+| quality-evaluator   | ❌              |
+| observador          | ❌              |
+| agente              | ❌              |
 
 ### UI
 
@@ -1687,15 +1687,15 @@ quality.calibrations.close
 quality.calibrations.result.view
 ```
 
-| Rol | Discutir | Resolver | Acuerdos | Recomendaciones | Cerrar | Resultado |
-|---|---:|---:|---:|---:|---:|---:|
-| quality-evaluator | ✅ participante | ❌ | ❌ | ❌ | ❌ | ✅ participante |
-| quality-supervisor | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| quality-coordinator | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| quality-admin | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
-| auditor | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ |
-| observador | ❌ | ❌ | ❌ | ❌ | ❌ | ✅ participante |
-| agente | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Rol                 |       Discutir | Resolver | Acuerdos | Recomendaciones | Cerrar |      Resultado |
+| ------------------- | -------------: | -------: | -------: | --------------: | -----: | -------------: |
+| quality-evaluator   | ✅ participante |        ❌ |        ❌ |               ❌ |      ❌ | ✅ participante |
+| quality-supervisor  |              ✅ |        ✅ |        ✅ |               ✅ |      ✅ |              ✅ |
+| quality-coordinator |              ✅ |        ✅ |        ✅ |               ✅ |      ✅ |              ✅ |
+| quality-admin       |              ✅ |        ✅ |        ✅ |               ✅ |      ✅ |              ✅ |
+| auditor             |              ❌ |        ❌ |        ❌ |               ❌ |      ❌ |              ✅ |
+| observador          |              ❌ |        ❌ |        ❌ |               ❌ |      ❌ | ✅ participante |
+| agente              |              ❌ |        ❌ |        ❌ |               ❌ |      ❌ |              ❌ |
 
 La autorización se aplica en Policies, Actions y Livewire.
 

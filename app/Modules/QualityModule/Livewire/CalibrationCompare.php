@@ -29,6 +29,7 @@ class CalibrationCompare extends Component
         $this->session = $session->load([
             'employee.team',
             'queue',
+            'interaction.manualInteraction',
             'formVersion.form',
             'facilitator',
             'participants.user',

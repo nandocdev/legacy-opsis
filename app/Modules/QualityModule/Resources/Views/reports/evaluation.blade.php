@@ -7,7 +7,11 @@
         <tbody>
             <tr><th>Agente</th><td>{{ $evaluation->employee?->full_name }}</td></tr>
             <tr><th>Cola</th><td>{{ $evaluation->queue?->name }}</td></tr>
-            <tr><th>Interacción</th><td>#{{ $evaluation->call_record_id ?? '—' }}</td></tr>
+            <tr><th>Interacción</th><td>#{{ $evaluation->call_record_id ?? $evaluation->interaction_id ?? '—' }}</td></tr>
+            <tr><th>Origen</th><td>{{ $result['origin']['source_label'] ?? 'ACD automático' }} ({{ $result['origin']['metadata_source'] ?? 'acd' }})</td></tr>
+            @if(! empty($result['origin']['clip_checksum']))
+            <tr><th>Clip OBS</th><td>{{ $result['origin']['source_file'] ?? '—' }} {{ $result['origin']['source_range'] ?? '' }} · {{ \Illuminate\Support\Str::limit($result['origin']['clip_checksum'], 16) }}</td></tr>
+            @endif
             <tr><th>Fecha evaluación</th><td>{{ $evaluation->dteval?->format('d/m/Y') ?? '—' }}</td></tr>
             <tr><th>Estado</th><td>{{ $evaluation->status->label() }}</td></tr>
             <tr><th>Formulario</th><td>{{ $evaluation->formVersion?->form?->name }} v{{ $evaluation->formVersion?->version }}</td></tr>

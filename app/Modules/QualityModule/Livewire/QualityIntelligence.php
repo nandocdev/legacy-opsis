@@ -25,12 +25,15 @@ class QualityIntelligence extends Component
 
     public int $minSampleSize = 5;
 
+    public ?string $sourceTypeFilter = null;
+
     protected $queryString = [
         'dateFrom' => ['except' => null],
         'dateTo' => ['except' => null],
         'queueFilter' => ['except' => null],
         'teamFilter' => ['except' => null],
         'minSampleSize' => ['except' => 5],
+        'sourceTypeFilter' => ['except' => null],
     ];
 
     public function render(
@@ -49,6 +52,7 @@ class QualityIntelligence extends Component
             'queue_id' => $this->queueFilter,
             'team_id' => $this->teamFilter,
             'min_sample_size' => max(1, $this->minSampleSize),
+            'source_type' => $this->sourceTypeFilter,
         ], $viewer?->id);
 
         $options = $dashboardAction->filterOptions($viewer);

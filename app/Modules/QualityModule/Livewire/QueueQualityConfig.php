@@ -7,6 +7,7 @@ namespace App\Modules\QualityModule\Livewire;
 use App\Modules\QualityModule\Actions\Queue\ConfigureQueueQualityAction;
 use App\Modules\QualityModule\Actions\Queue\FindQueueConfigContextAction;
 use App\Modules\QualityModule\Actions\Sampling\UpsertSamplingTargetAction;
+use App\Modules\QualityModule\Enums\SamplingMode;
 use App\Modules\QualityModule\Enums\SamplingStrategy;
 use App\Modules\QualityModule\Models\QueueConfiguration;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -27,6 +28,8 @@ class QueueQualityConfig extends Component
     public ?string $validTo = null;
 
     public string $samplingStrategy = 'manual';
+
+    public string $samplingMode = 'acd';
 
     public string $periodType = 'monthly';
 
@@ -112,6 +115,7 @@ class QueueQualityConfig extends Component
             'validFrom' => ['nullable', 'date'],
             'validTo' => ['nullable', 'date', 'after_or_equal:validFrom'],
             'samplingStrategy' => ['required', 'string'],
+            'samplingMode' => ['required', 'string', 'in:acd,mixed,manual'],
             'periodType' => ['required', 'string', 'in:monthly,weekly,custom'],
             'periodStart' => ['required', 'date'],
             'periodEnd' => ['required', 'date', 'after_or_equal:periodStart'],
@@ -125,6 +129,7 @@ class QueueQualityConfig extends Component
 
         try {
             $strategy = SamplingStrategy::from($this->samplingStrategy);
+            $mode = SamplingMode::from($this->samplingMode);
 
             $configure->execute(
                 $this->selectedQueueId,
@@ -135,6 +140,7 @@ class QueueQualityConfig extends Component
                     'valid_from' => $this->validFrom !== '' ? $this->validFrom : null,
                     'valid_to' => $this->validTo !== '' ? $this->validTo : null,
                 ],
+                $mode,
             );
 
             if ($this->targetPerAgent !== null || $this->targetTotal !== null) {
@@ -189,6 +195,7 @@ class QueueQualityConfig extends Component
         $this->validFrom = $configuration?->valid_from?->toDateString();
         $this->validTo = $configuration?->valid_to?->toDateString();
         $this->samplingStrategy = $configuration?->sampling_strategy?->value ?? 'manual';
+        $this->samplingMode = $configuration?->sampling_mode?->value ?? 'acd';
 
         if ($target !== null) {
             $this->periodType = $target->period_type;

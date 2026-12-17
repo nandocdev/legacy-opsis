@@ -37,7 +37,7 @@
 
         <x-wfm.section title="Resumen de la sesión">
             <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
-                <div><p class="kpi-label">Interacción</p><p>#{{ $session->call_record_id }} · {{ $session->queue?->name }}</p></div>
+                <div><p class="kpi-label">Interacción</p><p>#{{ $session->interaction_id ?? $session->call_record_id }} · {{ $session->queue?->name }}@if($session->interaction) · {{ $session->interaction->source_type->label() }}@endif</p></div>
                 <div><p class="kpi-label">Agente</p><p>{{ $session->employee?->full_name }}</p></div>
                 <div><p class="kpi-label">Facilitador</p><p>{{ $session->facilitator?->name ?? '—' }}</p></div>
                 <div><p class="kpi-label">Estado</p><flux:badge size="sm" color="violet">{{ $session->status->label() }}</flux:badge></div>

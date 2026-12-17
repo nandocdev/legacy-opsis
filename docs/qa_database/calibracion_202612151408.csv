@@ -1,0 +1,174 @@
+"id","logeval","logcoor","logsuper","loguser","dtcall","tmcall","dteval","tmeval","tycall","preg1","preg2","preg3","preg4","preg5","preg6","preg7","preg8","preg9","preg10","preg11","preg12","preg13","preg14","preg15","preg16","preg17","preg18","preg19","preg20","preg21","preg22","preg23","preg24","preg25","score","redflag","callobs","feed","dtfeed","tmfeed","obsfeed","chlogcoor","chscore","chnwscore","chobs","dtch","tmch"
+1,loguevara,glguerra,jmina,rubmorales,2023-09-18,"08:04:00",2023-09-27,"12:18:15",CM-Tr,3,0,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,0,5,82,,"No indica el saludo correcto, no mantiene escucha activa, dura el silencio más del minuto reglamentario y no pregunta si desea en otra instalación. ",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+2,marmosquera,glguerra,marvillarreal,rubmorales,2023-09-18,"08:04:00",2023-09-27,"12:27:46",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,0,5,87,,Al preguntar la especialidad de la cita médica dijo Odontólogia-Med. General lo correcto.   El tiempo en espera dijo 2 minutos-   No solicitó al paciente si queria otra información,0,3000-01-01,"00:00:00",,---,87,0,,3000-01-01,"00:00:00"
+3,anbethancourt,glguerra,jmina,rubmorales,2023-09-18,"08:04:00",2023-09-27,"12:28:03",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,0,5,87,,"Escucha activa ya q solicito MG y el operador dijo Odontología, el tiempo en silencio es de 1 minuto y se extendio mas del tiempo y algo mas  ",0,3000-01-01,"00:00:00",,---,87,0,,3000-01-01,"00:00:00"
+4,kchan,glguerra,jmina,rubmorales,2023-09-18,"08:04:00",2023-09-27,"12:33:55",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,0,5,90,,"Escucha activa: Pregunta a la usuaria una especialidad, que ya había sido proporcionada. 
+Tiempo de espera: Solicita 2 minutos.  A partir del 18 de septiembre modificaron esta pregunta que debe solicitar 1 minuto.
+Omita: ""ujum""
+ 
+",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+5,anbethancourt,vquiros,marielrodriguez,jballis,2023-09-18,"07:05:00",2023-09-27,"13:43:07",CM-Tr,3,5,3,3,5,3,2,2,5,0,5,0,3,2,5,3,5,5,5,3,5,5,0,0,5,82,,"operador no mantuvo escucha activa, no indago de forma correcta, tiempo en silencio extendido, no solicito reconfirmación de la cita otorgada ",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+6,loguevara,vquiros,marielrodriguez,jballis,2023-09-18,"07:05:00",2023-09-27,"13:46:29",CM-Tr,3,5,3,3,5,3,2,2,5,0,5,0,3,2,5,3,5,5,5,3,5,5,0,0,5,82,,Demora en el tiempo en silencio en varios lapsos.  No hace las preguntas adecuadas para aclarar lo que solicita la paciente.   No le pide a la paciente que le repita los datos de la cita otorgada. No mantiene escucha activa con el paciente. ,0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+7,marmosquera,vquiros,marielrodriguez,jballis,2023-09-18,"07:05:00",2023-09-27,"13:46:39",CM-Tr,3,5,3,3,5,3,2,2,5,0,5,0,3,2,5,3,5,5,5,3,5,5,0,0,5,82,,Dejo al paciente mucho tiempo en espera. No indagó correctamente sobre la cita.. Debe solicitar repetir la información de la cita,0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+8,kchan,vquiros,marielrodriguez,jballis,2023-09-18,"07:05:00",2023-09-27,"13:52:58",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,100,,prueba,0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+9,aarchibold,antejada,jospinzon,meljaramillo,2023-10-03,"08:53:00",2023-10-04,"11:48:06",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,0,0,2,5,0,5,5,5,3,5,5,5,5,5,91,,"Validación, Algo más en que se le pueda ayudar, Cancelación 3 horas o 24 horas antes.",0,3000-01-01,"00:00:00",,---,91,0,,3000-01-01,"00:00:00"
+10,marmosquera,antejada,nivaldes,meljaramillo,2023-10-03,"08:38:00",2023-10-04,"12:01:08",CM-Tr,3,5,3,3,5,3,2,2,5,5,0,0,0,2,5,0,5,5,5,3,5,5,5,5,5,86,,Debe recordar el uso de mascarilla y llevar documentos vigentes.  No solicitó repetir la información de la cita y si se le ofrecia algo mas.  Debe mencionar espere un minuto para buscar la información,0,3000-01-01,"00:00:00",,---,86,0,,3000-01-01,"00:00:00"
+11,anbethancourt,antejada,nivaldes,meljaramillo,2023-10-03,"08:53:00",2023-10-04,"12:03:07",CM-Tr,3,5,3,3,5,3,2,2,5,5,0,0,0,2,5,0,5,5,5,3,5,5,5,5,5,86,,"no solicito la reconfirmación de la cita, no recordó la cancelación 24 horas, algo mas, medidas de bioseguridad.  recuerde notifica al pacte q lo mantendrá a la espera mientras verifica la información  (1 minuto de espera )",0,3000-01-01,"00:00:00",,---,86,0,,3000-01-01,"00:00:00"
+12,dixguerrero,antejada,nivaldes,meljaramillo,2023-10-03,"08:53:00",2023-10-04,"12:03:13",CM-Tr,3,5,3,3,5,3,2,2,5,5,0,0,0,2,5,0,5,5,5,3,5,5,5,5,5,86,,"Llamada de Solicitud de Citas Medicas, Operadora no usa el valor agregado, no valida la cita, no usa el Script de Cancelación, No refiere las medidas de Bioseguridad. Puede mejorar la despedida. Recordar Ganar acuerdos con el paciente para dejarlo en silencio y evitar molestias al usuario.",0,3000-01-01,"00:00:00",,---,86,0,,3000-01-01,"00:00:00"
+13,aarchibold,vquiros,marielrodriguez,gorodriguez,2023-10-02,"09:39:00",2023-10-04,"12:18:04",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,5,92,,"Tiempo de espera, Algo mas que se le pueda ayudar",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+14,marmosquera,vquiros,marielrodriguez,gorodriguez,2023-10-02,"09:39:00",2023-10-04,"12:23:00",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,5,92,,Demora el tiempo de espera.- No solicitó si se le ofrecia algo más.    Debe informarle que de cancelar la cita lo debe hacer 24 horas antes y si es el mismo dia deben ser 3 horas.,0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+15,anbethancourt,vquiros,marielrodriguez,gorodriguez,2023-10-02,"09:39:00",2023-10-04,"12:24:27",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,5,92,,"tiempo en silencio extendido,  algo más.  El tiempo de cancelación recuerde que debe ser 24 horas ",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+16,dixguerrero,vquiros,marielrodriguez,gorodriguez,2023-10-02,"09:39:00",2023-10-04,"12:25:02",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,5,92,,"Llamada de Calidad, No maneja el tiempo en silencio, no usa el valor agregado, recuerde que el tiempo en Cancelación es o 24 o 3 horas esto es a manera de observación.",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+17,aarchibold,vtejada,neriortega,melmartinez,2023-09-29,"08:31:00",2023-10-11,"12:09:23",CM-Tr,3,5,3,0,0,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,92,,"No preguntó el nombre
+No personalizó
+",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+18,dixguerrero,vtejada,neriortega,melmartinez,2023-09-29,"08:31:00",2023-10-11,"12:12:40",CM-Tr,3,5,3,0,0,3,2,2,5,5,0,3,0,2,5,3,5,5,5,3,5,5,5,5,5,84,,"Llamada de Tramite de Citas, Recuerde Ganar acuerdos para dejar al paciente en espera y agradecer el tiempo en silencio, Confirma cita en el sistema.",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+19,anbethancourt,vtejada,neriortega,melmartinez,2023-09-29,"08:31:00",2023-10-11,"12:13:02",CM-Tr,3,5,3,0,0,3,2,2,5,5,0,3,0,2,5,3,5,5,5,3,5,5,5,5,5,84,,"Recuerde que el tiempo en silencio es 1minuto, si dice un momento son 30 segundos ",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+20,marmosquera,vtejada,neriortega,melmartinez,2023-09-29,"08:31:00",2023-10-11,"12:14:35",CM-Tr,3,5,3,0,0,3,2,2,5,5,0,3,0,2,5,3,5,5,5,3,5,5,5,5,5,84,,"No preguntó el nombre ni personalizó. Debe recordar uso de mascarilla.  Si va a cancelar la cita debe hacerlo con 24 hora de anticipación.
+Al decirle un momento de espera recordar que son 30 segundos",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+21,marmosquera,yrahman,marlopez,jearrocha,2023-10-05,"12:04:00",2023-10-11,"12:42:39",CM-Tr,3,5,3,3,5,3,0,2,5,5,5,3,0,2,5,3,5,5,5,3,5,5,0,5,5,90,,No verificó el nombre del paciente.  Dejó mucho tiempo en espera.  Recordar al paciente llevar los documentos vigentes,0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+22,dixguerrero,yrahman,marlopez,jearrocha,2023-10-05,"12:04:00",2023-10-11,"12:45:20",CM-Tr,3,5,3,0,5,3,0,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,90,,"llamada de Tramite de Citas, operador no debe asumir nombre del paciente debe manejar el tiempo en silencio.",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+23,dixguerrero,yrahman,marlopez,jearrocha,2023-10-05,"12:04:00",2023-10-11,"12:45:20",CM-Tr,3,5,3,0,5,3,0,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,90,,"llamada de Tramite de Citas, operador no debe asumir nombre del paciente debe manejar el tiempo en silencio.",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+24,anbethancourt,yrahman,marlopez,jearrocha,2023-10-05,"12:04:00",2023-10-11,"12:45:41",CM-Tr,3,5,3,3,5,3,0,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,93,,"Tiempo en silencio extendido (2:20), no solicito nombre completo del paciente.  Debe recordarle al pacte las ordenes y doctos.",0,3000-01-01,"00:00:00",,---,93,0,,3000-01-01,"00:00:00"
+25,kchan,yrahman,marlopez,jearrocha,2023-10-05,"12:04:00",2023-10-11,"12:48:21",CM-Tr,3,5,3,3,5,3,0,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,93,,"CM_Laboratorio:
+7. ¿Solicito los datos del paciente?: Debe solicitar el nombre completo del paciente.
+23. ¿Manejó correctamente del tiempo en silencio y espera?: tiempo aproximado de espera 2 minutos 20 segundos
+",0,3000-01-01,"00:00:00",,---,93,0,,3000-01-01,"00:00:00"
+26,aarchibold,yrahman,marlopez,jearrocha,2023-10-05,"10:04:00",2023-10-11,"12:48:41",CM-Tr,3,5,3,3,5,3,0,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,93,,"Tiempo en espera, No solicitó los datos del usuario.",0,3000-01-01,"00:00:00",,---,93,0,,3000-01-01,"00:00:00"
+27,marmosquera,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"12:55:58",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,0,85,,No personalizó la llamada mucho tiempo en espera. No se despidió del paciente,0,3000-01-01,"00:00:00",,---,85,0,,3000-01-01,"00:00:00"
+28,anbethancourt,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"12:58:23",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,0,82,,"No personaliza, no indica lago más, tiempo en silencio extendido, no agradece la espera, la despedida no fue la correcta  ",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+29,dixguerrero,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:10:33",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,0,82,,"Llamada de Solicitud de Tramites de Citas, No maneja el silencio, no termina la llamada valor agregado y no se despide.",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+30,anbethancourt,dreina,jospinzon,conavarro,2023-09-25,"14:29:00",2023-10-18,"13:13:31",CM-Cnf,3,5,3,3,0,3,5,5,5,0,5,3,3,0,0,0,5,3,5,5,5,0,5,0,0,71,,"No personaliza, no indago de forma efectiva,  desea algo mas, no resolvió el caso segun lo solicitado, no aplico los procedimientos, no mantuvo escucha activa",0,3000-01-01,"00:00:00",,---,71,0,,3000-01-01,"00:00:00"
+31,aarchibold,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:15:30",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,0,5,5,90,,"Tiempo en espera, Personalizó",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+32,marmosquera,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:15:37",CM-Cnf,3,5,3,0,0,3,5,5,5,0,5,3,3,3,0,0,5,3,5,5,0,5,5,0,0,71,,"No preguntó el nombre del usuario ni personalizó, no indagó correctamente y no resolvio de acuerdo a la solicitud. Los procedimientos no fueron aplicados- deseaba confirmar y el operador le canceló.  Mantuvo mucho tiempo en espera",0,3000-01-01,"00:00:00",,---,71,0,,3000-01-01,"00:00:00"
+33,kchan,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:21:29",CM-Tr,3,5,3,3,0,3,2,2,5,5,5,3,3,2,5,0,5,5,5,3,5,5,0,5,0,82,,"1era paciente: 
+Odontología Pol. MFV, agenda agotada
+Comentarios:
+* Personaliza una vez 
+* Tiempo de silencio y espera:   Al solicitar que espere solo indica ""verifico""
+                                                   Tiempo aproximado de espera 2 in 29 segundos desde minuto 7:19 segundos hasta el minuto 8:48 segundos. 
+                                                   No agradece al retomar la llama
+
+* Debió solicitar a la 2da paciente que le pasará a la 1era paciente, para cumplir con las preguntas ¿Algo más en lo que pueda ayudar? y despedirse correctamente. 
+
+* Recomiendo: utilizar más palabras de cortesía: gracias, por favor y agradecer se mantenga en espera mientras verifico la información. 
+",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+34,dixguerrero,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:22:42",CM-Cnf,3,5,3,3,0,3,5,5,5,0,5,3,3,0,0,0,5,3,5,5,0,0,5,0,0,66,,"Llamada de Confirmacion, Operador NO esta concentrado no maneja el tiempo en silencio no tiene escucha activa No resolvió el caso tal como era la solicitud de la paciente.",0,3000-01-01,"00:00:00",,---,66,0,,3000-01-01,"00:00:00"
+35,aarchibold,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"13:25:56",CM-Cnf,3,5,3,3,0,3,5,5,5,0,0,0,3,3,0,0,5,3,5,5,0,5,5,0,0,66,,Puntos ,0,3000-01-01,"00:00:00",,---,66,0,,3000-01-01,"00:00:00"
+36,kchan,dreina,jospinzon,conavarro,2023-09-25,"14:28:00",2023-10-18,"15:16:57",CM-Cnf,3,0,0,3,0,3,5,5,5,5,5,3,3,3,0,0,5,3,5,5,0,5,5,0,0,71,,"La 1era paciente indica: un momentito y pasa el teléfono a la 2da paciente. En este caso recomiendo solicitar a la 2da paciente que le pase el teléfono a la 1era paciente para poder cumplir con el cierre correcto de la llamada. 
+Usuaria solicita confirmar CM de medicina familiar (cupo nuevo)
+El compañero Navarro cancela la CM medicina familiar (cupo nuevo)  la paciente le solicita que no se la cancele, solo deseaba cancelar la cita de ginecología 
+Comentarios:
+* ¿Brindó el saludo correctamente? No brinda el saludo
+* ¿Brindó su nombre? No brindo su nombre 
+* La usuaria menciona su nombre
+* ¿Personalizó la llamada? * No personaliza 
+* ¿Indagó de forma efectiva para definir correctamente el caso? Indago pero no comprendió y/o se enredo 
+* ¿Verificó el historial del paciente? 
+* ¿Brindó los datos de la cita? si brinda los datos de las citas que tenía pendientes en el historial... al confirmar la cita de medicina familiar indica que la cita de medicina familiar tiene 2 una a las 8:00 a.m.  y la otra a las 8:15 a.m. frase de inseguridad ""tengo entendido""  ""como será..."" 
+* ¿Resolvió el caso de acuerdo a la solicitud?, * ¿Aplico correctamente los procedimientos?  No, realizo lo contrario a lo solicitado por la paciente.
+* Tiempo de silencio y espera:  debe agradecer al retomar la llamada       
+* Recomiendo: utilizar más palabras de cortesía: gracias, por favor y agradecer se mantenga en espera mientras verifico la información.
+",0,3000-01-01,"00:00:00",,---,71,0,,3000-01-01,"00:00:00"
+37,dixguerrero,dreina,jospinzon,ypineda,2023-11-17,"09:37:00",2023-11-29,"13:47:05",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,5,0,5,5,79,,"CM - Pediatría en MMV, Operadora debe evitar lenguaje inapropiado ""Pa ve"", no personaliza, medidas de bioseguridad, silencio no se cumple.",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+38,loguevara,dreina,jospinzon,ypineda,2023-11-17,"09:37:00",2023-11-29,"13:47:08",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,5,0,5,5,79,,"Manejo del tiempo en silencio (Extendido y no agradece por la espera). . No hizo que repita la cita, No menciona las 24 horas. No menciona el uso de la mascarilla. ",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+39,marmosquera,dreina,jospinzon,ypineda,2023-11-17,"09:37:00",2023-11-29,"13:48:18",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,5,0,5,5,79,,"Debe personalizar la llamada-  Recordar mascarilla y debe solicitar repetir la información de la cita. Se desea cancelarla debe hacerlo con 24 horas de anticipación.
+Mantuvo en espera mucho tiempo la llamada ",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+40,anbethancourt,dreina,jospinzon,ypineda,2023-11-17,"09:37:00",2023-11-29,"13:49:00",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,5,0,5,5,79,,"no personaliza, no solicito repetir la cita, no recordó las medidas de bioseguridad, tiempo en silencio extendido, no recordó la cancelación de no asistir ",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+41,aarchibold,dreina,jospinzon,ypineda,2023-11-07,"09:37:00",2023-11-29,"13:49:08",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,5,0,5,5,79,,"Puntos evaluados 5, 11, 12, 13, 23",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+42,kchan,dreina,jospinzon,ypineda,2023-11-17,"09:37:00",2023-11-29,"14:24:51",CM-Tr,3,5,3,3,0,3,2,2,5,5,0,0,0,2,5,3,5,5,5,3,5,0,0,5,5,74,,"Comentarios: 
+5.  ¿Personalizó la llamada?   
+Debe personalizar sus llamadas dos veces.
+11 ¿Brindó los datos de la cita?  
+Indico que el paciente deberá presentarse una hora antes de la cita con sus documentos vigentes, recuerde el uso de mascarilla en la instalación. En caso de que no pueda asistir, puede cancelarla si es posible un día antes o 3 horas antes de la cita al 199 opción 1, submenú 3.
+12. ¿Solicito repetir la información de la cita?  
+Solicitar al usuario repetir los datos de la cita programada.
+13. ¿Notificó al usuario, que si desea cancelar la cita, deberá hacerlo con 24 horas de anticipación?   
+Notificar al usuario que si desea cancelar la cita programada, deberá hacerlo con 24 horas de anticipación o 1 día antes.
+22. ¿Utilizó un lenguaje apropiado?
+Pronunciar de forma correcta y completa cada palabra  (menciona Pa´ ve´)
+23. ¿Manejó correctamente del tiempo en silencio y espera?
+Agradecer la espera al retomar sus llamadas. 
+
+
+
+
+",0,3000-01-01,"00:00:00",,---,74,0,,3000-01-01,"00:00:00"
+43,kchan,vtejada,jmina,aigraell,2023-12-22,"06:16:00",2024-01-22,"17:46:13",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,100,,"Pol. PPR, medicina general, otorgado",0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+44,kchan,vtejada,jmina,gman,2024-07-23,"06:00:00",2024-08-07,"10:14:01",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,5,0,0,100,,"Pol. JJV, pediatría ",0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+45,aarchibold,vtejada,jmina,gman,2024-07-23,"06:00:00",2024-08-07,"10:15:57",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,5,0,0,100,,"Buen trabajo. Recuerde utilizar en la despedida ""Estamos para servirle"".",0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+46,yrahman,vtejada,jmina,gman,2024-07-23,"06:00:00",2024-08-07,"10:20:18",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,0,0,0,95,,"No utiliza la frase "" estamos para servirle""",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+47,dixguerrero,vtejada,jmina,gman,2024-07-23,"06:00:00",2024-08-07,"10:21:07",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,0,0,0,95,,CONF - Llamada de Confirmación - Pediatría JJVallarino- Despedida - ,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+48,marmosquera,vtejada,jmina,gm,2024-07-23,"06:00:00",2024-08-07,"10:23:21",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,5,0,0,100,,Buena llamada-  cita Pediatria confirmada- 23 de julio a las 9am-  JJV,0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+49,marmosquera,vtejada,jmina,gm,2024-07-23,"06:00:00",2024-08-07,"10:23:22",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,5,0,0,100,,Buena llamada-  cita Pediatria confirmada- 23 de julio a las 9am-  JJV,0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+50,marmosquera,vtejada,jmina,gm,2024-07-23,"06:00:00",2024-08-07,"10:23:22",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,5,0,0,100,,Buena llamada-  cita Pediatria confirmada- 23 de julio a las 9am-  JJV,0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+51,aarchibold,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"10:57:03",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,5,100,,"Buen trabajo. Recuerde utilizar en la despedida ""Estamos para servirle"".",0,3000-01-01,"00:00:00",,---,100,0,,3000-01-01,"00:00:00"
+52,kchan,vtejada,jmina,gman,2027-07-23,"06:00:00",2024-08-07,"11:03:02",CM-Cnf,3,5,3,3,5,3,5,5,5,5,5,3,3,3,5,6,5,3,5,5,5,5,0,0,0,95,,"Pol. JJV pediatría 
+Reforzar: 
+Despedida: “Estamos para servirle”",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+53,yrahman,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"11:03:50",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,0,95,,No utiliza la frase estamos para servirle,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+54,dixguerrero,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"11:04:03",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,0,95,,CM Tramite de Citas - Pediatria - ADGH - Cupo Otorgado. Despedida. ,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+55,dixguerrero,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"11:04:12",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,0,95,,CM Tramite de Citas - Pediatria - ADGH - Cupo Otorgado. Despedida. ,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+56,marmosquera,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"11:05:28",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,5,5,5,5,0,95,,"Debe despedirse con ""Estamos para servirle""  cita Pediatria Betania 8am- 23 Julio- Dr. Quintero",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+57,kchan,vtejada,jmina,gman,2024-07-23,"06:17:00",2024-08-07,"11:10:31",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,3,3,2,5,3,5,5,5,3,0,5,5,5,0,90,," Pol. ADG pediatría otorgado 
+Reforzar: 
+Lenguaje: “Santo”, “Jesús”, “eh” evite mencionar palabras
+Tono de voz: Emplear un volumen de la voz y entonación adecuados  ""No lo hizo cuando pregunto desde cuando tenía fiebre el paciente""
+Despedida: “Estamos para servirle”
+",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+58,aarchibold,antejada,marlopez,jpile,2024-12-13,"09:36:00",2025-01-28,"10:57:00",CM-Tr,3,5,3,3,5,3,2,2,5,5,5,0,3,2,5,3,5,5,5,3,5,5,0,5,5,92,,"¿Solicito repetir la información de la cita?, ¿Manejó correctamente del tiempo en silencio y espera?",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+59,aarchibold,antejada,marlopez,jpile,2024-12-13,"09:36:00",2025-01-28,"11:25:12",CM-Tr,5,5,5,5,3,7,7,8,0,3,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,87,,"	¿Manejó correctamente del tiempo en silencio y espera?, ¿Solicito repetir la información de la cita?.",0,3000-01-01,"00:00:00",,---,87,0,,3000-01-01,"00:00:00"
+60,anbethancourt,antejada,marlopez,jpile,2024-12-13,"09:14:00",2025-01-28,"11:29:34",CM-Tr,5,5,5,5,3,7,7,8,0,3,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,87,,"No solicita reconfirmación, silencio extendido, no agradece la espera. Se le recomienda la verificación del historial",0,3000-01-01,"00:00:00",,---,87,0,,3000-01-01,"00:00:00"
+61,kchan,antejada,marlopez,jpile,2024-12-13,"09:36:00",2025-01-28,"11:31:45",CM-Tr,5,5,5,5,3,7,7,8,0,3,6,3,0,5,5,5,0,5,5,0,0,0,0,0,0,82,,"Pol. Medicina genera y oftalmología otorgados 	
+1.Cortesía
+2.Tiempo de silencio y espera
+3.Solicitar repetir información""	
+1.Utilice palabras de cortesía “gracias”, “por favor”
+2.Agradezca la espera al retomar la llamada ejemplo: """"gracias por su amable espera""""
+3.Una vez programada la cita, solicite al usuario repetir la información de la cita""	
+",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+62,aarchibold,antejada,marlopez,jpile,2024-12-13,"15:09:00",2025-01-28,"11:31:56",CM-Tr,5,5,5,5,3,7,7,8,0,0,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,84,,"	¿Manejó correctamente del tiempo en silencio y espera?, Notificó al usuario, cancelar la cita médica, sino puede asistir, 	¿Solicito repetir la información de la cita?",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+63,kchan,antejada,marlopez,jpile,2024-12-13,"15:10:00",2025-01-28,"11:33:53",CM-Tr,5,5,5,5,3,7,7,8,0,3,6,3,0,5,5,5,0,5,5,0,0,0,0,0,0,82,,"Pol. ADG, pediatría, otorgado	
+1.Cortesía
+2.Tiempo de silencio y espera
+3.Solicitar repetir información""	
+1.Utilice palabras de cortesía “gracias”, “por favor”
+2.Agradezca la espera al retomar la llamada ejemplo: ""gracias por su amable espera""
+3.Una vez programada la cita, solicite al usuario repetir la información de la cita""	
+",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+64,anbethancourt,antejada,marlopez,jpile,2024-12-13,"15:09:00",2025-01-28,"11:34:21",CM-Tr,5,5,5,5,3,7,7,0,0,3,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,79,,"Silencio extendido, debe agradecer la espera y no solicita reconfirmar la cita. No se le penaliza en la despedida ya que la paciente cierra ",0,3000-01-01,"00:00:00",,---,79,0,,3000-01-01,"00:00:00"
+65,kchan,antejada,marlopez,jpile,2024-12-13,"09:36:00",2025-01-28,"11:57:00",CM-Tr,5,5,5,5,3,7,7,0,8,0,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,84,,"1.Tiempo de silencio y espera: Agradezca la espera al retomar la llamada ejemplo: ""gracias por su amable espera""
+2. Notificó al usuario, cancelar la cita médica, sino puede asistir: Notificar al usuario que si no puede asistir a la cita médica programada, deberá hacerlo con 24 horas de anticipación o mínimo 3 horas antes
+3.Solicitar repetir información: Una vez programada la cita, solicite al usuario repetir la información de la cita""	
+",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+66,kchan,antejada,marlopez,jpile,2024-12-13,"15:10:00",2025-01-28,"12:04:31",CM-Tr,5,5,5,5,3,7,7,8,0,0,6,3,5,5,5,5,0,5,5,0,0,0,0,0,0,84,,"Pol. ADG, pediatría, otorgado	
+1.Tiempo de silencio y espera: Agradezca la espera al retomar la llamada ejemplo: ""gracias por su amable espera""
+2. Notificó al usuario, cancelar la cita médica, sino puede asistir:  Notificar al usuario que si no puede asistir a la cita médica programada, deberá hacerlo con 24 horas de anticipación o mínimo 3 horas ante
+3. Solicitar repetir información: Una vez programada la cita, solicite al usuario repetir la información de la cita""	
+",0,3000-01-01,"00:00:00",,---,84,0,,3000-01-01,"00:00:00"
+67,kchan,antejada,marlopez,jpile,2024-12-16,"15:44:00",2025-01-28,"12:12:16",TR-FARM,5,5,5,0,0,8,5,8,2,8,6,5,5,5,5,5,5,0,0,0,0,0,0,0,0,82,,"Clozapina 100 mg tableta ranurada.	
+Reforzar: 
+1. Personalización: Mencionó el nombre o apellido del usuario con el que está conversando. En caso de que el usuario no indique su nombre, deberá referirse a él(ella) como Sr(a).
+2. Forma farmacéutica: Si no pregunta la forma del medicamento, debe mencionarlo cuando brinda la disponibilidad
+3. Despedida: En su despedida debe mencionar la frase “Estamos para servirle""
+",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+68,aarchibold,antejada,marlopez,jpile,2024-12-16,"09:56:00",2025-01-28,"12:12:45",TR-FARM,5,5,5,0,0,8,5,8,2,8,6,5,5,5,5,5,5,0,0,0,0,0,0,0,0,82,,"Personalización, Forma farmacéutica, despedida.",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+69,anbethancourt,antejada,marlopez,jpile,2024-12-26,"09:55:00",2025-01-28,"12:16:46",CM-Tr,5,5,5,0,0,7,7,8,8,3,6,3,5,5,5,5,5,5,0,0,0,0,0,0,0,87,,"No personaliza, no verifica forma farmacéutica, no se despide correctamente  ",0,3000-01-01,"00:00:00",,---,87,0,,3000-01-01,"00:00:00"
+70,anbethancourt,antejada,marlopez,jpile,2024-12-16,"15:44:00",2025-01-28,"12:19:35",TR-FARM,5,5,5,5,0,8,5,8,2,8,6,5,5,5,5,5,5,5,0,0,0,0,0,0,0,92,,No solicito la forma farmacéutica ,0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+71,kchan,antejada,marlopez,jpile,2024-12-16,"15:44:00",2025-01-28,"12:20:32",TR-FARM,5,5,5,5,0,8,5,8,2,8,6,5,5,5,5,5,5,5,0,0,0,0,0,0,0,92,,"Clozapina 100 mg tableta ranurada.
+Forma farmacéutica: Si no pregunta la forma del medicamento, debe mencionarlo cuando brinda la disponibilidad",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+72,aarchibold,antejada,marlopez,jpile,2024-12-16,"15:44:00",2025-01-28,"12:30:44",TR-FARM,5,5,5,5,0,8,5,8,2,8,6,5,5,5,5,5,5,5,0,0,0,0,0,0,0,92,,¿Solicito los datos?,0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
+73,kchan,antejada,marlopez,jpile,2024-12-26,"09:56:00",2025-01-28,"12:56:56",TR-FARM,5,5,5,0,0,8,5,8,2,8,6,5,5,5,5,5,5,0,0,0,0,0,0,0,0,82,,"Clonazepam 2 mg. Tableta	
+1.Personalización: Mencionó el nombre o apellido del usuario con el que está conversando. En caso de que el usuario no indique su nombre, deberá referirse a él(ella) como Sr(a).
+2.Forma farmacéutica:  Si no pregunta la forma del medicamento, debe mencionarlo cuando brinda la disponibilidad
+2.Despedida: En su despedida debe mencionar la frase “Estamos para servirle”
+",0,3000-01-01,"00:00:00",,---,82,0,,3000-01-01,"00:00:00"
+74,aarchibold,glguerra,nivaldes,sarrodriguez,2024-11-28,"11:43:00",2025-01-29,"07:40:35",AU,5,5,5,0,8,8,7,7,8,7,5,5,5,5,5,0,5,0,0,0,0,0,0,0,0,90,,"¿Personalizó la llamada?, ¿Mantuvo escucha activa durante la llamada?.",0,3000-01-01,"00:00:00",,---,90,0,,3000-01-01,"00:00:00"
+75,aarchibold,vquiros,neriortega,sarrodriguez,2024-12-26,"12:56:00",2025-01-29,"08:46:36",CM-Tr,5,5,5,5,3,7,7,8,8,3,6,3,0,5,5,5,5,5,5,0,0,0,0,0,0,95,,"¿Fue cortés, amable y empático?",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+76,aarchibold,antejada,marlopez,jpile,2024-12-23,"13:49:00",2025-02-18,"11:15:07",SIPE,3,5,3,0,5,3,8,8,5,6,6,6,6,5,3,5,5,5,5,5,0,0,0,0,0,97,,"No personalizó. 
+",0,3000-01-01,"00:00:00",,---,97,0,,3000-01-01,"00:00:00"
+77,anbethancourt,antejada,marlopez,jpile,2024-12-23,"13:49:00",2025-02-18,"11:17:25",SIPE,3,5,3,3,0,3,8,8,5,6,6,6,6,5,3,5,5,5,5,5,0,0,0,0,0,95,,"No personaliza, se le hace la observación en tiempo de espera  que es de 1minuto no se le penaliza ya que la llamada es de SIPE y estubo realizando la consulta ",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+78,anbethancourt,antejada,marlopez,jpile,2024-12-26,"09:31:00",2025-02-18,"11:27:08",CM-Cn,3,5,3,3,5,3,5,5,5,0,5,6,3,5,6,5,3,5,5,5,5,5,0,0,0,95,,Se le hace la observación.... No asumir se le recomienda que confirme todo los datos de la cita a cancelar.,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+79,aarchibold,antejada,jospinzon,jpile,2024-12-26,"09:31:00",2025-02-18,"11:36:17",CM-Cn,3,5,3,3,5,3,5,5,5,0,5,6,3,5,6,5,3,5,5,5,5,5,0,0,0,95,,"Confirmar los datos de la cita programada antes de cancelar la cita médica (nombre completo del paciente y cédula, día, hora, policlínica, servicio o especialidad, doctor(a)). Ejemplo: Se procede a cancelar la cita médica para el paciente (mencionar el nombre completo del paciente), (mencione los datos de la cita) el día__, hora___, policlínica___, servicio___, tipo cupo (si es control mencionar), con el(a) doctor(a). Agradecemos su cancelación.",0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+80,aarchibold,antejada,marlopez,jpile,2024-12-23,"13:49:00",2025-02-18,"11:51:08",AU,5,5,5,0,8,8,7,7,8,7,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,95,,Mencionó el nombre o apellido del usuario con el que está conversando.,0,3000-01-01,"00:00:00",,---,95,0,,3000-01-01,"00:00:00"
+81,aarchibold,antejada,marlopez,jpile,2024-12-26,"09:33:00",2025-02-18,"11:59:36",CM-Cn,5,5,5,5,8,5,8,0,8,8,5,5,5,5,5,5,5,0,0,0,0,0,0,0,0,92,,"Deberá confirmar los datos de la cita médica programada antes de cancelar. Ejemplo: Se procede a cancelar la cita médica para el paciente (mencione el nombre completo del paciente), (mencione los datos de la cita) el día__, hora___, policlínica___, servicio___, con el(a) doctor(a). Agradecemos su cancelación.",0,3000-01-01,"00:00:00",,---,92,0,,3000-01-01,"00:00:00"
