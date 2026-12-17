@@ -23,7 +23,9 @@ class DocumentationWikiSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function (): void {
-            $author = User::query()->first();
+        // autor where email = ferncastillo@css.gob.pa 
+        $author = User::query()-> where("email", "ferncastillo@css.gob.pa")->first();
+            
 
             if ($author === null) {
                 $author = User::factory()->create([
