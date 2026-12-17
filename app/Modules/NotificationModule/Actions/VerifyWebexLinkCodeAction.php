@@ -26,10 +26,14 @@ final class VerifyWebexLinkCodeAction
 
         $challenge = NotificationLinkChallenge::query()
             ->where('channel', $channel)
+            ->where('code_hash', $hash)
             ->whereNull('consumed_at')
             ->whereNull('revoked_at')
-            ->get()
-            ->first(static fn (NotificationLinkChallenge $c): bool => hash_equals($c->code_hash, $hash));
+            ->first();
+
+        if ($challenge !== null && ! hash_equals($challenge->code_hash, $hash)) {
+            $challenge = null;
+        }
 
         if ($challenge === null) {
             throw WebexLinkException::invalidCode();

@@ -68,7 +68,12 @@ final class WebexNotificationChannel implements NotificationChannelInterface
         }
 
         if ($status === 429 || $status >= 500) {
-            return ChannelSendResult::retryable("webex-http-{$status}", $status, $body);
+            return ChannelSendResult::retryable(
+                "webex-http-{$status}",
+                $status,
+                $body,
+                $this->parseRetryAfterSeconds($response->header('Retry-After')),
+            );
         }
 
         if (in_array($status, [401, 403], true)) {
@@ -76,6 +81,35 @@ final class WebexNotificationChannel implements NotificationChannelInterface
         }
 
         return ChannelSendResult::permanent("webex-http-{$status}", $status, $body);
+    }
+
+    private function parseRetryAfterSeconds(mixed $value): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        $max = max((int) config('notifications.delivery.backoff_max_seconds', 3600), 1);
+        $seconds = null;
+
+        if (is_numeric($value)) {
+            $seconds = (int) $value;
+        } elseif (is_string($value)) {
+            $timestamp = strtotime($value);
+            if ($timestamp !== false) {
+                $seconds = $timestamp - time();
+            }
+        }
+
+        if ($seconds === null || $seconds < 0) {
+            return null;
+        }
+
+        if ($seconds === 0) {
+            return null;
+        }
+
+        return min($seconds, $max);
     }
 
     // Formateador MVP: presentación genérica desde el contexto. Plantillas por tipo
