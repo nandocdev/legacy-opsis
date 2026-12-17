@@ -71,6 +71,46 @@ final class SeedNotificationConfigs extends Command
                 'channels' => ['database', 'broadcast'],
                 'recipient_type' => 'manager',
             ],
+            NotificationType::AgentNoLogin->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'manager',
+            ],
+            NotificationType::AgentBreakExceeded->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'manager',
+            ],
+            NotificationType::AgentLunchExceeded->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'manager',
+            ],
+            NotificationType::AgentUnexpectedLogout->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'manager',
+            ],
+            NotificationType::AgentUpcomingShiftReminder->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'employee',
+            ],
+            NotificationType::WorkflowSubmitted->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'approver',
+            ],
+            NotificationType::CoachingScheduled->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'employee',
+            ],
+            NotificationType::CoachingCompleted->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'employee',
+            ],
+            NotificationType::CommitmentAssigned->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'employee',
+            ],
+            NotificationType::ImprovementPlanCreated->value => [
+                'channels' => ['database', 'broadcast'],
+                'recipient_type' => 'employee',
+            ],
             NotificationType::EvaluationCreated->value => [
                 'channels' => ['database', 'broadcast'],
                 'recipient_type' => 'employee',
@@ -99,19 +139,28 @@ final class SeedNotificationConfigs extends Command
                 NotificationType::IntradayActivity => 'Asignación de Actividad Intradía',
                 NotificationType::AttendanceIncident => 'Incidencia de Asistencia',
                 NotificationType::AdherenceAlert => 'Alerta de Adherencia',
+                NotificationType::AgentNoLogin => 'Agente sin Conexión',
+                NotificationType::AgentBreakExceeded => 'Descanso Excedido',
+                NotificationType::AgentLunchExceeded => 'Almuerzo Excedido',
+                NotificationType::AgentUnexpectedLogout => 'Desconexión Inesperada',
+                NotificationType::AgentUpcomingShiftReminder => 'Recordatorio de Turno Próximo',
+                NotificationType::WorkflowSubmitted => 'Solicitud de Workflow Enviada',
                 NotificationType::EvaluationCreated => 'Evaluación de Calidad Realizada',
+                NotificationType::CoachingScheduled => 'Coaching Programado',
+                NotificationType::CoachingCompleted => 'Coaching Realizado',
+                NotificationType::CommitmentAssigned => 'Compromiso de Mejora Asignado',
+                NotificationType::ImprovementPlanCreated => 'Plan de Mejora Creado',
                 NotificationType::SyncFailed => 'Fallo de Sincronización',
             };
 
-            NotificationConfig::updateOrCreate(
-                ['event_type' => $type->value],
-                [
-                    'label' => $label,
-                    'channels' => $config['channels'] ?? ['database', 'broadcast'],
-                    'recipient_type' => $config['recipient_type'] ?? null,
-                    'is_enabled' => true,
-                ],
-            );
+            $configModel = NotificationConfig::query()->firstOrNew(['event_type' => $type->value]);
+            $configModel->label = $label;
+            $configModel->channels = $config['channels'] ?? ['database', 'broadcast'];
+            $configModel->recipient_type = $config['recipient_type'] ?? null;
+            if (! $configModel->exists) {
+                $configModel->is_enabled = true;
+            }
+            $configModel->save();
 
             $count++;
         }

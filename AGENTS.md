@@ -64,9 +64,24 @@ app/Modules/{Modulo}/
 
 > **Regla absoluta:** Las fases son secuenciales. No puedes avanzar a la siguiente fase sin completar y confirmar la anterior con el 
 
-### Skills
-- **UI Design:** `.opencode/skills/ub-mode` Para implementar interfaces con Livewire y FluxUI.
-- **UB Mode**:** `.opencode/skills/ui-design` Para generar código de manera incremental y atómica, siguiendo las reglas de la arquitectura modular. 
+### Skills (Matriz de Enrutamiento por Acción)
+> **Regla:** Antes de ejecutar una acción, identifica el skill correspondiente en esta matriz (o consulta el orquestador `.opencode/skills/skill-router/SKILL.md`) y lee su `SKILL.md`. Si la tarea abarca varias acciones, encadena los skills aplicables en secuencia.
+
+| Acción / Contexto | Skill | Ruta |
+| :--- | :--- | :--- |
+| Orquestar múltiples skills según la tarea | **Skill Router** | `.opencode/skills/skill-router/SKILL.md` |
+| Evaluar tecnologías o crear/revisar un ADR | **Architecture** | `.opencode/skills/architecture/SKILL.md` |
+| Diseñar sistemas, APIs, datos o límites de módulo | **System Design** | `.opencode/skills/system-design/SKILL.md` |
+| Escribir o cambiar código de forma incremental/TDD | **UB Mode** | `.opencode/skills/ub-mode/SKILL.md` |
+| Crear o modificar vistas Livewire / FluxUI (`DESIGN.md`) | **UI Design** | `.opencode/skills/ui-design/SKILL.md` |
+| Diseñar estrategia o plan de pruebas | **Testing Strategy** | `.opencode/skills/testing-strategy/SKILL.md` |
+| Revisar PR/diff (seguridad, N+1, correctitud) | **Code Review** | `.opencode/skills/code-review/SKILL.md` |
+| Identificar y priorizar deuda técnica | **Tech Debt** | `.opencode/skills/tech-debt/SKILL.md` |
+| Reproducir, aislar y corregir un bug | **Debug** | `.opencode/skills/debug/SKILL.md` |
+| Triaje de incidentes y postmortem | **Incident Response** | `.opencode/skills/incident-response/SKILL.md` |
+| Verificación previa a despliegue | **Deploy Checklist** | `.opencode/skills/deploy-checklist/SKILL.md` |
+| Redactar READMEs, APIs o runbooks | **Documentation** | `.opencode/skills/documentation/SKILL.md` |
+| Generar reporte diario (*yesterday/today/blockers*) | **Standup** | `.opencode/skills/standup/SKILL.md` |
 ---
 
 ### FASE 1 — Lectura y Análisis

@@ -14,6 +14,10 @@ final class UnlinkWebexAccountAction
 {
     public function execute(int $userId, string $channel = 'webex'): bool
     {
+        if (auth()->check() && auth()->id() !== $userId) {
+            abort(403, 'No autorizado.');
+        }
+
         return DB::transaction(function () use ($userId, $channel) {
             $accounts = NotificationChannelAccount::query()
                 ->where('user_id', $userId)

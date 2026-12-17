@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\CoreModule\Livewire\Admin;
 
+use App\Shared\Enums\NotificationType;
 use App\Shared\Services\NotificationConfigService;
 use Flux;
 use Illuminate\Support\Facades\Gate;
@@ -27,12 +28,18 @@ class NotificationAdmin extends Component
 
     public function loadConfigs(NotificationConfigService $service): void
     {
-        $this->configs = array_map(function ($config) {
+        $this->configs = array_map(function ($config) use ($service) {
+            $type = NotificationType::tryFrom($config->event_type);
+            $metadata = $type ? $service->metadata($type) : null;
+
             return [
                 'id' => $config->id,
                 'event_type' => $config->event_type,
-                'label' => $config->label,
-                'description' => $config->description,
+                'label' => $metadata?->label ?? $config->label,
+                'description' => $metadata?->description ?? $config->description,
+                'category' => $metadata?->category ?? 'Otros',
+                'suggested_severity' => $metadata?->suggestedSeverity ?? 'info',
+                'mandatory' => $metadata?->mandatory ?? false,
                 'is_enabled' => $config->is_enabled,
                 'channels' => $config->channels ?? ['database', 'broadcast'],
             ];
@@ -66,8 +73,11 @@ class NotificationAdmin extends Component
             return;
         }
 
+        $type = NotificationType::tryFrom($this->editingEventType);
+        $isMandatory = $type ? $service->isMandatory($type) : false;
+
         $service->upsert($this->editingEventType, [
-            'is_enabled' => $this->editIsEnabled,
+            'is_enabled' => $isMandatory ? true : $this->editIsEnabled,
             'channels' => $this->editChannels,
         ]);
 
@@ -82,7 +92,7 @@ class NotificationAdmin extends Component
         $channelOptions = [
             'database' => 'Base de Datos',
             'broadcast' => 'Tiempo Real (Push)',
-            'webex' => 'Webex',
+            'webex' => 'Webex (legacy)',
             'mail' => 'Correo Electrónico',
         ];
 
