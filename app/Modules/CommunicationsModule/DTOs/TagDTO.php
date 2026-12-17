@@ -25,7 +25,7 @@ readonly class TagDTO
             name: $data['name'],
             slug: $data['slug'] ?? str($data['name'])->slug()->toString(),
             color: $data['color'] ?? '#6B7280',
-            is_active: $data['is_active'] ?? true,
+            is_active: (bool) ($data['is_active'] ?? true),
         );
     }
 }

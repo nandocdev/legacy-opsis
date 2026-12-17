@@ -1,4 +1,13 @@
 <form wire:submit="save" class="space-y-8  mx-auto">
+    @php
+        $requiredShade = '!bg-sky-50 dark:!bg-sky-950/30 !border-sky-200 dark:!border-sky-700';
+    @endphp
+
+    <p class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
+        <span class="inline-block h-3.5 w-7 rounded border border-sky-200 bg-sky-50 dark:border-sky-700 dark:bg-sky-950/30" aria-hidden="true"></span>
+        Los campos sombreados son obligatorios para crear el empleado.
+    </p>
+
     <flux:card class="space-y-4">
         <div>
             <flux:heading size="md">Información Personal</flux:heading>
@@ -6,24 +15,25 @@
 
         <div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <flux:input label="Número de empleado *" wire:model="form.employee_number" placeholder="EMP001" />
-                <flux:input label="Nombre de usuario *" wire:model="form.username" placeholder="j.perez" />
+                <flux:input label="Número de empleado *" wire:model="form.employee_number" placeholder="EMP001" class:input="{{ $requiredShade }}" />
 
-                <flux:select label="Usuario *" wire:model="form.user_id" placeholder="Seleccionar usuario">
+                <flux:select label="Usuario *" wire:model.live="form.user_id" placeholder="Seleccionar usuario" class="{{ $requiredShade }}">
                     @foreach($selectOptions['users'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
                 </flux:select>
 
-                <flux:input label="Nombre *" wire:model="form.first_name" placeholder="Juan" />
-                <flux:input label="Apellido *" wire:model="form.last_name" placeholder="Pérez" />
+                <flux:input label="Nombre de usuario *" wire:model="form.username" placeholder="j.perez" readonly class:input="{{ $requiredShade }} cursor-not-allowed" />
 
-                <flux:input label="Email *" wire:model="form.email" type="email" placeholder="juan.perez@empresa.com" />
+                <flux:input label="Nombre *" wire:model="form.first_name" placeholder="Juan" class:input="{{ $requiredShade }}" />
+                <flux:input label="Apellido *" wire:model="form.last_name" placeholder="Pérez" class:input="{{ $requiredShade }}" />
+
+                <flux:input label="Email *" wire:model="form.email" type="email" placeholder="juan.perez@empresa.com" class:input="{{ $requiredShade }}" />
 
                 <flux:input label="Teléfono" wire:model="form.phone" placeholder="+56912345678" />
                 <flux:input label="Teléfono móvil" wire:model="form.mobile_phone" placeholder="+56987654321" />
 
-                <flux:input label="Fecha de nacimiento" wire:model="form.birth_date" type="date" />
+                <flux:input label="Fecha de nacimiento *" wire:model="form.birth_date" type="date" class:input="{{ $requiredShade }}" />
 
                 <flux:select label="Género" wire:model="form.gender" placeholder="Seleccionar género">
                     <flux:select.option value="M">Masculino</flux:select.option>
@@ -66,7 +76,7 @@
                     @endforeach
                 </flux:select>
 
-                <flux:select label="Comuna *" wire:model="form.township_id" placeholder="Seleccionar comuna">
+                <flux:select label="Comuna *" wire:model="form.township_id" placeholder="Seleccionar comuna" class="{{ $requiredShade }}">
                     @foreach($selectOptions['townships'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
@@ -84,20 +94,20 @@
 
         <div>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <flux:select label="Unidad Organizacional" wire:model="form.organizational_unit_id" placeholder="Seleccionar unidad organizacional">
+                <flux:select label="Unidad Organizacional *" wire:model="form.organizational_unit_id" placeholder="Seleccionar unidad organizacional" class="{{ $requiredShade }}">
                     @foreach($selectOptions['organizational_units'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
                 </flux:select>
 
-                <flux:select label="Cargo *" wire:model="form.position_id" placeholder="Seleccionar cargo">
+                <flux:select label="Cargo *" wire:model="form.position_id" placeholder="Seleccionar cargo" class="{{ $requiredShade }}">
                     @foreach($selectOptions['positions'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
                 </flux:select>
 
                 <flux:select label="Estado laboral *" wire:model="form.employment_status_id"
-                    placeholder="Seleccionar estado">
+                    placeholder="Seleccionar estado" class="{{ $requiredShade }}">
                     @foreach($selectOptions['employment_statuses'] as $id => $name)
                         <flux:select.option value="{{ $id }}">{{ $name }}</flux:select.option>
                     @endforeach
@@ -110,7 +120,7 @@
                     @endforeach
                 </flux:select>
 
-                <flux:input label="Fecha de contratación *" wire:model="form.hire_date" type="date" />
+                <flux:input label="Fecha de contratación *" wire:model="form.hire_date" type="date" class:input="{{ $requiredShade }}" />
                 @can('salaryEdit', \App\Modules\PersonnelModule\Models\Employee::class)
                 <flux:input label="Salario" wire:model="form.salary" type="number" step="0.01" placeholder="50000.00" />
                 @endcan

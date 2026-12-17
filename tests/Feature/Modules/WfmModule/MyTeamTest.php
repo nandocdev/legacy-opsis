@@ -34,29 +34,28 @@ function makeMyTeamFixtures(): array
     return [$wfmUser, $team, $agent];
 }
 
-test('my team renders members and kpis for the selected team', function () {
-    [$wfmUser, $team] = makeMyTeamFixtures();
+test('my team renders planilla semanal without colaboradores table', function () {
+    [$wfmUser] = makeMyTeamFixtures();
 
     $this->actingAs($wfmUser);
 
     Livewire::test(MyTeam::class)
-        ->set('selectedTeam', $team->id)
-        ->assertSee('Colaboradores')
+        ->assertSee('Planilla Semanal')
         ->assertSee('Total colaboradores')
-        ->assertSee('Disponibilidad e impacto');
+        ->assertSee('Distribución por estado')
+        ->assertDontSee('Buscar por nombre o identificador');
 });
 
-test('my team search filters the member list', function () {
-    [$wfmUser, $team, $agent] = makeMyTeamFixtures();
+test('my team search filters the planilla semanal members', function () {
+    [$wfmUser, , $agent] = makeMyTeamFixtures();
 
     $this->actingAs($wfmUser);
 
     Livewire::test(MyTeam::class)
-        ->set('selectedTeam', $team->id)
         ->set('search', substr($agent->first_name, 0, 3))
         ->assertSee($agent->full_name)
         ->set('search', 'ZZZ-SIN-COINCIDENCIA')
-        ->assertSee('0 de');
+        ->assertDontSee($agent->full_name);
 });
 
 test('supervisor can open the member detail without losing team context', function () {

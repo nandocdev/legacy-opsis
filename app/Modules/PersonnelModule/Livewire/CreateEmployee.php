@@ -27,6 +27,33 @@ class CreateEmployee extends Component
 
     public ?int $district_id = null;
 
+    public function updated($property, $value): void
+    {
+        if ($property !== 'form.user_id') {
+            return;
+        }
+
+        $user = $value ? User::find($value) : null;
+
+        if (! $user) {
+            return;
+        }
+
+        $nameParts = preg_split('/\s+/', trim((string) $user->name)) ?: [];
+        $firstName = array_shift($nameParts) ?? '';
+        $lastName = implode(' ', $nameParts);
+
+        $username = str((string) str((string) $user->email)->before('@'))
+            ->lower()
+            ->replaceMatches('/[^a-z0-9._-]/', '')
+            ->toString();
+
+        $this->form->username = $username !== '' ? $username : str((string) $user->name)->slug('.')->toString();
+        $this->form->first_name = $firstName;
+        $this->form->last_name = $lastName;
+        $this->form->email = (string) $user->email;
+    }
+
     public function updatedProvinceId(): void
     {
         $this->district_id = null;
