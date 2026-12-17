@@ -34,7 +34,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => storage_path('/mnt/DATA/opsis_storage'),
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -60,7 +60,7 @@ return [
             'use_path_style_endpoint' => env('AWS_USE_PATH_STYLE_ENDPOINT', false),
             'throw' => false,
             'report' => false,
-        ],
+	],
 
     ],
 
@@ -76,7 +76,7 @@ return [
     */
 
     'links' => [
-        public_path('storage') => storage_path('app/public'),
+	    public_path('storage') => env('EXTERNAL_STORAGE_PATH', '/mnt/DATA/opsis_storage'),
     ],
 
 ];

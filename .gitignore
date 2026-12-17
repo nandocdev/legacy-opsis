@@ -33,4 +33,6 @@ storage/framework/views/*.php
 /bootstrap/cache/*.php
 !/bootstrap/cache/.gitignore
 
-/storage/*
+/storage/
+
+
