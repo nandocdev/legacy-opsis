@@ -34,7 +34,7 @@ return [
 
         'local' => [
             'driver' => 'local',
-            'root' => storage_path('app/private'),
+            'root' => storage_path('/mnt/DATA/opsis_storage'),
             'serve' => true,
             'throw' => false,
             'report' => false,
@@ -62,6 +62,14 @@ return [
             'report' => false,
         ],
 
+        'external' => [ // o el nombre que prefieras, ej: 'nas', 'data'
+            'driver' => 'local',
+            'root' => env('EXTERNAL_STORAGE_PATH', '/mnt/DATA/opsis_storage'),
+            'serve' => true, // Déjalo en true si usas Laravel 11+ y quieres servir archivos privados/firmados con URLs temporales
+            'throw' => false,
+            'report' => false,
+        ],
+
     ],
 
     /*
@@ -76,7 +84,7 @@ return [
     */
 
     'links' => [
-        public_path('storage') => storage_path('app/public'),
+        public_path('storage') => storage_path('/mnt/DATA/opsis_storage'),
     ],
 
 ];
