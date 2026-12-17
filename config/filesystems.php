@@ -89,5 +89,4 @@ return [
         public_path('storage') => storage_path('app/public'),
         // public_path('storage') => env('EXTERNAL_STORAGE_PATH', '/mnt/DATA/opsis_storage'),
     ],
-
 ];
