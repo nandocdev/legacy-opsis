@@ -27,6 +27,10 @@ class NotificationLogDelivery extends Model
         'response',
     ];
 
+    protected $hidden = [
+        'response',
+    ];
+
     protected $casts = [
         'attempts' => 'integer',
         'next_retry_at' => 'datetime',

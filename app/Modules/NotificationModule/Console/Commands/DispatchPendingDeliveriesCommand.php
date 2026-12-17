@@ -6,6 +6,7 @@ namespace App\Modules\NotificationModule\Console\Commands;
 
 use App\Modules\NotificationModule\Actions\DispatchPendingDeliveriesAction;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Log;
 
 // NTF-011: Encola entregas pendientes. Pensado para scheduler/worker operativo:
 // `notifications:dispatch-pending --limit=100`. Reejecutable e idempotente.
@@ -17,10 +18,39 @@ final class DispatchPendingDeliveriesCommand extends Command
 
     public function handle(DispatchPendingDeliveriesAction $dispatcher): int
     {
-        $result = $dispatcher->execute((int) $this->option('limit'));
+        $startedAt = microtime(true);
+        $limit = max((int) $this->option('limit'), 1);
 
-        $this->info("Encoladas: {$result->dispatched}. Recuperadas: {$result->recovered}.");
+        try {
+            $result = $dispatcher->execute($limit);
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
-        return self::SUCCESS;
+            $this->info("Encoladas: {$result->dispatched}. Recuperadas: {$result->recovered}.");
+
+            Log::info('notification.dispatch.completed', [
+                'limit' => $limit,
+                'examined_pending_due' => $result->pendingDue,
+                'eligible' => $result->eligible,
+                'dispatched' => $result->dispatched,
+                'stale_recovered' => $result->recovered,
+                'duration_ms' => $durationMs,
+                'outcome' => 'success',
+            ]);
+
+            return self::SUCCESS;
+        } catch (\Throwable $e) {
+            $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
+
+            Log::error('notification.dispatch.failed', [
+                'limit' => $limit,
+                'duration_ms' => $durationMs,
+                'outcome' => 'failure',
+                'error_class' => $e::class,
+            ]);
+
+            $this->error('Error al despachar notificaciones.');
+
+            throw $e;
+        }
     }
 }

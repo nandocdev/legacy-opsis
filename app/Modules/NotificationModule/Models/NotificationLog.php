@@ -26,6 +26,10 @@ class NotificationLog extends Model
         'status',
     ];
 
+    protected $hidden = [
+        'context',
+    ];
+
     protected $casts = [
         'type' => NotificationType::class,
         'context' => 'array',
