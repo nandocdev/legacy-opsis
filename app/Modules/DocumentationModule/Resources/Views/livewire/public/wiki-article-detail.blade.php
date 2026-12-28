@@ -38,7 +38,7 @@
     </div>
 
     <flux:card class="p-8 prose prose-slate dark:prose-invert max-w-none">
-        {!! $article->content !!}
+        {!! $safeContent !!}
     </flux:card>
 
     <div class="mt-12 pt-8 border-t border-slate-200 dark:border-slate-700">

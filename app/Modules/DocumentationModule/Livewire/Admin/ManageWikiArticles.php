@@ -6,6 +6,7 @@ namespace App\Modules\DocumentationModule\Livewire\Admin;
 
 use App\Modules\CommunicationsModule\Models\Category;
 use App\Modules\DocumentationModule\Models\WikiArticle;
+use App\Shared\Support\HtmlSanitizer;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
@@ -76,7 +77,7 @@ class ManageWikiArticles extends Component
 
         $data = [
             'title' => $this->title,
-            'content' => $this->content,
+            'content' => HtmlSanitizer::sanitize($this->content),
             'is_published' => $this->is_published,
             'sort_order' => $this->sort_order,
         ];
