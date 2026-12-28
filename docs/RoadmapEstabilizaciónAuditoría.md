@@ -8,6 +8,8 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
+> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3). Siguiente paso: Fase 1 — Sprint 1.1. Las evidencias están en `docs/roadmap/`; los hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+
 ## **Vista general del roadmap**
 
 1. **Fase 0 — Preparación y línea base**
@@ -38,37 +40,44 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 0.1 — Control del repositorio**
 
-- [ ] Confirmar repositorio Git, rama activa y commit base.
-- [ ] Verificar estado de archivos modificados y no versionados.
-- [ ] Crear respaldo y establecer un punto de restauración.
-- [ ] Confirmar `.gitignore` y archivos críticos excluidos.
-- [ ] Verificar `composer.json`, `composer.lock` y autoload PSR-4.
-- [ ] Registrar versiones de PHP, Laravel, Livewire y PostgreSQL.
-- [ ] Establecer estrategia de ramas y commits.
+- [x] Confirmar repositorio Git, rama activa y commit base. (`develop`, base `09838eb`)
+- [x] Verificar estado de archivos modificados y no versionados. (solo estaba el roadmap sin versionar)
+- [x] Crear respaldo y establecer un punto de restauración. (tag `baseline/f0-s01` + bundle local de respaldo)
+- [x] Confirmar `.gitignore` y archivos críticos excluidos. (lockfiles ignorados: decisión pendiente H-F0S01-01)
+- [x] Verificar `composer.json`, `composer.lock` y autoload PSR-4. (PSR-4 con advertencias en 2 fakes de test: H-F0S01-02)
+- [x] Registrar versiones de PHP, Laravel, Livewire y PostgreSQL. (PHP 8.5.14, Laravel 13.43.0, Livewire 4.4.8, PG 18.7)
+- [x] Establecer estrategia de ramas y commits.
+
+**Estado:** completado. Evidencia: `docs/roadmap/F0-S01-control-repositorio.md`.
+**Pendientes derivados:** lockfiles ignorados (H-F0S01-01), PSR-4 en tests fake (H-F0S01-02), `.env.example` SQLite vs PostgreSQL/CI (H-F0S01-03), remoto `gitlab` inaccesible por SSH (H-F0S01-04), documentación/versiones desalineadas (H-F0S01-05).
 
 ### **Sprint 0.2 — Línea base técnica**
 
-- [ ] Inventariar los 18 módulos documentados.
-- [ ] Registrar los casos de uso y las migraciones existentes.
-- [ ] Obtener inventario de rutas, comandos, eventos y listeners.
-- [ ] Obtener inventario de modelos, Policies y componentes Livewire.
-- [ ] Registrar dependencias Composer y configuración de servicios.
-- [ ] Identificar errores existentes antes de intervenir.
-- [ ] Guardar resultados de pruebas y comandos de diagnóstico.
+- [x] Inventariar los 18 módulos documentados. (hay 20 reales; H-F0S02-01: docs listan 18, duplican Wfm y omiten Inventory/Notification)
+- [x] Registrar los casos de uso y las migraciones existentes. (36 UC-INV y 202 migraciones; falta catálogo global: H-F0S02-06)
+- [x] Obtener inventario de rutas, comandos, eventos y listeners. (310 rutas, 210 comandos/33 propios, 91 eventos, 36 listeners; `event:list` roto: H-F0S02-02)
+- [x] Obtener inventario de modelos, Policies y componentes Livewire. (182 modelos, 67 policies, 223 Livewire, 57 forms)
+- [x] Registrar dependencias Composer y configuración de servicios. (187 paquetes, 25 configs, Webex/Cisco/CUIC/Finesse)
+- [x] Identificar errores existentes antes de intervenir. (suite: 1204 pass / 371 fail / 2 skipped; aborto con 128M; 307 `tests/Arch` fuera de suite)
+- [x] Guardar resultados de pruebas y comandos de diagnóstico.
+
+**Estado:** completado. Evidencia: `docs/roadmap/F0-S02-linea-base-tecnica.md` y `docs/roadmap/evidence/F0-S02/tests-baseline-resumen.txt`.
 
 ### **Sprint 0.3 — Consolidación de hallazgos**
 
-- [ ] Consolidar hallazgos de seguridad.
-- [ ] Consolidar hallazgos de integridad de datos.
-- [ ] Consolidar desviaciones arquitectónicas R1–R8.
-- [ ] Identificar duplicidades y componentes sin uso.
-- [ ] Clasificar hallazgos por severidad e impacto.
-- [ ] Crear registro de decisiones arquitectónicas pendientes.
-- [ ] Establecer métricas iniciales para comparar avances.
+- [x] Consolidar hallazgos de seguridad. (S-01..S-16: 2 críticos, 9 altos)
+- [x] Consolidar hallazgos de integridad de datos. (D-01..D-11: 6 altos)
+- [x] Consolidar desviaciones arquitectónicas R1–R8. (definición operativa R1–R8; pendiente ratificar en ADR-F0-01)
+- [x] Identificar duplicidades y componentes sin uso. (U-01..U-06; 47 Actions sin referencia textual pendientes de revisión)
+- [x] Clasificar hallazgos por severidad e impacto.
+- [x] Crear registro de decisiones arquitectónicas pendientes. (ADR-F0-01..ADR-F0-16)
+- [x] Establecer métricas iniciales para comparar avances.
 
 **Criterio de salida:** repositorio recuperable, línea base documentada y hallazgos priorizados.
+**Estado:** completado. Evidencia: `docs/roadmap/F0-S03-consolidacion-hallazgos.md`, `docs/roadmap/F0-S03-decisiones-pendientes.md` y `docs/roadmap/evidence/F0-S03/metricas-iniciales.json`.
+**Pendientes abiertos:** decisiones ADR-F0-01..16 y hallazgos críticos/altos pasan a ser alcance de Fases 1 y 2.
 
-> Hay una discrepancia que debemos resolver en este sprint: el documento `estado.md` indica que no existe repositorio Git, mientras que el diagnóstico posterior identifica una rama `develop` y un commit concreto. Antes de ejecutar cambios se debe confirmar cuál de esos estados corresponde al entorno actual.
+> **Discrepancia resuelta en Sprint 0.1:** el entorno actual sí es un repositorio Git (`develop`, commit base `09838eb`); el diagnóstico de que no existía repositorio no aplica a este entorno.
 
 ## **Fase 1 — Contención de seguridad**
 
@@ -387,7 +396,7 @@ OPSIS
 Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint debería cumplir estas condiciones:
 
 | Regla            | Aplicación                                                          |
-| ---------------- [ ] | ------------------------------------------------------------------- [ ] |
+| ---------------- | ------------------------------------------------------------------- |
 | Alcance cerrado  | No incorporar tareas de otras fases sin justificarlo.               |
 | Evidencia        | Cada hallazgo debe apuntar a código, migración, ruta o prueba.      |
 | Cambios pequeños | Un cambio lógico por PR o conjunto de commits relacionado.          |
@@ -399,3 +408,5 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 **Mi recomendación:** no comenzar por la Fase 5 ni por el rediseño de dashboards. La prioridad es completar las fases 0–3. Sin seguridad, integridad y pruebas confiables, cualquier refactorización posterior aumenta el riesgo en lugar de reducirlo.
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
+
+**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3). Siguiente ejecución: **Fase 1 — Sprint 1.1 (Seguridad de contenido y endpoints públicos)**.
