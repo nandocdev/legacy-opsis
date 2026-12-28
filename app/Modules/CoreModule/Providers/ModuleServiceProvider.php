@@ -100,9 +100,10 @@ class ModuleServiceProvider extends ServiceProvider
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(UserOrganizationalScope::class, UserOrganizationalScopePolicy::class);
 
-        // Permiso maestro para configuración del sistema (Mantenimiento)
+        // Permiso maestro para configuración del sistema (Mantenimiento).
+        // El rol operativo wfm no debe recibirlo (ver RolesAndPermissionsSeeder + migración).
         Gate::define('admin.system', function (User $user) {
-            return $user->hasAnyRole(['admin', 'wfm']);
+            return $user->hasRole('admin') || $user->checkPermissionTo('admin.system');
         });
     }
 
