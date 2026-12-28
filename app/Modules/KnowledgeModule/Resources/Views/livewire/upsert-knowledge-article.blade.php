@@ -26,7 +26,7 @@
                     </div>
                     @if($activeTab === 'preview' && $form->content)
                         <div class="p-4 prose dark:prose-invert max-w-none text-sm">
-                            {!! $form->content !!}
+                            {!! $previewContent !!}
                         </div>
                     @else
                         <textarea wire:model="form.content" rows="16" class="w-full p-4 text-sm font-mono border-0 focus:ring-0 resize-y bg-transparent" placeholder="Escribe el contenido del artículo..."></textarea>

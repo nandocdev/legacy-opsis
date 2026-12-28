@@ -37,7 +37,7 @@
                     @endif
 
                     <div x-ref="content" class="prose dark:prose-invert max-w-none text-sm leading-relaxed pt-6">
-                        {!! $article->content !!}
+                        {!! $safeContent !!}
                     </div>
                 </div>
             </x-wfm.section>
