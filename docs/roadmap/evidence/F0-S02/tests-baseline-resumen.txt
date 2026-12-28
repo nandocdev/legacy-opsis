@@ -1,0 +1,94 @@
+Sprint 0.2 — Resultado baseline de pruebas (snapshot 2026-12-28)
+Comando: php -d memory_limit=-1 ./vendor/bin/pest --compact
+Base: develop @ b3cf591
+Resultado: 371 failed, 2 skipped, 1204 passed (4356 assertions), duracion 345.26s, exit=2
+Nota: con memory_limit por defecto (128M) la suite aborta con fatal error.
+
+--- Causas agrupadas (por primera excepcion del bloque FAILED) ---
+RoleDoesNotExist                    258
+PermissionDoesNotExist              76
+AssertionFailure                    31
+Unknown                             6
+
+--- Archivos de test con fallos (81) ---
+  34  tests/Feature/Modules/QualityModule/CalibrationEvaluationTest.php
+  27  tests/Feature/Modules/Policies/PoliciesConsistencyTest.php
+  22  tests/Feature/Modules/QualityModule/CalibrationClosureTest.php
+  14  tests/Feature/Modules/QualityModule/CalibrationSessionTest.php
+   9  tests/Feature/Modules/WfmModule/LeaveWithoutShiftTest.php
+   9  tests/Feature/PersonnelModule/UpdateEmployeeNullifyTest.php
+   8  tests/Feature/Modules/QualityModule/CoachingFlowTest.php
+   8  tests/Feature/Modules/QualityModule/EvaluationPolicyScopeTest.php
+   8  tests/Feature/Modules/QualityModule/QualityAccessHardeningTest.php
+   8  tests/Feature/Modules/QualityModule/QualityUiDesignTest.php
+   8  tests/Feature/Modules/QualityModule/SamplingStrategyExecutionTest.php
+   7  tests/Feature/Modules/PersonnelModule/Livewire/CreateEmployeeTest.php
+   7  tests/Feature/Modules/WfmModule/Livewire/ManageSchedulesTest.php
+   7  tests/Feature/PersonnelModule/ListTeamsSearchActiveFilterTest.php
+   6  tests/Feature/Modules/QualityModule/InteractionEligibilityTest.php
+   6  tests/Feature/Modules/QualityModule/QualityPermissionsTest.php
+   6  tests/Feature/Modules/ReportingModule/ExportActionsTest.php
+   6  tests/Feature/Modules/ScheduleModule/ImportWeeklyScheduleTest.php
+   5  tests/Feature/Modules/OperationsModule/F53DataExplorerScopeTest.php
+   5  tests/Feature/Modules/QualityModule/AssignmentRecoveryLifecycleTest.php
+   5  tests/Feature/Modules/QualityModule/CoachingAuthorizationTest.php
+   5  tests/Feature/Modules/QualityModule/CoachingUiTest.php
+   5  tests/Feature/Modules/QualityModule/EvaluationFlowTest.php
+   5  tests/Feature/Modules/QualityModule/F53QualityHistoricalAttributionTest.php
+   5  tests/Feature/Modules/QualityModule/FormsAdminTest.php
+   5  tests/Feature/Modules/QualityModule/SelectionReservationLifecycleTest.php
+   5  tests/Feature/Modules/WfmModule/RequestManagerTest.php
+   5  tests/Feature/PersonnelModule/EmployeeShowAuthTest.php
+   4  tests/Feature/Modules/PersonnelModule/F52EmployeeReportPolicyTest.php
+   4  tests/Feature/Modules/PersonnelModule/Livewire/TeamMemberTransferTest.php
+   4  tests/Feature/Modules/QualityModule/EvaluatorAssignmentTest.php
+   4  tests/Feature/Modules/QualityModule/F52QualityGlobalAccessTest.php
+   4  tests/Feature/Modules/QualityModule/FormLifecycleIntegrityTest.php
+   4  tests/Feature/Modules/QualityModule/SamplingConfigExclusionsUxTest.php
+   4  tests/Feature/Modules/ReportingModule/F52DirectExportAuthorizationTest.php
+   4  tests/Feature/Modules/ScheduleModule/WfmSwapApprovalsTest.php
+   3  tests/Unit/Modules/ScheduleModule/ScheduleValidationServiceTest.php
+   3  tests/Feature/Modules/OperationsModule/F52ComparisonDashboardTest.php
+   3  tests/Feature/Modules/OperationsModule/F53DataExplorerRouteTest.php
+   3  tests/Feature/Modules/PersonnelModule/Livewire/EditEmployeeTeamTest.php
+   3  tests/Feature/Modules/QualityModule/CoachingCalibrationIntegrityTest.php
+   3  tests/Feature/Modules/QualityModule/InteractionIntegrityTest.php
+   3  tests/Feature/Modules/QualityModule/QualityIntelligenceEndToEndTest.php
+   3  tests/Feature/Modules/QualityModule/ReportsAndUxIntegrityTest.php
+   3  tests/Feature/Modules/QualityModule/SamplingModeComplianceTest.php
+   3  tests/Feature/Modules/WfmModule/F52WfmRoleBypassTest.php
+   3  tests/Feature/Modules/WfmModule/ImportGrupalOrganizationalTest.php
+   3  tests/Feature/Modules/WfmModule/TeamDashboardTest.php
+   2  tests/Feature/Modules/OperationsModule/ComparisonDashboardTest.php
+   2  tests/Feature/Modules/OperationsModule/TimelineWidgetTest.php
+   2  tests/Feature/Modules/QualityModule/CalibrationMixedSourceTest.php
+   2  tests/Feature/Modules/QualityModule/CriteriaEditAccessTest.php
+   2  tests/Feature/Modules/QualityModule/ManualInteractionFlowTest.php
+   2  tests/Feature/Modules/QualityModule/QualityIntelligenceFoundationTest.php
+   2  tests/Feature/Modules/QualityModule/QualityTrendsAnalysisTest.php
+   2  tests/Feature/Modules/QualityModule/SamplingDashboardTest.php
+   2  tests/Feature/Modules/ScheduleModule/CreatePartialLeaveRequestTest.php
+   2  tests/Feature/Modules/ScheduleModule/CreateShiftSwapRequestTest.php
+   2  tests/Feature/Modules/ScheduleModule/RespondShiftSwapTest.php
+   2  tests/Feature/Modules/WfmModule/LeaveManagementTest.php
+   2  tests/Feature/Modules/WfmModule/Livewire/ManagerApprovalsTest.php
+   2  tests/Feature/PersonnelModule/EmployeeSalaryVisibilityTest.php
+   2  tests/Feature/TourSelectorsTest.php
+   1  tests/Feature/CommunicationsHomeAccessTest.php
+   1  tests/Feature/Employees/EmployeeImportTest.php
+   1  tests/Feature/Modules/Operations/TeamPerformanceWidgetTest.php
+   1  tests/Feature/Modules/OperationsModule/F52ScopeEnforcementTest.php
+   1  tests/Feature/Modules/OperationsModule/RealtimeMonitoringOrganizationalTest.php
+   1  tests/Feature/Modules/OrganizationModule/PositionViewsTest.php
+   1  tests/Feature/Modules/PersonnelModule/Actions/TransferEmployeeToTeamActionTest.php
+   1  tests/Feature/Modules/QualityModule/ClipRetentionTest.php
+   1  tests/Feature/Modules/QualityModule/OperationalPilotWorkflowSimulationTest.php
+   1  tests/Feature/Modules/QualityModule/RecurringFindingsDetectionTest.php
+   1  tests/Feature/Modules/ScheduleModule/CreateLeaveRequestTest.php
+   1  tests/Feature/Modules/WfmModule/SwapManagementTest.php
+   1  tests/Feature/Modules/WfmModule/WeeklyPlanningListTest.php
+   1  tests/Feature/Modules/WfmModule/WfmSwapApprovalsRedesignTest.php
+   1  tests/Feature/QualityModule/CalibrationTest.php
+   1  tests/Feature/QualityModule/EvaluationTest.php
+   1  tests/Feature/QualityModule/FeedbackTest.php
+   1  tests/Feature/QualityModule/SecurityTest.php
