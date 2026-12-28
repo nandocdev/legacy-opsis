@@ -69,5 +69,6 @@ Route::middleware(['web'])->group(function () {
     });
 
     Route::get('/contact-center/calls/create/public', CreateCallRecordPublic::class)
+        ->middleware('throttle:10,1')
         ->name('contact-center.calls.create.public');
 });

@@ -11,6 +11,7 @@ use App\Modules\KnowledgeModule\Livewire\Forms\KnowledgeArticleForm;
 use App\Modules\KnowledgeModule\Models\KnowledgeArticle;
 use App\Modules\KnowledgeModule\Models\KnowledgeCategory;
 use App\Modules\KnowledgeModule\Models\Queue;
+use App\Shared\Support\HtmlSanitizer;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;
@@ -80,6 +81,7 @@ class UpsertKnowledgeArticle extends Component
             'categories' => $categories,
             'queues' => $queues,
             'units' => $units,
+            'previewContent' => HtmlSanitizer::sanitize($this->form->content),
         ])->layout('layouts.app');
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\DocumentationModule\Livewire\Public;
 
 use App\Modules\DocumentationModule\Models\WikiArticle;
+use App\Shared\Support\HtmlSanitizer;
 use Livewire\Component;
 
 class WikiArticleDetail extends Component
@@ -21,7 +22,8 @@ class WikiArticleDetail extends Component
 
     public function render()
     {
-        return view('documentation::livewire.public.wiki-article-detail')
-            ->layout('layouts.app');
+        return view('documentation::livewire.public.wiki-article-detail', [
+            'safeContent' => HtmlSanitizer::sanitize($this->article->content),
+        ])->layout('layouts.app');
     }
 }

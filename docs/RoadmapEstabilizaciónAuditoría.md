@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3). Siguiente paso: Fase 1 — Sprint 1.1. Las evidencias están en `docs/roadmap/`; los hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3) y Sprint 1.1 completado. Siguiente paso: Sprint 1.2 (Autenticación y autorización). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
 
 ## **Vista general del roadmap**
 
@@ -85,13 +85,16 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 1.1 — Seguridad de contenido y endpoints públicos**
 
-- [ ] Corregir XSS almacenado en noticias.
-- [ ] Corregir XSS almacenado en artículos de conocimiento.
-- [ ] Revisar sanitización del contenido Markdown y HTML.
-- [ ] Proteger el endpoint público de creación de registros de llamadas.
-- [ ] Validar identidad y atribución del empleado en ese endpoint.
-- [ ] Incorporar limitación de solicitudes.
-- [ ] Revisar rutas públicas que permitan operaciones de escritura.
+- [x] Corregir XSS almacenado en noticias. (sanitización Markdown/HTML con allowlist central en render)
+- [x] Corregir XSS almacenado en artículos de conocimiento. (allowlist en escritura + vista previa + detalle)
+- [x] Revisar sanitización del contenido Markdown y HTML. (Wiki pública incluida; `HtmlSanitizer` reescrito)
+- [x] Proteger el endpoint público de creación de registros de llamadas. (validación + honeypot + cola activa + limitación interna)
+- [x] Validar identidad y atribución del empleado en ese endpoint. (solo sesión autenticada; invitados sin atribución)
+- [x] Incorporar limitación de solicitudes. (`throttle:10,1` en ruta + 5/min por IP en escritura Livewire)
+- [x] Revisar rutas públicas que permitan operaciones de escritura. (revisadas; Cisco `start`/`close` quedan explícitamente para Sprint 1.3)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F1-S01-seguridad-contenido-endpoints.md`.
+**Pendientes derivados:** autenticación/firma de webhooks Cisco y fail-open de IPs pasan a Sprint 1.3 (S-05); contenido legado sanitizado en render sin migración de datos; S-06..S-16 siguen abiertos para 1.2/1.3.
 
 ### **Sprint 1.2 — Autenticación y autorización**
 
@@ -409,4 +412,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3). Siguiente ejecución: **Fase 1 — Sprint 1.1 (Seguridad de contenido y endpoints públicos)**.
+**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3) y Sprint 1.1 cerrado. Siguiente ejecución: **Fase 1 — Sprint 1.2 (Autenticación y autorización)**.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\KnowledgeModule\Livewire;
 
 use App\Modules\KnowledgeModule\Models\KnowledgeArticle;
+use App\Shared\Support\HtmlSanitizer;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Livewire\Component;
 
@@ -45,6 +46,7 @@ class KnowledgeArticleDetail extends Component
     {
         return view('knowledge::livewire.knowledge-article-detail', [
             'article' => $this->article,
+            'safeContent' => HtmlSanitizer::sanitize($this->article->content),
         ])->layout('layouts.app');
     }
 }
