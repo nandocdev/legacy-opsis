@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\CoreModule\Policies;
 
+use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
 use Illuminate\Auth\Access\HandlesAuthorization;
 
@@ -50,6 +51,45 @@ class UserPolicy
     }
 
     /**
+     * Roles que el actor puede asignar (nivel menor o igual al máximo propio).
+     *
+     * @return Collection<int, Role>
+     */
+    public function assignableRoles(User $authUser)
+    {
+        return Role::query()
+            ->where('hierarchy_level', '<=', $this->maxHierarchyLevel($authUser))
+            ->orderBy('hierarchy_level')
+            ->get();
+    }
+
+    /**
+     * Valida que todos los roles solicitados existan y no superen la jerarquía del actor.
+     *
+     * @param  array<int, string>  $roleNames
+     */
+    public function canAssignRoles(User $authUser, array $roleNames): bool
+    {
+        $roleNames = array_values(array_unique($roleNames));
+
+        if ($roleNames === []) {
+            return true;
+        }
+
+        $roles = Role::query()->whereIn('name', $roleNames)->get();
+
+        if ($roles->count() !== count($roleNames)) {
+            return false;
+        }
+
+        $actorLevel = $this->maxHierarchyLevel($authUser);
+
+        return $roles->every(
+            fn (Role $role): bool => (int) $role->hierarchy_level <= $actorLevel,
+        );
+    }
+
+    /**
      * Valida la jerarquía de roles entre el autorizador y el objetivo.
      */
     protected function checkHierarchy(User $authUser, User $target): bool
@@ -58,10 +98,15 @@ class UserPolicy
             return true; // Puede editarse a sí mismo
         }
 
-        $authMaxHierarchy = $authUser->roles()->min('hierarchy_level') ?? 0;
-        $targetMaxHierarchy = $target->roles()->min('hierarchy_level') ?? 0;
+        // Mayor valor de hierarchy_level = mayor autoridad (operator=1 ... admin=99).
+        $authMaxHierarchy = $this->maxHierarchyLevel($authUser);
+        $targetMaxHierarchy = $this->maxHierarchyLevel($target);
 
-        // Regla: Solo puedes administrar a usuarios con nivel de jerarquía menor o igual al tuyo
         return $authMaxHierarchy >= $targetMaxHierarchy;
+    }
+
+    private function maxHierarchyLevel(User $user): int
+    {
+        return (int) ($user->roles()->max('hierarchy_level') ?? 0);
     }
 }

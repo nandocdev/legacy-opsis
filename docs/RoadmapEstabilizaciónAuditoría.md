@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3) y Sprint 1.1 completado. Siguiente paso: Sprint 1.2 (Autenticación y autorización). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprint 1.1 y Sprint 1.2 completados. Siguiente paso: Sprint 1.3 (Integraciones y configuración segura). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
 
 ## **Vista general del roadmap**
 
@@ -98,14 +98,17 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 1.2 — Autenticación y autorización**
 
-- [ ] Corregir la exposición de `admin.system` al rol operativo `wfm`.
-- [ ] Revisar el comportamiento de `Gate::before` para administradores.
-- [ ] Corregir la aplicación del middleware de cambio obligatorio de contraseña.
-- [ ] Verificar el registro y aplicación del middleware 2FA.
-- [ ] Auditar autorización de rutas y componentes Livewire.
-- [ ] Revisar `ManageSchedules`: acceso, guardado y eliminación.
-- [ ] Aplicar autorización en cada operación de escritura.
-- [ ] Revisar edición de usuarios y validación jerárquica.
+- [x] Corregir la exposición de `admin.system` al rol operativo `wfm`. (Gate + seeder + migración de revocación)
+- [x] Revisar el comportamiento de `Gate::before` para administradores. (eliminado bypass global; policies explícitas)
+- [x] Corregir la aplicación del middleware de cambio obligatorio de contraseña. (Livewire solo permite `pages::settings.security`)
+- [x] Verificar el registro y aplicación del middleware 2FA. (registrado y aplicado en `web`; activación vía `FORCE_TWO_FACTOR`, default `false`)
+- [x] Auditar autorización de rutas y componentes Livewire. (scan y correcciones en 14 componentes; pendiente documentado en `ManageScheduleExceptions`)
+- [x] Revisar `ManageSchedules`: acceso, guardado y eliminación. (autorización en todas las operaciones + ruta `can:viewAny`)
+- [x] Aplicar autorización en cada operación de escritura. (correcciones en componentes auditados; excepciones documentadas)
+- [x] Revisar edición de usuarios y validación jerárquica. (max hierarchy, roles asignables, reautorización y acciones con actor)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F1-S02-autenticacion-autorizacion.md`.
+**Pendientes derivados:** activación gradual de 2FA (ADR-F0-05), separar permisos administrativos restantes de `wfm` (ADR-F0-04), decisión funcional para escrituras de `ManageScheduleExceptions`, y 1 fallo preexistente en `WeeklyPlanningListTest` (texto de vista). Sprint 1.3 es el siguiente.
 
 ### **Sprint 1.3 — Integraciones y configuración segura**
 
@@ -412,4 +415,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3) y Sprint 1.1 cerrado. Siguiente ejecución: **Fase 1 — Sprint 1.2 (Autenticación y autorización)**.
+**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1 y Sprint 1.2 cerrados. Siguiente ejecución: **Fase 1 — Sprint 1.3 (Integraciones y configuración segura)**.

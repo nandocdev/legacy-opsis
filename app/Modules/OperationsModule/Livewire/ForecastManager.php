@@ -11,6 +11,7 @@ use App\Modules\AnalyticsModule\Models\ForecastVersion;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Shared\Support\CallQueueCache;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -78,6 +79,8 @@ class ForecastManager extends Component
 
     public function generate(GenerateForecastAction $action): void
     {
+        Gate::authorize('analytics.view');
+
         $this->validate([
             'groupName' => ['required', 'string', 'max:255'],
             'groupType' => ['required', 'in:queue'],
@@ -106,12 +109,16 @@ class ForecastManager extends Component
 
     public function publishVersion(string $id): void
     {
+        Gate::authorize('analytics.view');
+
         $version = ForecastVersion::findOrFail($id);
         $version->update(['status' => 'published']);
     }
 
     public function draftVersion(string $id): void
     {
+        Gate::authorize('analytics.view');
+
         $version = ForecastVersion::findOrFail($id);
         $version->update(['status' => 'draft']);
     }

@@ -9,6 +9,7 @@ use App\Modules\AnalyticsModule\Models\CapacityInterval;
 use App\Modules\AnalyticsModule\Models\CapacityPlan;
 use App\Modules\AnalyticsModule\Models\ForecastScenario;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -53,6 +54,8 @@ class CapacityDashboard extends Component
 
     public function generate(GenerateCapacityPlanAction $action): void
     {
+        Gate::authorize('analytics.view');
+
         $this->validate([
             'planDate' => ['required', 'date'],
             'shrinkageRate' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -80,11 +83,15 @@ class CapacityDashboard extends Component
 
     public function publishPlan(string $id): void
     {
+        Gate::authorize('analytics.view');
+
         CapacityPlan::findOrFail($id)->update(['status' => 'published']);
     }
 
     public function draftPlan(string $id): void
     {
+        Gate::authorize('analytics.view');
+
         CapacityPlan::findOrFail($id)->update(['status' => 'draft']);
     }
 

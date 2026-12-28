@@ -156,4 +156,17 @@ return [
         ]),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Enforce Two-Factor Authentication
+    |--------------------------------------------------------------------------
+    |
+    | Cuando está activo, los usuarios autenticados sin 2FA configurado son
+    | redirigidos a configuración de seguridad. Se deja desactivado por defecto
+    | para permitir una migración gradual de usuarios existentes.
+    |
+    */
+
+    'enforce_two_factor' => env('FORCE_TWO_FACTOR', false),
+
 ];

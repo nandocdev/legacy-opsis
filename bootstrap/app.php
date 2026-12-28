@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Middleware\EnsurePasswordChange;
 use App\Http\Middleware\InjectMenuData;
 use App\Modules\CoreModule\Http\Middleware\CheckMaintenanceMode;
+use App\Shared\Http\Middleware\EnsureTwoFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,6 +24,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->appendToGroup('web', CheckMaintenanceMode::class);
         $middleware->appendToGroup('web', EnsurePasswordChange::class);
+        $middleware->appendToGroup('web', EnsureTwoFactor::class);
         $middleware->appendToGroup('web', InjectMenuData::class);
 
         $middleware->alias([

@@ -18,20 +18,32 @@ class ManageSchedules extends Component
 
     public bool $showModal = false;
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', Schedule::class);
+    }
+
     public function create(): void
     {
+        $this->authorize('create', Schedule::class);
         $this->form->resetForm();
         $this->showModal = true;
     }
 
     public function edit(Schedule $schedule): void
     {
+        $this->authorize('update', $schedule);
         $this->form->setSchedule($schedule);
         $this->showModal = true;
     }
 
     public function save(SaveScheduleAction $action): void
     {
+        $this->authorize(
+            $this->form->schedule ? 'update' : 'create',
+            $this->form->schedule ?? Schedule::class,
+        );
+
         $this->form->validate();
 
         $action->execute($this->form->all(), $this->form->schedule);
@@ -42,6 +54,7 @@ class ManageSchedules extends Component
 
     public function delete(Schedule $schedule): void
     {
+        $this->authorize('delete', $schedule);
         $schedule->delete();
         \Flux::toast('Turno eliminado.');
     }

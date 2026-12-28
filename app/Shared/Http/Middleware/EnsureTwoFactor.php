@@ -4,22 +4,33 @@ declare(strict_types=1);
 
 namespace App\Shared\Http\Middleware;
 
+use App\Shared\Support\LivewireRequestInspector;
 use Closure;
 use Illuminate\Http\Request;
 use Laravel\Fortify\Features;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Middleware transversal: exige 2FA cuando está habilitado en Fortify
- * y el usuario aún no lo ha configurado.
- *
- * Respeta el flujo de Fortify (confirm=true) y deja pasar rutas
- * de configuración de 2FA / logout / Livewire.
+ * Middleware transversal: exige 2FA cuando la política está activada
+ * (`fortify.enforce_two_factor`) y el usuario aún no lo ha configurado.
  */
 final class EnsureTwoFactor
 {
+    /**
+     * @var list<string>
+     */
+    private const ALLOWED_LIVEWIRE_COMPONENTS = [
+        'pages::settings.security',
+        'pages::settings.two-factor-setup-modal',
+        'pages::settings.two-factor.recovery-codes',
+    ];
+
     public function handle(Request $request, Closure $next): Response
     {
+        if (! config('fortify.enforce_two_factor', false)) {
+            return $next($request);
+        }
+
         if (! Features::canManageTwoFactorAuthentication()) {
             return $next($request);
         }
@@ -32,19 +43,34 @@ final class EnsureTwoFactor
 
         $routeName = optional($request->route())->getName();
 
-        if ($this->isAllowedRoute($routeName, $request)) {
+        if ($this->isAllowedRoute($routeName)) {
             return $next($request);
         }
 
-        // Redirige al panel de seguridad donde se gestiona 2FA
-        if (! $request->expectsJson()) {
-            return redirect()->route('security.edit');
+        if (LivewireRequestInspector::isUpdateRequest($request)) {
+            if (LivewireRequestInspector::targetsOnly($request, self::ALLOWED_LIVEWIRE_COMPONENTS)) {
+                return $next($request);
+            }
+
+            return response()->json([
+                'message' => 'Debes configurar la autenticación de dos factores antes de continuar.',
+            ], 403);
         }
 
-        return $next($request);
+        if ($request->isMethod('GET') && str_starts_with($request->path(), 'livewire-')) {
+            return $next($request);
+        }
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Debes configurar la autenticación de dos factores antes de continuar.',
+            ], 403);
+        }
+
+        return redirect()->route('security.edit');
     }
 
-    private function isAllowedRoute(?string $routeName, Request $request): bool
+    private function isAllowedRoute(?string $routeName): bool
     {
         $allowed = [
             'security.edit',
@@ -55,18 +81,6 @@ final class EnsureTwoFactor
             'password.confirm.store',
         ];
 
-        if (in_array($routeName, $allowed, true)) {
-            return true;
-        }
-
-        // Livewire / Fortify internals
-        if ($request->hasHeader('X-Livewire')
-            || str_contains($request->url(), 'livewire')
-            || str_contains($request->url(), 'fortify')
-        ) {
-            return true;
-        }
-
-        return false;
+        return in_array($routeName, $allowed, true);
     }
 }

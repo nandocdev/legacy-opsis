@@ -8,6 +8,7 @@ use App\Modules\CommunicationsModule\Models\Category;
 use App\Modules\DocumentationModule\Models\WikiArticle;
 use App\Shared\Support\HtmlSanitizer;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Rule;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -54,14 +55,21 @@ class ManageWikiArticles extends Component
         ]);
     }
 
+    public function mount(): void
+    {
+        Gate::authorize('articles.manage');
+    }
+
     public function createArticle()
     {
+        Gate::authorize('articles.manage');
         $this->resetForm();
         $this->showModal = true;
     }
 
     public function editArticle(WikiArticle $article)
     {
+        Gate::authorize('articles.manage');
         $this->editingArticle = $article;
         $this->title = $article->title;
         $this->content = $article->content;
@@ -73,6 +81,7 @@ class ManageWikiArticles extends Component
 
     public function save()
     {
+        Gate::authorize('articles.manage');
         $this->validate();
 
         $data = [
@@ -103,6 +112,7 @@ class ManageWikiArticles extends Component
 
     public function deleteArticle(WikiArticle $article)
     {
+        Gate::authorize('articles.manage');
         $article->delete();
 
         $this->dispatch('toast', [

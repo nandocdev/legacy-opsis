@@ -27,6 +27,8 @@ class EditShoutout extends Component
      */
     public function mount(Shoutout $shoutout): void
     {
+        $this->authorize('update', $shoutout);
+
         $this->shoutout = $shoutout;
         $this->form->setShoutout($shoutout);
     }

@@ -350,10 +350,14 @@ class RolesAndPermissionsSeeder extends Seeder
 
         // 3. ASIGNACIÓN DE PERMISOS POR ROL
 
-        // Admin y WFM: Acceso Total
+        // Admin: acceso total. WFM: acceso total excepto administración del sistema.
         $allPermissions = Permission::all();
+        $wfmPermissions = $allPermissions->reject(
+            fn (Permission $permission): bool => $permission->name === 'admin.system',
+        );
+
         Role::findByName('admin', 'web')->syncPermissions($allPermissions);
-        Role::findByName('wfm', 'web')->syncPermissions($allPermissions);
+        Role::findByName('wfm', 'web')->syncPermissions($wfmPermissions);
 
         // Operator
         Role::findByName('operator', 'web')->syncPermissions([

@@ -47,6 +47,8 @@ class CreatePoll extends Component
      */
     public function save(CreatePollAction $action)
     {
+        $this->authorize('create', Poll::class);
+
         $this->form->validate();
 
         $poll = $action->execute($this->form->toDTO());

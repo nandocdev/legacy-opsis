@@ -32,7 +32,7 @@ class RolePolicy
         }
 
         // No puedes editar roles de jerarquía superior a la tuya
-        $authMaxHierarchy = $authUser->roles()->min('hierarchy_level') ?? 0;
+        $authMaxHierarchy = (int) ($authUser->roles()->max('hierarchy_level') ?? 0);
         $targetHierarchy = (int) ($role->hierarchy_level ?? 0);
 
         return $authMaxHierarchy >= $targetHierarchy;

@@ -37,6 +37,8 @@ class CreateNews extends Component
      */
     public function save(CreateNewsAction $action)
     {
+        $this->authorize('create', News::class);
+
         $this->form->validate();
 
         $news = $action->execute($this->form->toDTO());

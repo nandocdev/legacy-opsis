@@ -19,20 +19,32 @@ class ManageScheduledActivities extends Component
 
     public bool $showModal = false;
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', ScheduledActivityDefinition::class);
+    }
+
     public function create(): void
     {
+        $this->authorize('create', ScheduledActivityDefinition::class);
         $this->form->resetForm();
         $this->showModal = true;
     }
 
     public function edit(ScheduledActivityDefinition $model): void
     {
+        $this->authorize('update', $model);
         $this->form->setDefinition($model);
         $this->showModal = true;
     }
 
     public function save(SaveScheduledActivityAction $action): void
     {
+        $this->authorize(
+            $this->form->definition ? 'update' : 'create',
+            $this->form->definition ?? ScheduledActivityDefinition::class,
+        );
+
         $this->form->validate();
         $action->execute($this->form->all(), $this->form->definition);
         $this->showModal = false;
@@ -41,6 +53,7 @@ class ManageScheduledActivities extends Component
 
     public function delete(ScheduledActivityDefinition $model): void
     {
+        $this->authorize('delete', $model);
         $model->delete();
         \Flux::toast('Definición eliminada.');
     }

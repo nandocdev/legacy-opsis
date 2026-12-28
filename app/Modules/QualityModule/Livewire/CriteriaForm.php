@@ -8,6 +8,7 @@ use App\Modules\QualityModule\Actions\CreateCriteriaAction;
 use App\Modules\QualityModule\Actions\CreateCriteriaVersionAction;
 use App\Modules\QualityModule\Livewire\Forms\CriteriaFormData;
 use App\Modules\QualityModule\Models\Criteria;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 
 class CriteriaForm extends Component
@@ -22,6 +23,7 @@ class CriteriaForm extends Component
     {
         if ($criteria) {
             $this->criteria = Criteria::findOrFail($criteria);
+            Gate::authorize('update', $this->criteria);
             $this->form->fill([
                 'name' => $this->criteria->currentVersion?->criterio_text ?? '',
                 'description' => $this->criteria->currentVersion?->descripcion ?? '',
@@ -29,11 +31,18 @@ class CriteriaForm extends Component
                 'type' => 'evaluable',
             ]);
             $this->isEditing = true;
+        } else {
+            Gate::authorize('create', Criteria::class);
         }
     }
 
     public function submit(CreateCriteriaAction|CreateCriteriaVersionAction $action): void
     {
+        Gate::authorize(
+            $this->isEditing && $this->criteria ? 'update' : 'create',
+            $this->criteria ?? Criteria::class,
+        );
+
         $this->form->validate();
 
         if ($this->isEditing && $this->criteria) {

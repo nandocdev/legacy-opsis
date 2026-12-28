@@ -66,6 +66,8 @@ class OperationalSettings extends Component
 
     public function addGoal()
     {
+        Gate::authorize('update', OperationalSetting::class);
+
         $this->validate([
             'newGoalKey' => 'required|alpha_dash|unique:operational_settings,key',
             'newGoalLabel' => 'required|string|max:100',
@@ -87,6 +89,8 @@ class OperationalSettings extends Component
 
     public function removeGoal($id)
     {
+        Gate::authorize('update', OperationalSetting::class);
+
         OperationalSetting::destroy($id);
         $this->loadSettings();
         \Flux::toast('Meta eliminada.');

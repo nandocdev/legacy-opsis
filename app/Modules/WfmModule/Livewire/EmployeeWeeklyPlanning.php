@@ -123,6 +123,8 @@ class EmployeeWeeklyPlanning extends Component
 
     public function save(): void
     {
+        $this->authorize('update', WeeklySchedule::class);
+
         foreach ($this->assignments as $day => $data) {
             if (empty($data['schedule_id'])) {
                 WeeklyScheduleAssignment::where([
