@@ -15,6 +15,11 @@
                 </div>
             @endif
 
+            {{-- Honeypot anti-bot: invisible para personas; si viene lleno se rechaza. --}}
+            <div class="hidden" aria-hidden="true">
+                <input type="text" wire:model="website" tabindex="-1" autocomplete="off" />
+            </div>
+
             @if($errorMessage)
                 <div class="p-3 bg-wfm-danger/10 border border-wfm-danger/20 rounded-md text-xs text-wfm-danger">
                     {{ $errorMessage }}
@@ -35,14 +40,6 @@
                     <flux:label>Teléfono</flux:label>
                     <flux:input wire:model="telefono" placeholder="Ej. 22334455" />
                 </flux:field>
-
-                @if(!auth()->check())
-                    <flux:field>
-                        <flux:label>Usuario (username)</flux:label>
-                        <flux:input wire:model="username" placeholder="Username del agente" />
-                        <p class="text-[10px] text-wfm-surface-muted mt-1">Usuario del empleado al que se asociará la llamada.</p>
-                    </flux:field>
-                @endif
             </div>
 
             <div class="flex justify-end gap-3 pt-4 border-t border-wfm-surface-border">
