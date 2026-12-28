@@ -21,6 +21,9 @@ class RecentIncidentsWidget extends Component
 
     public function justify(string $id, JustifyAttendanceIncidentAction $action): void
     {
+        $incident = AttendanceIncident::findOrFail($id);
+        $this->authorize('update', $incident);
+
         try {
             $action->execute($id);
             \Flux::toast('Incidencia justificada exitosamente.');
