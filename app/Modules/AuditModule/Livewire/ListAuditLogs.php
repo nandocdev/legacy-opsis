@@ -38,6 +38,11 @@ class ListAuditLogs extends Component
         'perPage' => ['except' => 20],
     ];
 
+    public function mount(): void
+    {
+        $this->authorize('viewAny', AuditLog::class);
+    }
+
     public function updatedSearch(): void
     {
         $this->resetPage();
@@ -84,6 +89,8 @@ class ListAuditLogs extends Component
 
     public function export(string $format = 'csv')
     {
+        $this->authorize('export', AuditLog::class);
+
         $params = http_build_query([
             'search' => $this->search,
             'action' => $this->action,
@@ -98,7 +105,10 @@ class ListAuditLogs extends Component
 
     public function showDetail(int $logId): void
     {
-        $this->selectedLog = AuditLog::with('user')->findOrFail($logId);
+        $log = AuditLog::with('user')->findOrFail($logId);
+        $this->authorize('view', $log);
+
+        $this->selectedLog = $log;
         $this->showDetailModal = true;
     }
 

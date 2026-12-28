@@ -27,6 +27,8 @@ class ManageWebexLink extends Component
 
     public function generate(GenerateWebexLinkChallengeAction $action): void
     {
+        abort_if(auth()->id() === null, 403);
+
         $result = $action->execute((int) auth()->id());
 
         $this->code = $result->code;
@@ -37,6 +39,8 @@ class ManageWebexLink extends Component
 
     public function unlink(UnlinkWebexAccountAction $action, GetNotificationChannelAccountsQuery $accounts): void
     {
+        abort_if(auth()->id() === null, 403);
+
         $action->execute((int) auth()->id());
 
         $this->reset('code', 'expiresAt');

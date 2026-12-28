@@ -197,6 +197,8 @@ class ListEmployees extends Component
      */
     public function syncWithCisco(SyncEmployeeDataWithCiscoAction $action): void
     {
+        $this->authorize('import', Employee::class);
+
         try {
             $stats = $action->execute();
 

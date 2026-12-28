@@ -38,6 +38,8 @@ class EditNews extends Component
      */
     public function update(UpdateNewsAction $action)
     {
+        $this->authorize('update', $this->news);
+
         $this->form->validate();
 
         $action->execute($this->news, $this->form->toDTO());
@@ -52,6 +54,8 @@ class EditNews extends Component
      */
     public function deleteMedia(int $mediaId): void
     {
+        $this->authorize('update', $this->news);
+
         $media = $this->news->media()->findOrFail($mediaId);
         $media->delete();
         toast('Archivo eliminado correctamente.');
