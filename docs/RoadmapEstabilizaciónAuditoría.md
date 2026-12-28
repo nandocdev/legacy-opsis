@@ -1,0 +1,401 @@
+# **Roadmap de estabilización, auditoría y evolución de OPSIS**
+
+Propongo organizar el trabajo en **7 fases secuenciales**, cada una dividida en sprints con tareas verificables y criterios de salida.
+
+El principio rector será:
+
+**Estabilizar → proteger → garantizar integridad → establecer controles → desacoplar → reorganizar → consolidar.**
+
+La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
+
+## **Vista general del roadmap**
+
+1. **Fase 0 — Preparación y línea base**
+
+   Reversibilidad, diagnóstico y documentación de referencia.
+2. **Fase 1 — Contención de seguridad**
+
+   Cerrar vulnerabilidades y brechas de autorización.
+3. **Fase 2 — Integridad y consistencia de datos**
+
+   Restricciones, concurrencia, transacciones e idempotencia.
+4. **Fase 3 — Calidad y controles automatizados**
+
+   Suite PostgreSQL, pruebas de arquitectura y CI.
+5. **Fase 4 — Desacoplamiento modular**
+
+   Contratos públicos, dependencias y Shared Kernel.
+6. **Fase 5 — Reorganización estructural**
+
+   Migración gradual a la estructura objetivo.
+7. **Fase 6 — Consolidación funcional y visual**
+
+   Casos de uso, vistas, experiencia operativa y documentación.
+
+## **Fase 0 — Preparación y línea base**
+
+**Objetivo:** disponer de un estado inicial verificable y de mecanismos para revertir cualquier intervención.
+
+### **Sprint 0.1 — Control del repositorio**
+
+- Confirmar repositorio Git, rama activa y commit base.
+- Verificar estado de archivos modificados y no versionados.
+- Crear respaldo y establecer un punto de restauración.
+- Confirmar `.gitignore` y archivos críticos excluidos.
+- Verificar `composer.json`, `composer.lock` y autoload PSR-4.
+- Registrar versiones de PHP, Laravel, Livewire y PostgreSQL.
+- Establecer estrategia de ramas y commits.
+
+### **Sprint 0.2 — Línea base técnica**
+
+- Inventariar los 18 módulos documentados.
+- Registrar los casos de uso y las migraciones existentes.
+- Obtener inventario de rutas, comandos, eventos y listeners.
+- Obtener inventario de modelos, Policies y componentes Livewire.
+- Registrar dependencias Composer y configuración de servicios.
+- Identificar errores existentes antes de intervenir.
+- Guardar resultados de pruebas y comandos de diagnóstico.
+
+### **Sprint 0.3 — Consolidación de hallazgos**
+
+- Consolidar hallazgos de seguridad.
+- Consolidar hallazgos de integridad de datos.
+- Consolidar desviaciones arquitectónicas R1–R8.
+- Identificar duplicidades y componentes sin uso.
+- Clasificar hallazgos por severidad e impacto.
+- Crear registro de decisiones arquitectónicas pendientes.
+- Establecer métricas iniciales para comparar avances.
+
+**Criterio de salida:** repositorio recuperable, línea base documentada y hallazgos priorizados.
+
+> Hay una discrepancia que debemos resolver en este sprint: el documento `estado.md` indica que no existe repositorio Git, mientras que el diagnóstico posterior identifica una rama `develop` y un commit concreto. Antes de ejecutar cambios se debe confirmar cuál de esos estados corresponde al entorno actual.
+
+## **Fase 1 — Contención de seguridad**
+
+**Objetivo:** eliminar vulnerabilidades activas antes de realizar refactorizaciones estructurales.
+
+### **Sprint 1.1 — Seguridad de contenido y endpoints públicos**
+
+- Corregir XSS almacenado en noticias.
+- Corregir XSS almacenado en artículos de conocimiento.
+- Revisar sanitización del contenido Markdown y HTML.
+- Proteger el endpoint público de creación de registros de llamadas.
+- Validar identidad y atribución del empleado en ese endpoint.
+- Incorporar limitación de solicitudes.
+- Revisar rutas públicas que permitan operaciones de escritura.
+
+### **Sprint 1.2 — Autenticación y autorización**
+
+- Corregir la exposición de `admin.system` al rol operativo `wfm`.
+- Revisar el comportamiento de `Gate::before` para administradores.
+- Corregir la aplicación del middleware de cambio obligatorio de contraseña.
+- Verificar el registro y aplicación del middleware 2FA.
+- Auditar autorización de rutas y componentes Livewire.
+- Revisar `ManageSchedules`: acceso, guardado y eliminación.
+- Aplicar autorización en cada operación de escritura.
+- Revisar edición de usuarios y validación jerárquica.
+
+### **Sprint 1.3 — Integraciones y configuración segura**
+
+- Revisar la autenticación de webhooks Cisco.
+- Eliminar el comportamiento fail-open de la lista de IP permitidas.
+- Evaluar firma, validación e idempotencia de solicitudes externas.
+- Revisar configuración de secretos y credenciales.
+- Corregir `Model::preventLazyLoading()` para que su comportamiento dependa del entorno.
+- Revisar exposición de información sensible en logs y excepciones.
+
+**Criterio de salida:** los riesgos críticos de seguridad están corregidos y cuentan con pruebas de regresión.
+
+## **Fase 2 — Integridad y consistencia de datos**
+
+**Objetivo:** garantizar que las operaciones de negocio no generen registros inconsistentes, duplicados o estados parciales.
+
+### **Sprint 2.1 — Integridad referencial y restricciones**
+
+- Corregir la FK de `alert_events.employee_id`.
+- Revisar las relaciones Eloquent afectadas.
+- Auditar FKs entre módulos.
+- Revisar restricciones `UNIQUE`.
+- Revisar índices compuestos y parciales.
+- Revisar restricciones PostgreSQL `EXCLUDE`.
+- Identificar tablas sin restricciones para sus invariantes de negocio.
+- Documentar la propiedad de cada tabla y relación cross-module.
+
+### **Sprint 2.2 — Concurrencia y duplicidad**
+
+- Corregir la inconsistencia de unicidad de `attendance_incidents`.
+- Definir si se permite más de una incidencia por empleado y día.
+- Corregir la concurrencia de creación de `ForecastGroup`.
+- Proteger la asignación concurrente de `forecast_versions.version_number`.
+- Revisar operaciones `firstOrCreate` sin respaldo de índices únicos.
+- Revisar procesos de aprobación concurrentes.
+- Aplicar bloqueos adecuados donde exista riesgo de carrera.
+- Mantener las restricciones de base de datos como última defensa.
+
+### **Sprint 2.3 — Transacciones e idempotencia**
+
+- Auditar Actions que ejecutan escrituras múltiples.
+- Incorporar transacciones en operaciones no atómicas.
+- Revisar `ReconcileEmployeeAttendanceAction`.
+- Revisar `ProcessShiftSwapAction` y sus efectos.
+- Garantizar idempotencia en importaciones y sincronizaciones.
+- Revisar operaciones de aprobación y rechazo.
+- Separar mutaciones de negocio de efectos externos.
+- Aplicar `afterCommit` en listeners y trabajos asíncronos.
+- Revisar la configuración `after_commit` de las colas.
+
+**Criterio de salida:** invariantes críticas protegidas tanto en Application como en PostgreSQL.
+
+## **Fase 3 — Calidad y controles automatizados**
+
+**Objetivo:** evitar que los problemas corregidos reaparezcan y establecer controles que acompañen la evolución arquitectónica.
+
+### **Sprint 3.1 — Entorno de pruebas**
+
+- Configurar PostgreSQL como motor de pruebas.
+- Alinear `phpunit.xml` con la base de datos de pruebas.
+- Configurar servicios y variables requeridos por CI.
+- Revisar la configuración de colas durante las pruebas.
+- Ejecutar la suite completa y registrar resultados.
+- Separar errores preexistentes de errores introducidos.
+- Crear pruebas de regresión para los hallazgos críticos.
+
+### **Sprint 3.2 — Gate arquitectónico**
+
+- Registrar `tests/Arch` en los testsuites.
+- Corregir su descubrimiento en Pest.
+- Implementar pruebas reales de las reglas R1–R8.
+- Detectar imports cross-module no autorizados.
+- Detectar acceso directo a modelos internos de otros módulos.
+- Detectar dependencias hacia capas incorrectas.
+- Revisar el contenido real de `Shared`.
+- Establecer un baseline de infracciones.
+- Configurar un ratchet: las infracciones existentes solo pueden disminuir.
+
+### **Sprint 3.3 — Integración continua**
+
+- Revisar matriz de versiones PHP.
+- Resolver incompatibilidades de dependencias.
+- Incorporar validación de formato y análisis estático.
+- Ejecutar pruebas unitarias y funcionales en CI.
+- Ejecutar pruebas de arquitectura en CI.
+- Incorporar validación de migraciones.
+- Definir condiciones mínimas para aprobar un Pull Request.
+
+**Criterio de salida:** los cambios relevantes se pueden validar automáticamente con PostgreSQL y reglas arquitectónicas activas.
+
+## **Fase 4 — Desacoplamiento modular**
+
+**Objetivo:** corregir las fronteras entre módulos sin cambiar todavía la ubicación física de todo el código.
+
+Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8 identifica aproximadamente 404 imports cross-module distribuidos en 48 pares de módulos. La estrategia debe ser **consumidores primero y proveedores después**.
+
+### **Sprint 4.1 — Mapa de dependencias**
+
+- Construir matriz de dependencias de los 18 módulos.
+- Identificar módulos proveedores y consumidores.
+- Clasificar imports por tipo: Models, Actions, Services, Events, DTOs y Contracts.
+- Identificar relaciones Eloquent cross-module.
+- Identificar JOINs directos entre tablas de distintos módulos.
+- Identificar servicios resueltos mediante `app()`.
+- Identificar dependencias circulares.
+- Definir superficie pública permitida para cada módulo.
+
+### **Sprint 4.2 — Contratos entre módulos**
+
+- Definir contratos de lectura y escritura.
+- Crear DTOs de intercambio.
+- Crear Queries o Read Models para consultas externas.
+- Sustituir accesos directos a Models de otros módulos.
+- Definir eventos de dominio e integración.
+- Revisar ownership de datos y reglas de borrado.
+- Documentar contratos y decisiones mediante ADR.
+- Crear pruebas de integración entre consumidores y proveedores.
+
+### **Sprint 4.3 — Refactorización por grupos de dependencias**
+
+- Desacoplar ReportingModule de sus fuentes de datos.
+- Desacoplar AnalyticsModule de ConnectModule y PersonnelModule.
+- Desacoplar QualityModule de AuditModule y ConnectModule.
+- Desacoplar OperationsModule de WfmModule.
+- Desacoplar NotificationModule de los modelos de otros módulos.
+- Revisar dependencias de WfmModule con PersonnelModule.
+- Revisar dependencias de CoreModule con OrganizationModule.
+- Revisar dependencias restantes identificadas en la matriz.
+- Ejecutar pruebas después de cada par o grupo de módulos.
+
+### **Sprint 4.4 — Shared Kernel y Providers**
+
+- Clasificar los elementos existentes en `App\Shared`.
+- Identificar eventos que pertenecen realmente a módulos concretos.
+- Trasladar responsabilidades al módulo propietario.
+- Eliminar elementos muertos o duplicados.
+- Normalizar contratos compartidos legítimos.
+- Revisar `AbstractModuleServiceProvider`.
+- Homogeneizar los providers de módulos.
+- Eliminar registros que oculten errores mediante `class_exists()`.
+- Verificar bindings y resolución del contenedor.
+
+**Criterio de salida:** los módulos interactúan mediante contratos explícitos y las infracciones cross-module disminuyen de forma medible.
+
+## **Fase 5 — Reorganización estructural**
+
+**Objetivo:** trasladar la estructura física del proyecto a la arquitectura objetivo sin mezclar este trabajo mecánico con el desacoplamiento semántico.
+
+### **Sprint 5.1 — Diseño de migración**
+
+- Confirmar namespace objetivo.
+- Definir estructura definitiva de directorios.
+- Documentar equivalencias de rutas y namespaces.
+- Identificar dependencias de autoload.
+- Revisar `composer.json` y archivos cargados mediante `composer files`.
+- Identificar clases serializadas en colas.
+- Evaluar compatibilidad de Livewire con rutas de vistas.
+- Definir estrategia de shims y compatibilidad temporal.
+
+### **Sprint 5.2 — Migración de módulos de baja dependencia**
+
+- Migrar módulos hoja.
+- Ajustar namespaces y autoload.
+- Actualizar providers y rutas.
+- Actualizar referencias de vistas.
+- Ejecutar pruebas de módulo.
+- Validar resolución de dependencias.
+- Crear commit independiente por oleada.
+
+### **Sprint 5.3 — Migración de módulos centrales**
+
+- Migrar módulos proveedores.
+- Migrar CoreModule y componentes transversales según el diseño aprobado.
+- Actualizar referencias de eventos y listeners.
+- Actualizar comandos y jobs.
+- Verificar serialización de trabajos pendientes.
+- Validar migraciones y carga de vistas.
+- Eliminar shims solo cuando no existan consumidores antiguos.
+
+### **Sprint 5.4 — Validación de estructura final**
+
+- Ejecutar pruebas completas.
+- Ejecutar pruebas de arquitectura R1–R8.
+- Comparar inventario de clases antes y después.
+- Comparar rutas y comandos.
+- Comparar migraciones.
+- Verificar providers y autoload.
+- Confirmar que no se perdieron funcionalidades.
+- Actualizar documentación de arquitectura.
+
+**Criterio de salida:** estructura objetivo operativa, sin pérdida funcional y con pruebas que validen sus fronteras.
+
+## **Fase 6 — Consolidación funcional y visual**
+
+**Objetivo:** revisar que los módulos y sus interfaces reflejen los casos de uso reales, con una experiencia coherente y sin funcionalidades aparentes que no estén respaldadas por el backend.
+
+### **Sprint 6.1 — Trazabilidad de casos de uso**
+
+- Contrastar los casos de uso documentados con las Actions existentes.
+- Identificar escrituras directas desde Presentation.
+- Identificar casos de uso sin implementación.
+- Identificar Actions duplicadas o sin consumidores.
+- Verificar validaciones, autorizaciones y transacciones.
+- Revisar eventos y efectos secundarios.
+- Vincular cada caso de uso con su ruta, componente y pruebas.
+
+### **Sprint 6.2 — Auditoría de vistas**
+
+- Contrastar `VIEWS_INVENTORY.md` con las vistas reales.
+- Agrupar vistas por módulo y caso de uso.
+- Identificar vistas duplicadas.
+- Identificar componentes huérfanos.
+- Revisar consistencia de navegación.
+- Verificar estados de carga, vacío, error y éxito.
+- Revisar formularios, filtros, tablas y acciones.
+- Verificar comportamiento responsive.
+- Validar accesibilidad y feedback operativo.
+
+### **Sprint 6.3 — Aplicación del sistema de diseño**
+
+- Resolver discrepancias entre tokens y reglas descriptivas de `DESIGN.md`.
+- Definir una única fuente de verdad para colores y tipografía.
+- Normalizar componentes Blade reutilizables.
+- Normalizar patrones Livewire.
+- Homogeneizar jerarquía visual de dashboards.
+- Revisar densidad de información en tablas operativas.
+- Validar estados operacionales y de adherencia.
+- Verificar que todos los elementos interactivos ejecuten acciones reales.
+
+### **Sprint 6.4 — Validación funcional integral**
+
+- Probar flujos completos por módulo.
+- Validar permisos por rol y alcance organizacional.
+- Validar procesos de aprobación.
+- Validar importaciones y sincronizaciones.
+- Validar reportes y exportaciones.
+- Validar notificaciones y canales externos.
+- Ejecutar pruebas de regresión.
+- Documentar funcionalidades pendientes y limitaciones.
+
+**Criterio de salida:** cada caso de uso tiene una implementación verificable, una interfaz coherente y controles de acceso apropiados.
+
+## **Orden de ejecución resumido**
+
+Esta es la estructura jerárquica que utilizaría para gestionar el proyecto:
+
+```plaintext
+OPSIS
+│
+├── FASE 0 — Preparación y línea base
+│   ├── Sprint 0.1 — Control del repositorio
+│   ├── Sprint 0.2 — Línea base técnica
+│   └── Sprint 0.3 — Consolidación de hallazgos
+│
+├── FASE 1 — Contención de seguridad
+│   ├── Sprint 1.1 — Seguridad de contenido y endpoints
+│   ├── Sprint 1.2 — Autenticación y autorización
+│   └── Sprint 1.3 — Integraciones y configuración segura
+│
+├── FASE 2 — Integridad y consistencia de datos
+│   ├── Sprint 2.1 — Integridad referencial y restricciones
+│   ├── Sprint 2.2 — Concurrencia y duplicidad
+│   └── Sprint 2.3 — Transacciones e idempotencia
+│
+├── FASE 3 — Calidad y controles automatizados
+│   ├── Sprint 3.1 — Entorno de pruebas
+│   ├── Sprint 3.2 — Gate arquitectónico
+│   └── Sprint 3.3 — Integración continua
+│
+├── FASE 4 — Desacoplamiento modular
+│   ├── Sprint 4.1 — Mapa de dependencias
+│   ├── Sprint 4.2 — Contratos entre módulos
+│   ├── Sprint 4.3 — Refactorización por dependencias
+│   └── Sprint 4.4 — Shared Kernel y Providers
+│
+├── FASE 5 — Reorganización estructural
+│   ├── Sprint 5.1 — Diseño de migración
+│   ├── Sprint 5.2 — Migración de módulos hoja
+│   ├── Sprint 5.3 — Migración de módulos centrales
+│   └── Sprint 5.4 — Validación estructural
+│
+└── FASE 6 — Consolidación funcional y visual
+    ├── Sprint 6.1 — Trazabilidad de casos de uso
+    ├── Sprint 6.2 — Auditoría de vistas
+    ├── Sprint 6.3 — Sistema de diseño
+    └── Sprint 6.4 — Validación funcional integral
+```
+
+## **Reglas de gestión del roadmap**
+
+Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint debería cumplir estas condiciones:
+
+| Regla            | Aplicación                                                          |
+| ---------------- | ------------------------------------------------------------------- |
+| Alcance cerrado  | No incorporar tareas de otras fases sin justificarlo.               |
+| Evidencia        | Cada hallazgo debe apuntar a código, migración, ruta o prueba.      |
+| Cambios pequeños | Un cambio lógico por PR o conjunto de commits relacionado.          |
+| Verificación     | No cerrar una tarea sin ejecutar sus comprobaciones.                |
+| Reversibilidad   | Cada intervención debe poder revertirse.                            |
+| Sin regresiones  | Los controles existentes deben seguir pasando.                      |
+| Aprobación       | No iniciar una migración estructural sin superar los gates previos. |
+
+**Mi recomendación:** no comenzar por la Fase 5 ni por el rediseño de dashboards. La prioridad es completar las fases 0–3. Sin seguridad, integridad y pruebas confiables, cualquier refactorización posterior aumenta el riesgo en lugar de reducirlo.
+
+El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
