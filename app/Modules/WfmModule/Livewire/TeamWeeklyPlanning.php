@@ -156,6 +156,8 @@ class TeamWeeklyPlanning extends Component
 
     public function saveAssignment(UpdateEmployeeDayAssignmentAction $action): void
     {
+        $this->authorize('update', WeeklySchedule::class);
+
         if (! $this->selectedAssignmentId) {
             return;
         }
@@ -190,6 +192,8 @@ class TeamWeeklyPlanning extends Component
 
     public function copyDayExecute(UpdateEmployeeDayAssignmentAction $action): void
     {
+        $this->authorize('update', WeeklySchedule::class);
+
         if (! $this->copyEmployeeId || ! $this->copySourceDay || empty($this->copyTargetDays)) {
             \Flux::toast('Seleccione al menos un día destino.', variant: 'danger');
 
@@ -242,6 +246,8 @@ class TeamWeeklyPlanning extends Component
 
     public function bulkAssign(AssignTeamWeeklyScheduleAction $action): void
     {
+        $this->authorize('update', WeeklySchedule::class);
+
         if (! $this->bulkForm['schedule_id']) {
             \Flux::toast('Debe seleccionar un turno.', variant: 'danger');
 

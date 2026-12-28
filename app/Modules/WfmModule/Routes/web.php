@@ -31,6 +31,7 @@ use App\Modules\WfmModule\Livewire\TeamWeeklyPlanning;
 use App\Modules\WfmModule\Livewire\WeeklyPlanning;
 use App\Modules\WfmModule\Livewire\WeeklyPlanningTeams;
 use App\Modules\WfmModule\Livewire\WfmSwapApprovals;
+use App\Modules\WfmModule\Models\Schedule;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->group(function () {
@@ -62,7 +63,7 @@ Route::middleware(['web', 'auth'])->prefix('schedules')->name('schedules.')->gro
     Route::get('/planning/{week}/employee/{employee}', EmployeeWeeklyPlanning::class)->name('planning.employee');
 
     // Configuración (Catálogos)
-    Route::get('/shifts', ManageSchedules::class)->name('shifts');
+    Route::get('/shifts', ManageSchedules::class)->name('shifts')->can('viewAny', Schedule::class);
     Route::get('/activity-types', ManageActivityTypes::class)->name('activity-types');
     Route::get('/absence-reasons', ManageAbsenceReasons::class)->name('absence-reasons');
     Route::get('/agent-states', ManageAgentStates::class)->name('agent-states');
