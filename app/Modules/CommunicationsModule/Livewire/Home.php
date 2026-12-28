@@ -13,6 +13,7 @@ use App\Modules\CommunicationsModule\Models\Poll;
 use App\Modules\CommunicationsModule\Models\Reaction;
 use App\Modules\CommunicationsModule\Models\Shoutout;
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Shared\Support\HtmlSanitizer;
 use Illuminate\Support\Facades\Route;
 use Livewire\Component;
 
@@ -268,24 +269,11 @@ class Home extends Component
 
     /**
      * Contenido Markdown sanitizado para el modal de noticia.
-     * Evita XSS almacenado: convierte Markdown y permite solo HTML seguro.
+     * Evita XSS almacenado: convierte Markdown y aplica la allowlist central.
      */
     public function safeMarkdown(?string $content): string
     {
-        if (blank($content)) {
-            return '';
-        }
-
-        $html = (string) str($content)->markdown();
-
-        // Neutraliza vectores comunes: event handlers, javascript:/data: URLs, iframes/objetos.
-        $html = (string) preg_replace('/\son\w+\s*=\s*(["\']).*?\1/i', '', $html);
-        $html = (string) preg_replace('/(href|src|xlink:href)\s*=\s*(["\'])\s*javascript:.*?\2/i', '$1=$2#$2', $html);
-        $html = (string) preg_replace('/(href|src)\s*=\s*(["\'])\s*data:text\/html.*?\2/i', '$1=$2#$2', $html);
-        $html = (string) preg_replace('/<\s*(script|iframe|object|embed|form|input|button|style)[^>]*>.*?<\s*\/\s*\1\s*>/is', '', $html);
-        $html = (string) preg_replace('/<\s*(script|iframe|object|embed)[^>]*\/?>/i', '', $html);
-
-        return strip_tags($html, '<p><br><strong><em><ul><ol><li><blockquote><h1><h2><h3><h4><a><code><pre>');
+        return HtmlSanitizer::sanitizeMarkdown($content);
     }
 
     /**
