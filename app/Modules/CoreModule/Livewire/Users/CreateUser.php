@@ -6,8 +6,8 @@ namespace App\Modules\CoreModule\Livewire\Users;
 
 use App\Modules\CoreModule\Actions\CreateUserAction;
 use App\Modules\CoreModule\Livewire\Forms\UserForm;
-use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
+use App\Modules\CoreModule\Policies\UserPolicy;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -23,9 +23,12 @@ class CreateUser extends Component
     {
         $this->authorize('create', User::class);
 
+        $actor = auth()->user();
+        abort_if(! $actor instanceof User, 403);
+
         $this->validate();
 
-        $action->execute($this->form->toDTO());
+        $action->execute($actor, $this->form->toDTO());
 
         toast('Usuario registrado correctamente con roles institucionales.');
 
@@ -34,8 +37,12 @@ class CreateUser extends Component
 
     public function render()
     {
+        $actor = auth()->user();
+
         return view('core::livewire.users.create-user', [
-            'available_roles' => Role::all(),
+            'available_roles' => $actor instanceof User
+                ? app(UserPolicy::class)->assignableRoles($actor)
+                : collect(),
         ]);
     }
 }

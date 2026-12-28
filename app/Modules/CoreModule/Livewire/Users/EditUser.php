@@ -6,8 +6,8 @@ namespace App\Modules\CoreModule\Livewire\Users;
 
 use App\Modules\CoreModule\Actions\UpdateUserAction;
 use App\Modules\CoreModule\Livewire\Forms\UserForm;
-use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
+use App\Modules\CoreModule\Policies\UserPolicy;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -31,9 +31,14 @@ class EditUser extends Component
      */
     public function save(UpdateUserAction $action)
     {
+        $this->authorize('update', $this->user);
+
+        $actor = auth()->user();
+        abort_if(! $actor instanceof User, 403);
+
         $this->validate();
 
-        $action->execute($this->user, $this->form->toDTO());
+        $action->execute($actor, $this->user, $this->form->toDTO());
 
         toast('El perfil del usuario ha sido actualizado.');
 
@@ -42,8 +47,12 @@ class EditUser extends Component
 
     public function render()
     {
+        $actor = auth()->user();
+
         return view('core::livewire.users.edit-user', [
-            'available_roles' => Role::all(),
+            'available_roles' => $actor instanceof User
+                ? app(UserPolicy::class)->assignableRoles($actor)
+                : collect(),
         ]);
     }
 }
