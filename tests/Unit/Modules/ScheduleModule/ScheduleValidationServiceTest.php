@@ -136,8 +136,8 @@ test('full shift coverage by an exception is a warning not a blocking error', fu
     ScheduleException::create([
         'employee_id' => $employee->id,
         'absence_reason_code_id' => $reason->id,
-        'start_time' => Carbon::parse($date.' 06:00:00'),
-        'end_time' => Carbon::parse($date.' 14:00:00'),
+        'start_at' => Carbon::parse($date.' 06:00:00'),
+        'end_at' => Carbon::parse($date.' 14:00:00'),
         'is_full_day' => true,
     ]);
 
@@ -155,8 +155,8 @@ test('partial shift overlap by an exception remains a blocking error', function 
     ScheduleException::create([
         'employee_id' => $employee->id,
         'absence_reason_code_id' => $reason->id,
-        'start_time' => Carbon::parse($date.' 11:31:00'),
-        'end_time' => Carbon::parse($date.' 12:30:00'),
+        'start_at' => Carbon::parse($date.' 11:31:00'),
+        'end_at' => Carbon::parse($date.' 12:30:00'),
         'is_full_day' => false,
     ]);
 
@@ -173,8 +173,8 @@ test('zero duration exceptions are reported as warnings not collisions', functio
     ScheduleException::create([
         'employee_id' => $employee->id,
         'absence_reason_code_id' => $reason->id,
-        'start_time' => Carbon::parse($date.' 11:31:00'),
-        'end_time' => Carbon::parse($date.' 11:31:00'),
+        'start_at' => Carbon::parse($date.' 11:31:00'),
+        'end_at' => Carbon::parse($date.' 11:31:00'),
         'is_full_day' => false,
     ]);
 
