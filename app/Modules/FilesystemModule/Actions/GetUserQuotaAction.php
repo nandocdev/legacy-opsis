@@ -7,7 +7,6 @@ namespace App\Modules\FilesystemModule\Actions;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\FilesystemModule\Models\StorageQuota;
 use App\Shared\Support\Cache\CachePolicyService;
-use Illuminate\Support\Facades\Cache;
 
 class GetUserQuotaAction
 {

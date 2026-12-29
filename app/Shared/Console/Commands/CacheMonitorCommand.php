@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Comando para monitoreo y limpieza de caché Redis.
- * 
+ *
  * Uso:
  *   php artisan cache:monitor              - Ver estadísticas de uso
  *   php artisan cache:monitor --stats      - Estadísticas detalladas
@@ -59,7 +59,8 @@ class CacheMonitorCommand extends Command
         $stats = $this->policyService->getStats();
 
         if (isset($stats['error'])) {
-            $this->error('Error al obtener estadísticas: ' . $stats['error']);
+            $this->error('Error al obtener estadísticas: '.$stats['error']);
+
             return Command::FAILURE;
         }
 
@@ -70,17 +71,17 @@ class CacheMonitorCommand extends Command
             if ($module === 'total' || $module === 'error') {
                 continue;
             }
-            
-            $percentage = $stats['total'] > 0 
-                ? round(($count / $stats['total']) * 100, 1) 
+
+            $percentage = $stats['total'] > 0
+                ? round(($count / $stats['total']) * 100, 1)
                 : 0;
-            
+
             $table[] = [
                 'module' => ucfirst($module),
                 'keys' => $count,
                 'percentage' => "{$percentage}%",
             ];
-            
+
             $total += $count;
         }
 
@@ -93,34 +94,34 @@ class CacheMonitorCommand extends Command
         try {
             $redis = Cache::store('redis')->getStore()->getRedis();
             $info = $redis->info('memory');
-            
+
             $this->newLine();
             $this->info('💾 Memoria Redis');
-            
+
             if (isset($info['used_memory'])) {
                 $usedMb = round($info['used_memory'] / 1024 / 1024, 2);
                 $this->line("  Usada: <fg=yellow>{$usedMb} MB</>");
             }
-            
+
             if (isset($info['used_memory_peak'])) {
                 $peakMb = round($info['used_memory_peak'] / 1024 / 1024, 2);
                 $this->line("  Peak: {$peakMb} MB");
             }
-            
+
             if (isset($info['maxmemory'])) {
-                $maxMb = (int) $info['maxmemory'] > 0 
-                    ? round((int) $info['maxmemory'] / 1024 / 1024, 2) 
+                $maxMb = (int) $info['maxmemory'] > 0
+                    ? round((int) $info['maxmemory'] / 1024 / 1024, 2)
                     : 'Ilimitado';
                 $this->line("  Máxima configurada: {$maxMb} MB");
             }
-            
+
             if (isset($info['used_memory_rss'])) {
                 $rssMb = round($info['used_memory_rss'] / 1024 / 1024, 2);
                 $this->line("  RSS (sistema): {$rssMb} MB");
             }
-            
+
         } catch (\Exception $e) {
-            $this->warn('No se pudo obtener información de memoria: ' . $e->getMessage());
+            $this->warn('No se pudo obtener información de memoria: '.$e->getMessage());
         }
 
         $this->newLine();
@@ -135,34 +136,37 @@ class CacheMonitorCommand extends Command
     private function handleFlush(): int
     {
         $module = $this->option('flush');
-        
+
         if (empty($module)) {
             $this->error('Debes especificar un módulo: --flush=wfm');
+
             return Command::FAILURE;
         }
 
         $validModules = ['wfm', 'connect', 'operations', 'communications', 'quality', 'personnel', 'organization', 'filesystem'];
-        
+
         if (! in_array($module, $validModules)) {
-            $this->error("Módulo inválido. Opciones válidas: " . implode(', ', $validModules));
+            $this->error('Módulo inválido. Opciones válidas: '.implode(', ', $validModules));
+
             return Command::FAILURE;
         }
 
-        $this->warn("⚠️  Eliminando todas las keys del módulo: " . ucfirst($module));
-        
+        $this->warn('⚠️  Eliminando todas las keys del módulo: '.ucfirst($module));
+
         if (! $this->confirm('¿Estás seguro de continuar?')) {
             $this->info('Operación cancelada.');
+
             return Command::SUCCESS;
         }
 
         $before = $this->policyService->getStats()[$module] ?? 0;
-        
+
         $this->policyService->flushModule($module);
-        
+
         $after = $this->policyService->getStats()[$module] ?? 0;
         $deleted = $before - $after;
 
-        $this->info("✅ Eliminadas <fg=green>{$deleted}</> keys del módulo " . ucfirst($module));
+        $this->info("✅ Eliminadas <fg=green>{$deleted}</> keys del módulo ".ucfirst($module));
 
         return Command::SUCCESS;
     }
@@ -186,34 +190,34 @@ class CacheMonitorCommand extends Command
         foreach ($categories as $config) {
             $module = $config['module'];
             $category = $config['category'];
-            
+
             try {
                 $redis = Cache::store('redis')->getStore()->getRedis();
-                $prefix = $this->policyService->getPrefix($module) . 
-                          $this->normalizeCategory($category) . ':';
-                $keys = $redis->keys($prefix . '*');
+                $prefix = $this->policyService->getPrefix($module).
+                          $this->normalizeCategory($category).':';
+                $keys = $redis->keys($prefix.'*');
                 $countBefore = count($keys);
-                
+
                 $this->policyService->enforceLimit($module, $category);
-                
-                $keysAfter = $redis->keys($prefix . '*');
+
+                $keysAfter = $redis->keys($prefix.'*');
                 $countAfter = count($keysAfter);
                 $deleted = $countBefore - $countAfter;
-                
+
                 if ($deleted > 0) {
                     $this->line("  {$module}/{$category}: <fg=red>-{$deleted}</> keys eliminadas");
                     $totalDeleted += $deleted;
                 } else {
                     $this->line("  {$module}/{$category}: OK ({$countAfter} keys)");
                 }
-                
+
             } catch (\Exception $e) {
-                $this->error("  Error en {$module}/{$category}: " . $e->getMessage());
+                $this->error("  Error en {$module}/{$category}: ".$e->getMessage());
             }
         }
 
         $this->newLine();
-        
+
         if ($totalDeleted > 0) {
             $this->info("✅ Total: <fg=green>{$totalDeleted}</> keys eliminadas");
         } else {
@@ -233,9 +237,9 @@ class CacheMonitorCommand extends Command
 
         try {
             $redis = Cache::store('redis')->getStore()->getRedis();
-            $allKeys = $redis->keys(config('cache.prefix') . '*');
-            
-            $this->info("Total de keys: " . count($allKeys));
+            $allKeys = $redis->keys(config('cache.prefix').'*');
+
+            $this->info('Total de keys: '.count($allKeys));
             $this->newLine();
 
             // Agrupar por módulo
@@ -247,23 +251,24 @@ class CacheMonitorCommand extends Command
             }
 
             foreach ($grouped as $module => $keys) {
-                $this->info("📁 Módulo: {$module} (" . count($keys) . " keys)");
-                
+                $this->info("📁 Módulo: {$module} (".count($keys).' keys)');
+
                 // Mostrar máximo 10 keys por módulo
                 $display = array_slice($keys, 0, 10);
                 foreach ($display as $k) {
                     $this->line("   - {$k}");
                 }
-                
+
                 if (count($keys) > 10) {
-                    $this->line("   ... y " . (count($keys) - 10) . " más");
+                    $this->line('   ... y '.(count($keys) - 10).' más');
                 }
-                
+
                 $this->newLine();
             }
 
         } catch (\Exception $e) {
-            $this->error('Error al listar keys: ' . $e->getMessage());
+            $this->error('Error al listar keys: '.$e->getMessage());
+
             return Command::FAILURE;
         }
 
@@ -284,7 +289,7 @@ class CacheMonitorCommand extends Command
         ];
 
         $normalized = strtolower($category);
-        
+
         foreach ($mapping as $variant => $standard) {
             if (str_contains($normalized, $variant)) {
                 return $standard;

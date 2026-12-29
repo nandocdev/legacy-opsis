@@ -12,12 +12,12 @@ final class IdempotencyService
 
     public function wasProcessed(string $key): bool
     {
-        return Cache::has($key . ':processed');
+        return Cache::has($key.':processed');
     }
 
     public function markAsProcessed(string $key): void
     {
-        Cache::put($key . ':processed', true, self::PROCESSING_WINDOW_MINUTES);
+        Cache::put($key.':processed', true, self::PROCESSING_WINDOW_MINUTES);
     }
 
     public function getDedupKey(string $eventType, string $identifier, string $payloadHash): string

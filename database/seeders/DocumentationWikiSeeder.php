@@ -23,9 +23,8 @@ class DocumentationWikiSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function (): void {
-        // autor where email = ferncastillo@css.gob.pa 
-        $author = User::query()-> where("email", "ferncastillo@css.gob.pa")->first();
-            
+            // autor where email = ferncastillo@css.gob.pa
+            $author = User::query()->where('email', 'ferncastillo@css.gob.pa')->first();
 
             if ($author === null) {
                 $author = User::factory()->create([
@@ -70,7 +69,7 @@ class DocumentationWikiSeeder extends Seeder
     }
 
     /**
-     * @param array<string, int> $categoryIds
+     * @param  array<string, int>  $categoryIds
      */
     private function seedArticles(int $authorId, array $categoryIds): void
     {
