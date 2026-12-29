@@ -23,7 +23,7 @@ arch('modules do not access Internal of other modules')
     ->not->toUse('App\Modules\*\Internal');
 
 // Strict per-module isolation: cada módulo no puede tocar Internal de otro.
-// Generado dinámicamente para los 18 módulos reales (*Module).
+// Generado dinámicamente para los 20 módulos reales (*Module).
 $modules = [
     'AnalyticsModule',
     'AuditModule',
@@ -35,7 +35,9 @@ $modules = [
     'FilesystemModule',
     'GeoModule',
     'HelpdeskModule',
+    'InventoryModule',
     'KnowledgeModule',
+    'NotificationModule',
     'OperationsModule',
     'OrganizationModule',
     'PersonnelModule',

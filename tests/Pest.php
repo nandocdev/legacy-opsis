@@ -18,6 +18,8 @@ use Tests\TestCase;
 pest()->extend(TestCase::class)
     ->in('Feature', 'Unit');
 
+// tests/Arch es estático (no requiere boot de Laravel) y se descubre vía phpunit.xml (testsuite Arch).
+
 /*
 |--------------------------------------------------------------------------
 | Expectations
