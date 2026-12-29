@@ -37,7 +37,7 @@ final class CiscoWebhookVerifier
 
     public function hasValidSignature(Request $request): bool
     {
-        $secret = (string) config('contact-center.cisco_webhook_secret', '');
+        $secret = trim((string) config('contact-center.cisco_webhook_secret', ''));
 
         if ($secret === '') {
             return false;
@@ -57,6 +57,6 @@ final class CiscoWebhookVerifier
 
         $expected = hash_hmac('sha256', $request->getContent(), $secret);
 
-        return hash_equals($expected, $signature);
+        return hash_equals($expected, strtolower($signature));
     }
 }

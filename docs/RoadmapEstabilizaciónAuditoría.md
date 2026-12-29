@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados. **Bloque de hardening F1-H pendiente antes de avanzar a trabajo funcional/UX/UI:** idempotencia concurrente `call_records.cisco_call_id` (R1), ratificación del protocolo de firma Cisco (R2), decisión operativa 2FA (ADR-F0-05) y checklist pre-despliegue (R3). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, y **bloque de hardening F1-H cerrado** (R1 idempotencia concurrente, R2 contrato de firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue). Siguiente paso: Fase 2 — Sprint 2.1 (Integridad referencial y restricciones). Evidencias en `docs/roadmap/F1-H-hardening-seguro.md`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
 
 ## **Vista general del roadmap**
 
@@ -128,14 +128,14 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 **Criterio de salida:** los riesgos críticos de seguridad están corregidos y cuentan con pruebas de regresión.
 
-### **Bloque de hardening F1-H — Pendientes de cierre antes de trabajo funcional/UX/UI**
+### **Bloque de hardening F1-H — Cierre antes de trabajo funcional/UX/UI**
 
-> No mezclar este bloque con el siguiente sprint funcional de UX/UI. Debe cerrarse o aprobarse explícitamente antes de avanzar.
+> No mezclar este bloque con el siguiente sprint funcional de UX/UI. Evidencia: `docs/roadmap/F1-H-hardening-seguro.md`.
 
-- [ ] **H-F1S03-01 (R1, prioridad alta):** migración `UNIQUE(call_records.cisco_call_id)`, identificación/resolución de duplicados históricos, manejo de violaciones de unicidad en `CreateCallRecordAction` y prueba de concurrencia con dos solicitudes simultáneas (D-08/D-10).
-- [ ] **H-F1S03-02 (R2):** ratificar ADR-F0-07 con el protocolo/firma oficial del producto Cisco integrado y ajustar verificador/pruebas a ese contrato real.
-- [ ] **H-F1S03-03:** decisión operativa ADR-F0-05 sobre activación de 2FA y plan de enrolamiento.
-- [ ] **H-F1S03-04 (R3):** checklist pre-despliegue de secretos, variables de entorno, certificados TLS y verificación de que configuración incompleta mantiene comportamiento fail-closed.
+- [x] **H-F1S03-01 (R1, prioridad alta):** migración `UNIQUE(call_records.cisco_call_id)`, resolución no destructiva de duplicados históricos (`#dup-{id}`), manejo de violaciones de unicidad en `CreateCallRecordAction`, adaptación de importación y prueba real de concurrencia con dos procesos simultáneos (D-08/D-10).
+- [x] **H-F1S03-02 (R2):** ADR-F0-07 ratificado (`docs/adr/ADR-F0-07-contrato-webhooks-cisco.md`): contrato OPSIS-SBC HMAC-SHA256 sobre bytes crudos con vector fijo; documentada compatibilidad/diferencia con Webex Contact Center oficial (`X-WebexCC-Signature`).
+- [x] **H-F1S03-03:** ADR-F0-05 aceptado (`docs/adr/ADR-F0-05-politica-2fa.md`) con política de 2FA obligatorio en producción y plan de enrolamiento por fases.
+- [x] **H-F1S03-04 (R3):** checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) y pruebas adicionales de fail-closed para configuración incompleta.
 
 ## **Fase 2 — Integridad y consistencia de datos**
 
@@ -431,4 +431,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3 completados en alcance funcional. Siguiente ejecución recomendada: **Bloque de hardening F1-H** (R1 idempotencia concurrente, R2 firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue) antes de Fase 2 o cualquier sprint funcional/UX/UI.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3 y bloque de hardening F1-H cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.1 (Integridad referencial y restricciones)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción.

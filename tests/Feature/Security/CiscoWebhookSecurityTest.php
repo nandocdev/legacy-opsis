@@ -95,7 +95,26 @@ it('rechaza webhooks cisco sin secreto configurado o con firma inválida', funct
     ciscoWebhookRequest($this, 'POST', route('contact-center.call-start'), $payload)
         ->assertForbidden();
 
+    config()->set('contact-center.cisco_webhook_secret', '   ');
+    ciscoWebhookRequest($this, 'POST', route('contact-center.call-start'), $payload)
+        ->assertForbidden();
+
     expect(CallRecord::count())->toBe(0);
+});
+
+it('valida la firma HMAC SHA-256 hexadecimal con un vector fijo', function () {
+    $body = '{"call_id":"CISCO-VECTOR-1","queue_name":"Cola Webhook","ani":"6612-3456","timestamp":"2026-12-29T10:00:00Z"}';
+    $expectedSignature = '0481abf9228a7d56904593efda86ed7600a69d6467539524076e9ebc80f974c3';
+
+    $response = $this->call('POST', route('contact-center.call-start'), [], [], [], [
+        'REMOTE_ADDR' => '203.0.113.42',
+        'CONTENT_TYPE' => 'application/json',
+        'HTTP_ACCEPT' => 'application/json',
+        'HTTP_X_CISCO_SIGNATURE' => 'sha256='.strtoupper($expectedSignature),
+    ], $body);
+
+    $response->assertCreated();
+    expect(CallRecord::where('cisco_call_id', 'CISCO-VECTOR-1')->exists())->toBeTrue();
 });
 
 it('acepta webhooks cisco firmados desde IP autorizada y es idempotente en start', function () {
