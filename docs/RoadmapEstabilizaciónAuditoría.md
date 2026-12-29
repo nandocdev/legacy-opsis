@@ -137,6 +137,11 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 - [x] **H-F1S03-03:** ADR-F0-05 aceptado (`docs/adr/ADR-F0-05-politica-2fa.md`) con política de 2FA obligatorio en producción y plan de enrolamiento por fases.
 - [x] **H-F1S03-04 (R3):** checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) y pruebas adicionales de fail-closed para configuración incompleta.
 
+### **HMAC-01 — Auditoría e integración segura (seguimiento posterior)**
+
+- [x] Trazado completo de rutas Cisco, middleware `cisco.webhook`, rutas fuera de `web`/CSRF, TrustProxies configurable (`TRUSTED_PROXIES`), fail-closed/caché y pruebas de firmas/rechazos/idempotencia/throttle.
+- **Estado:** completado. Evidencia: `docs/roadmap/HMAC-01-auditoria-integracion-segura.md` y `docs/architecture/cisco-webhook-security-flow.md`.
+
 ## **Fase 2 — Integridad y consistencia de datos**
 
 **Objetivo:** garantizar que las operaciones de negocio no generen registros inconsistentes, duplicados o estados parciales.

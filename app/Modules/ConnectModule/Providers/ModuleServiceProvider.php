@@ -54,6 +54,8 @@ class ModuleServiceProvider extends ServiceProvider
             TelemetryRealtimeRepositoryInterface::class,
             EloquentTelemetryRealtimeRepository::class
         );
+
+        $this->app->singleton(CiscoWebhookVerifier::class);
     }
 
     public function boot(): void
