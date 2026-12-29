@@ -16,6 +16,7 @@ use App\Modules\WorkflowsModule\DTOs\WorkflowDTO;
 use App\Modules\WorkflowsModule\Enums\WorkflowStatus;
 use App\Modules\WorkflowsModule\Models\WorkflowDelegation;
 use App\Modules\WorkflowsModule\Models\WorkflowRequest;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 beforeEach(function () {
     $directorate = Directorate::create(['name' => 'Dir Test']);
@@ -104,6 +105,48 @@ test('rechaza un workflow inmediatamente', function () {
     $workflow = (new RejectWorkflowAction)->execute($workflow, $this->approver1User->id, 'No procede');
 
     expect($workflow->status)->toBe(WorkflowStatus::Rejected->value);
+});
+
+test('no permite aprobar un workflow después de rechazado', function () {
+    $dto = new WorkflowDTO(
+        requestable_type: 'swap',
+        requestable_id: 1,
+        requester_id: $this->requesterUser->id,
+        type: 'swap',
+    );
+
+    $workflow = (new SubmitWorkflowAction)->execute($dto, [
+        $this->approver1User->id,
+        $this->approver2User->id,
+    ]);
+
+    $workflow = (new RejectWorkflowAction)->execute($workflow, $this->approver1User->id, 'No procede');
+
+    expect(fn () => (new ApproveWorkflowAction)->execute($workflow, $this->approver2User->id, 'Intento tardío'))
+        ->toThrow(RuntimeException::class);
+
+    expect($workflow->refresh()->status)->toBe(WorkflowStatus::Rejected->value);
+});
+
+test('no duplica aprobación del mismo paso', function () {
+    $dto = new WorkflowDTO(
+        requestable_type: 'leave',
+        requestable_id: 1,
+        requester_id: $this->requesterUser->id,
+        type: 'leave',
+    );
+
+    $workflow = (new SubmitWorkflowAction)->execute($dto, [
+        $this->approver1User->id,
+        $this->approver2User->id,
+    ]);
+
+    (new ApproveWorkflowAction)->execute($workflow, $this->approver1User->id, 'Ok');
+
+    expect(fn () => (new ApproveWorkflowAction)->execute($workflow, $this->approver1User->id, 'Duplicado'))
+        ->toThrow(ModelNotFoundException::class);
+
+    expect($workflow->fresh()->approvals()->where('status', 'approved')->count())->toBe(1);
 });
 
 test('crea una delegacion de aprobacion', function () {

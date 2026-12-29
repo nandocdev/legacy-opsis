@@ -74,6 +74,10 @@ class AttendanceReconciliationTest extends TestCase
 
         $incident = AttendanceIncident::first();
         $this->assertEquals('LATE', $incident->type->code);
+
+        // Re-ejecución idempotente: no duplica ni vuelve a notificar/disparar.
+        $action->execute($employee, $date);
+        $this->assertDatabaseCount('attendance_incidents', 1);
     }
 
     public function test_it_creates_absent_incident_when_no_marks_found(): void
@@ -118,5 +122,8 @@ class AttendanceReconciliationTest extends TestCase
         $incident = AttendanceIncident::with('type')->first();
         $this->assertNotNull($incident);
         $this->assertEquals('ABSENT', $incident->type->code);
+
+        $action->execute($employee, $date);
+        $this->assertDatabaseCount('attendance_incidents', 1);
     }
 }

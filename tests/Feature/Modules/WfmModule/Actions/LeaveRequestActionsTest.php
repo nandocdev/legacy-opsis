@@ -60,6 +60,25 @@ it('rejects a pending leave request via RejectLeaveRequestAction', function () {
         ->and($result->approvals()->first()->status)->toBe('rejected');
 });
 
+it('no duplica aprobación si la solicitud ya fue aprobada', function () {
+    $action = app(ApproveLeaveRequestAction::class);
+
+    $action->execute(
+        leaveId: $this->leave->id,
+        approverId: $this->approver->id,
+        userId: 1,
+    );
+
+    expect(fn () => $action->execute(
+        leaveId: $this->leave->id,
+        approverId: $this->approver->id,
+        userId: 1,
+    ))->toThrow(ModelNotFoundException::class);
+
+    expect($this->leave->refresh()->status)->toBe('approved')
+        ->and($this->leave->approvals()->count())->toBe(1);
+});
+
 it('throws ModelNotFoundException when approving a non-pending leave', function () {
     $approvedLeave = LeaveRequest::factory()->approved()->create();
 
