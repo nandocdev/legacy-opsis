@@ -10,6 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AuditWeeklySchedulePublishedListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(WeeklySchedulePublished $event): void
     {
         $weekly = $event->weeklySchedule;

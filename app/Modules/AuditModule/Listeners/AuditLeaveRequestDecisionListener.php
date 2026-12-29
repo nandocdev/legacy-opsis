@@ -10,6 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AuditLeaveRequestDecisionListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(LeaveRequestDecision $event): void
     {
         $leave = $event->leaveRequest;

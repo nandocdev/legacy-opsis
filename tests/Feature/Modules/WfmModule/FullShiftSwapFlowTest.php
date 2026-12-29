@@ -10,6 +10,7 @@ use App\Modules\OrganizationModule\Models\Directorate;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
+use App\Modules\WfmModule\Actions\ProcessShiftSwapAction;
 use App\Modules\WfmModule\Livewire\WfmSwapApprovals;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
@@ -97,8 +98,16 @@ test('full swap approval flow persists assignment changes in schedule', function
 
     expect($newA)->not->toBeNull();
     expect($newB)->not->toBeNull();
-    expect((int) $newA->schedule_id)->toBe((int) $afternoon->id);
-    expect((int) $newB->schedule_id)->toBe((int) $morning->id);
+    expect((int) $newA->schedule_id)->toBe((int) $afternoon->id)
+        ->and((int) $newB->schedule_id)->toBe((int) $morning->id);
+
+    $processed = $swap->fresh();
+    expect($processed->processed_at)->not->toBeNull()
+        ->and((int) $processed->processed_by_user_id)->toBe((int) $wfmUser->id);
+
+    $assignmentCount = WeeklyScheduleAssignment::where('swap_request_id', $swap->id)->count();
+    expect((new ProcessShiftSwapAction)->execute($swap->id, $wfmUser->id))->toBeFalse()
+        ->and(WeeklyScheduleAssignment::where('swap_request_id', $swap->id)->count())->toBe($assignmentCount);
 });
 
 test('approveSwap shows error toast when process fails', function () {

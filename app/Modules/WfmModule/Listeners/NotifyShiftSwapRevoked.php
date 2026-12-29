@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\Log;
 
 class NotifyShiftSwapRevoked implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(ShiftSwapRevoked $event): void
     {
         $request = $event->shiftSwap;

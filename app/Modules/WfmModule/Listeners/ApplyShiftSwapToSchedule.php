@@ -15,7 +15,10 @@ final class ApplyShiftSwapToSchedule
 
     /**
      * Maneja el evento de aprobación de intercambio de turno.
-     * Ejecuta síncronamente el intercambio físico de asignaciones.
+     *
+     * Se ejecuta dentro de la transacción de aprobación para que un fallo del
+     * swap revierta la aprobación. La idempotencia la garantiza processed_at
+     * en ProcessShiftSwapAction (un reintento/redespacho no vuelve a aplicar).
      */
     public function handle(ShiftSwapApproved $event): void
     {
@@ -26,7 +29,6 @@ final class ApplyShiftSwapToSchedule
             return;
         }
 
-        // Ejecutar la acción física del swap horaria
         $this->processShiftSwapAction->execute((int) $request->id, (int) $approverId);
     }
 }

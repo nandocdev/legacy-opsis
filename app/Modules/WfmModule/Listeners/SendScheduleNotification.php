@@ -14,6 +14,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendScheduleNotification implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handleWeeklySchedulePublished(WeeklySchedulePublished $event): void
     {
         $schedule = $event->weeklySchedule;

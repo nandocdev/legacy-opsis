@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 
 class SendAdherenceAlertNotification implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(AdherenceAlertTriggered $event): void
     {
         $employee = $event->employee instanceof Employee

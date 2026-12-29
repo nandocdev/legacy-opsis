@@ -16,7 +16,7 @@ final class RejectLeaveRequestAction
      */
     public function execute(int $leaveId, int $approverId, int $userId, string $comment = 'Rechazado por Jefe Inmediato'): LeaveRequest
     {
-        return DB::transaction(function () use ($leaveId, $approverId, $userId, $comment) {
+        $leave = DB::transaction(function () use ($leaveId, $approverId, $comment): LeaveRequest {
             $leave = LeaveRequest::where('id', $leaveId)
                 ->where('status', 'pending')
                 ->lockForUpdate()
@@ -32,10 +32,11 @@ final class RejectLeaveRequestAction
 
             $leave->update(['status' => 'rejected']);
 
-            // Disparar evento de dominio
-            LeaveRequestDecision::dispatch($leave, 'rejected', $userId, $comment);
-
             return $leave;
         });
+
+        LeaveRequestDecision::dispatch($leave, 'rejected', $userId, $comment);
+
+        return $leave;
     }
 }

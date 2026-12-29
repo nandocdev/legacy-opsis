@@ -15,6 +15,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendLeaveRequestNotification implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     private function typeLabel(string $type): string
     {
         return match ($type) {

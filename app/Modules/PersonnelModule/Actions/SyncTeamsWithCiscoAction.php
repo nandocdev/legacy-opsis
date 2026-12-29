@@ -25,33 +25,31 @@ class SyncTeamsWithCiscoAction
     public function execute(): int
     {
         $ciscoTeams = $this->finesseService->getTeams();
-        $syncedCount = 0;
 
-        DB::beginTransaction();
         try {
-            foreach ($ciscoTeams as $ciscoData) {
-                $team = Team::where('cisco_team_id', $ciscoData['id'])->first();
+            return DB::transaction(function () use ($ciscoTeams): int {
+                $syncedCount = 0;
 
-                if ($team !== null) {
-                    // No reactivar equipos desactivados administrativamente
-                    $team->update(['name' => $ciscoData['name']]);
-                } else {
-                    Team::create([
-                        'name' => $ciscoData['name'],
-                        'is_active' => true,
-                        'cisco_team_id' => $ciscoData['id'],
-                    ]);
+                foreach ($ciscoTeams as $ciscoData) {
+                    $team = Team::where('cisco_team_id', $ciscoData['id'])->lockForUpdate()->first();
+
+                    if ($team !== null) {
+                        // No reactivar equipos desactivados administrativamente
+                        $team->update(['name' => $ciscoData['name']]);
+                    } else {
+                        Team::create([
+                            'name' => $ciscoData['name'],
+                            'is_active' => true,
+                            'cisco_team_id' => $ciscoData['id'],
+                        ]);
+                    }
+
+                    $syncedCount++;
                 }
 
-                $syncedCount++;
-            }
-
-            DB::commit();
-
-            return $syncedCount;
-
-        } catch (\Exception $e) {
-            DB::rollBack();
+                return $syncedCount;
+            });
+        } catch (\Throwable $e) {
             Log::error('Error sincronizando equipos con Cisco: '.$e->getMessage());
             throw $e;
         }

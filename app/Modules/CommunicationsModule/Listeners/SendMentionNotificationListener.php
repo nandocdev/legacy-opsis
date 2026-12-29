@@ -13,6 +13,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class SendMentionNotificationListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(MentionCreated $event): void
     {
         $mention = $event->mention;

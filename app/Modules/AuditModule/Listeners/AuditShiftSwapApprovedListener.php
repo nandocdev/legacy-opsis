@@ -10,6 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AuditShiftSwapApprovedListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(ShiftSwapApproved $event): void
     {
         $swap = $event->shiftSwap;

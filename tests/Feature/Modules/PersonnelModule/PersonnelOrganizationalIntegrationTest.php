@@ -291,8 +291,10 @@ it('sincroniza Cisco sin reactivar equipos inactivos ni alterar unidad organizac
     ]);
 
     (new SyncTeamsWithCiscoAction($mockClient))->execute();
+    (new SyncTeamsWithCiscoAction($mockClient))->execute(); // Idempotente
     expect($inactiveTeam->fresh()?->is_active)->toBeFalse()
-        ->and($activeTeam->fresh()?->name)->toBe('Renamed Team');
+        ->and($activeTeam->fresh()?->name)->toBe('Renamed Team')
+        ->and(Team::where('cisco_team_id', '101')->count())->toBe(1);
 
     $syncEmp = new SyncEmployeeTeamsWithCiscoAction($mockClient);
     $syncEmp->execute();

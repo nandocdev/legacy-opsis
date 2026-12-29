@@ -10,6 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendCommentNotificationListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(CommentCreated $event): void
     {
         $comment = $event->comment;

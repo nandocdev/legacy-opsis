@@ -13,7 +13,7 @@ class ApproveWorkflowAction
 {
     public function execute(WorkflowRequest $workflow, int $approverId, ?string $comment = null): WorkflowRequest
     {
-        return DB::transaction(function () use ($workflow, $approverId, $comment) {
+        $result = DB::transaction(function () use ($workflow, $approverId, $comment): array {
             $lockedWorkflow = WorkflowRequest::query()
                 ->whereKey($workflow->getKey())
                 ->lockForUpdate()
@@ -39,12 +39,22 @@ class ApproveWorkflowAction
                 ->where('status', 'pending')
                 ->exists();
 
+            $completed = false;
+
             if (! $pendingSteps) {
                 $lockedWorkflow->update(['status' => WorkflowStatus::Approved->value]);
-                event(new WorkflowApproved($lockedWorkflow));
+                $completed = true;
             }
 
-            return $lockedWorkflow->fresh(['approvals']);
+            return [$lockedWorkflow->fresh(['approvals']), $completed];
         });
+
+        [$freshWorkflow, $completed] = $result;
+
+        if ($completed) {
+            event(new WorkflowApproved($freshWorkflow));
+        }
+
+        return $freshWorkflow;
     }
 }
