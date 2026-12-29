@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Sprints 2.1, 2.2 y 2.3 completados** (integridad referencial/restricciones, concurrencia/duplicidad y transacciones/idempotencia). **Fase 2 cerrada.** HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.1 (Entorno de pruebas)** y cierre de aceptación SBC cuando esté disponible.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Sprint 3.1 completado** (PostgreSQL/CI/phpunit/colas; suite 1599 pass / 56 fallos históricos). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.2 (Gate arquitectónico)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -203,13 +203,16 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 3.1 — Entorno de pruebas**
 
-- [ ] Configurar PostgreSQL como motor de pruebas.
-- [ ] Alinear `phpunit.xml` con la base de datos de pruebas.
-- [ ] Configurar servicios y variables requeridos por CI.
-- [ ] Revisar la configuración de colas durante las pruebas.
-- [ ] Ejecutar la suite completa y registrar resultados.
-- [ ] Separar errores preexistentes de errores introducidos.
-- [ ] Crear pruebas de regresión para los hallazgos críticos.
+- [x] Configurar PostgreSQL como motor de pruebas. (PostgreSQL local + service `postgres:16` en CI)
+- [x] Alinear `phpunit.xml` con la base de datos de pruebas. (pgsql/opsis_legacy_testing, host/puerto, debug/cola/cache/session)
+- [x] Configurar servicios y variables requeridos por CI. (workflow `tests.yml`, `.env.example` PostgreSQL, extensiones PHP)
+- [x] Revisar la configuración de colas durante las pruebas. (`QUEUE_CONNECTION=sync`, `QUEUE_AFTER_COMMIT=true`, cache/session array)
+- [x] Ejecutar la suite completa y registrar resultados. (`memory_limit=-1`: 1599 pass / 56 failed / 2 skipped; evidencia F3-S01)
+- [x] Separar errores preexistentes de errores introducidos. (54 preexistentes + 2 heredados previos; 0 introducidos por F3-S01; causa raíz `RefreshDatabase` corregida)
+- [x] Crear pruebas de regresión para los hallazgos críticos. (mapa de trazabilidad en evidencia + `TestEnvironmentTest`)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F3-S01-entorno-pruebas.md`, `docs/roadmap/evidence/F3-S01/tests-full-suite-resumen.txt` y `docs/adr/ADR-F0-16-entorno-pruebas-ci.md`.
+**Pendientes derivados:** 56 fallos históricos documentados (backlog de calidad/UX/reglas RIP), `tests/Arch` en Sprint 3.2, lockfiles/CI avanzado en Sprint 3.3.
 
 ### **Sprint 3.2 — Gate arquitectónico**
 
@@ -451,4 +454,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Sprints 2.1–2.3 cerrados (Fase 2 completada). Siguiente ejecución: **Fase 3 — Sprint 3.1 (Entorno de pruebas)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3) y Sprint 3.1 cerrado (PostgreSQL/CI/phpunit/colas). Siguiente ejecución: **Fase 3 — Sprint 3.2 (Gate arquitectónico)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.

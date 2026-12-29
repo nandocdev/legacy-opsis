@@ -11,14 +11,11 @@ use App\Modules\WfmModule\Actions\CreateLeaveRequestAction;
 use App\Modules\WfmModule\DTOs\CreateLeaveRequestDTO;
 use App\Modules\WfmModule\Models\VacationLedger;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CssrhVacationRulesTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_accrues_one_day_per_eleven_worked(): void
     {
         $employee = Employee::factory()->create();

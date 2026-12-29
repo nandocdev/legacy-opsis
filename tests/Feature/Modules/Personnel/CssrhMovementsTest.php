@@ -10,13 +10,10 @@ use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\PersonnelModule\Actions\ProcessResignationAction;
 use App\Modules\PersonnelModule\Actions\RegisterRotationAction;
 use App\Modules\PersonnelModule\Models\Employee;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhMovementsTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_rejects_resignation_without_15_business_days(): void
     {
         $employee = Employee::factory()->create();

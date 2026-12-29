@@ -11,14 +11,11 @@ use App\Modules\WfmModule\Actions\CreateLeaveRequestAction;
 use App\Modules\WfmModule\DTOs\CreateLeaveRequestDTO;
 use App\Modules\WfmModule\Models\SickLeaveLedger;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CssrhLeaveRulesTest extends TestCase
 {
-    use RefreshDatabase;
-
     private function dto(int $employeeId, string $type, string $start, string $end, int $minutes = 480): CreateLeaveRequestDTO
     {
         return new CreateLeaveRequestDTO(

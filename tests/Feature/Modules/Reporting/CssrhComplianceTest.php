@@ -8,13 +8,10 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\ReportingModule\Actions\GetComplianceStatusAction;
 use App\Modules\WfmModule\Models\SickLeaveLedger;
 use App\Modules\WfmModule\Models\VacationLedger;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhComplianceTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_aggregates_compliance_status(): void
     {
         $employee = Employee::factory()->create();
