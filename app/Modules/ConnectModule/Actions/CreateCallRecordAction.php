@@ -7,8 +7,8 @@ namespace App\Modules\ConnectModule\Actions;
 use App\Modules\ConnectModule\DTOs\CallStartDTO;
 use App\Modules\ConnectModule\Models\CallQueue;
 use App\Modules\ConnectModule\Models\CallRecord;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 final class CreateCallRecordAction
 {
@@ -17,15 +17,25 @@ final class CreateCallRecordAction
         return DB::transaction(function () use ($dto) {
             $queueId = $this->resolveQueueId($dto->queueName);
 
-            $record = CallRecord::firstOrCreate(
-                ['cisco_call_id' => $dto->ciscoCallId],
-                [
-                    'queue_id' => $queueId,
-                    'phone_number' => $dto->phoneNumber,
-                    'ivr_started_at' => $dto->ivrStartedAt,
-                    'status' => 'pending_operator',
-                ]
-            );
+            try {
+                $record = CallRecord::firstOrCreate(
+                    ['cisco_call_id' => $dto->ciscoCallId],
+                    [
+                        'queue_id' => $queueId,
+                        'phone_number' => $dto->phoneNumber,
+                        'ivr_started_at' => $dto->ivrStartedAt,
+                        'status' => 'pending_operator',
+                    ]
+                );
+            } catch (UniqueConstraintViolationException $exception) {
+                $record = CallRecord::query()
+                    ->where('cisco_call_id', $dto->ciscoCallId)
+                    ->first();
+
+                if ($record === null) {
+                    throw $exception;
+                }
+            }
 
             return $record;
         });

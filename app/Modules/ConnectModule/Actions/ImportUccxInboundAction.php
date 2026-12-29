@@ -103,9 +103,7 @@ final class ImportUccxInboundAction
     private function persistRecord(UccxCallDataDTO $dto): void
     {
         /** @var CallRecord|null $record */
-        $record = CallRecord::where('cisco_call_id', $dto->ciscoCallId)
-            ->where('sequence_number', $dto->sequenceNumber)
-            ->first();
+        $record = CallRecord::where('cisco_call_id', $dto->ciscoCallId)->first();
 
         $queueId = null;
         if ($dto->queueName) {
@@ -124,6 +122,7 @@ final class ImportUccxInboundAction
         if ($record) {
             // Merge existing record with new data (Max values for times usually represent the final state)
             $record->update([
+                'sequence_number' => max((int) $record->sequence_number, $dto->sequenceNumber),
                 'queue_id' => $record->queue_id ?? $queueId,
                 'employee_id' => $record->employee_id ?? $employeeId,
                 'talk_time' => max((int) $record->talk_time, $dto->talkTime),
