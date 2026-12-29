@@ -12,6 +12,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendAttendanceIncidentNotification implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(AttendanceIncidentRegistered $event): void
     {
         $incident = $event->incident;

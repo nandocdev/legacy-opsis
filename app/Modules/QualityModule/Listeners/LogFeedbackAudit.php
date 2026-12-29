@@ -10,6 +10,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class LogFeedbackAudit implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(FeedbackAdded $event): void
     {
         AuditLog::log($event->feedback, 'created');

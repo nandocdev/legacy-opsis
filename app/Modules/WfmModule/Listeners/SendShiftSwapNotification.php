@@ -19,6 +19,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendShiftSwapNotification implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     private function periodLabel($swap): string
     {
         $label = $swap->start_date->format('d/m/Y');

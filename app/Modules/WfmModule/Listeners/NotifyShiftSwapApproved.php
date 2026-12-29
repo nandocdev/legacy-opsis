@@ -16,6 +16,8 @@ use Illuminate\Support\Facades\Mail;
 
 class NotifyShiftSwapApproved implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(ShiftSwapApproved $event): void
     {
         $request = $event->shiftSwap;

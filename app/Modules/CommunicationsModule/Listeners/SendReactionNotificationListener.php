@@ -13,6 +13,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
  */
 class SendReactionNotificationListener implements ShouldQueue
 {
+    public bool $afterCommit = true;
+
     public function handle(ReactionAdded $event): void
     {
         $reaction = $event->reaction;
