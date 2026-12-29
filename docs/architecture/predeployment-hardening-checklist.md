@@ -20,6 +20,7 @@
 | `APP_DEBUG` | `false` | Riesgo de stack traces; además el código fuerza `false` en producción |
 | `CISCO_WEBHOOK_IPS` | IPs del SBC separadas por comas | **Rechaza todo** (`403`, fail-closed) |
 | `CISCO_WEBHOOK_SECRET` | Secreto HMAC compartido con el SBC | **Rechaza todo** (`403`, fail-closed) |
+| `CISCO_WEBHOOK_SECRET_PREVIOUS` | Secreto anterior solo durante rotación sin corte | Sin efecto si está vacío; no se acepta si el secreto actual está vacío |
 | `CISCO_WEBHOOK_SIGNATURE_HEADER` | `X-Cisco-Signature` (o el acordado con el SBC) | Si no coincide con el emisor, rechaza |
 | `FORCE_TWO_FACTOR` | `true` tras completar enrolamiento | 2FA no obligatorio (solo permitido durante ventana de enrolamiento) |
 | `UCCX_VERIFY_SSL` | `true` | Si `false`, desactiva verificación TLS (requiere aprobación de riesgo) |

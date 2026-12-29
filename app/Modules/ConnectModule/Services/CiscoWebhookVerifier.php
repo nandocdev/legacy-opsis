@@ -55,8 +55,19 @@ final class CiscoWebhookVerifier
             $signature = substr($signature, 7);
         }
 
-        $expected = hash_hmac('sha256', $request->getContent(), $secret);
+        $signature = strtolower($signature);
 
-        return hash_equals($expected, strtolower($signature));
+        if (preg_match('/^[a-f0-9]{64}$/', $signature) !== 1) {
+            return false;
+        }
+
+        $payload = $request->getContent();
+        $currentMatch = hash_equals(hash_hmac('sha256', $payload, $secret), $signature);
+
+        $previousSecret = trim((string) config('contact-center.cisco_webhook_secret_previous', ''));
+        $previousMatch = $previousSecret !== ''
+            && hash_equals(hash_hmac('sha256', $payload, $previousSecret), $signature);
+
+        return $currentMatch || $previousMatch;
     }
 }

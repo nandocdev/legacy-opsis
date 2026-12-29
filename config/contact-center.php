@@ -26,6 +26,10 @@ return [
 
     'cisco_webhook_secret' => env('CISCO_WEBHOOK_SECRET'),
 
+    // Secreto anterior opcional para rotación sin corte: se acepta mientras
+    // se actualiza el emisor SBC; vacío = no se acepta ningún secreto previo.
+    'cisco_webhook_secret_previous' => env('CISCO_WEBHOOK_SECRET_PREVIOUS'),
+
     'cisco_webhook_signature_header' => env('CISCO_WEBHOOK_SIGNATURE_HEADER', 'X-Cisco-Signature'),
 
     'citizen_validation' => [
