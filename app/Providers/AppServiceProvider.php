@@ -52,12 +52,16 @@ class AppServiceProvider extends ServiceProvider
     {
         Date::use(CarbonImmutable::class);
 
+        if (app()->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+        }
+
         DB::prohibitDestructiveCommands(
             app()->isProduction(),
         );
 
-        Model::preventLazyLoading();
+        Model::preventLazyLoading(! app()->isProduction());
 
-        Password::defaults(fn (): ?Password => Password::min(5));
+        Password::defaults(fn (): ?Password => Password::min(8));
     }
 }

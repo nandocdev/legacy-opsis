@@ -37,7 +37,7 @@ class CiscoFinesseClient
         $this->password = (string) config('services.uccx.password', '');
         $this->timeout = (int) config('services.uccx.timeout', 15);
         $this->batchTimeout = (int) config('services.uccx.batch_timeout', 45);
-        $this->verifySsl = (bool) config('services.uccx.verify_ssl', false);
+        $this->verifySsl = filter_var(config('services.uccx.verify_ssl', true), FILTER_VALIDATE_BOOL);
         $this->maxRetries = (int) config('services.uccx.max_retries', 2);
         $this->circuitBreakerThreshold = (int) config('services.uccx.circuit_breaker_threshold', 5);
         $this->circuitBreakerResetSeconds = (int) config('services.uccx.circuit_breaker_reset_seconds', 60);

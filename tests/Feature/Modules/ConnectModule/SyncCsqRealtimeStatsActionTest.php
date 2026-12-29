@@ -15,6 +15,7 @@ beforeEach(function () {
     config()->set('contact-center.cuic.username', 'user');
     config()->set('contact-center.cuic.password', 'secret');
     config()->set('contact-center.cuic.verify_ssl', false);
+    config()->set('contact-center.cuic.reports.voice_csq_summary.id', 'test-report-id');
 });
 
 it('mapea SLA short/long desde sus campos reales y omite filas sin CSQ', function () {

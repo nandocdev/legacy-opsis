@@ -11,10 +11,15 @@ class CitizenValidationService
 {
     protected string $baseUrl;
 
+    protected bool $verifySsl;
+
+    protected int $timeout;
+
     public function __construct()
     {
-        // Priorizar config si existe, fallback a env
-        $this->baseUrl = env('VALIDACION_DERECHO', 'https://validacionderecho.css.gob.pa/wscss/rest/atencionmedica/validarderecho/');
+        $this->baseUrl = rtrim((string) config('contact-center.citizen_validation.base_url', ''), '/');
+        $this->verifySsl = filter_var(config('contact-center.citizen_validation.verify_ssl', true), FILTER_VALIDATE_BOOL);
+        $this->timeout = max((int) config('contact-center.citizen_validation.timeout', 15), 1);
     }
 
     /**
@@ -22,7 +27,7 @@ class CitizenValidationService
      */
     public function validate(string $identifier): ?array
     {
-        if (empty($identifier)) {
+        if (empty($identifier) || $this->baseUrl === '') {
             return null;
         }
 
@@ -31,21 +36,38 @@ class CitizenValidationService
                 'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
                 'Accept' => 'application/json',
             ])
-                ->timeout(15)
-                ->withoutVerifying() // Saltamos SSL por ser entorno interno/gobierno
-                ->get($this->baseUrl.trim($identifier));
+                ->timeout($this->timeout)
+                ->withOptions(['verify' => $this->verifySsl])
+                ->get($this->baseUrl.'/'.ltrim($identifier, '/'));
 
             if ($response->successful()) {
                 return $response->json();
             }
 
-            Log::warning("CitizenValidationService: Fallo en respuesta ({$response->status()}) para {$identifier}");
+            Log::warning('CitizenValidationService: fallo en respuesta del servicio de validación.', [
+                'status' => $response->status(),
+                'identifier' => $this->maskIdentifier($identifier),
+            ]);
 
             return null;
-        } catch (\Exception $e) {
-            Log::error('CitizenValidationService Exception: '.$e->getMessage());
+        } catch (\Exception $exception) {
+            Log::error('CitizenValidationService: excepción durante la validación.', [
+                'exception' => $exception::class,
+                'identifier' => $this->maskIdentifier($identifier),
+            ]);
 
             return null;
         }
+    }
+
+    private function maskIdentifier(string $identifier): string
+    {
+        $length = strlen($identifier);
+
+        if ($length <= 4) {
+            return str_repeat('*', $length);
+        }
+
+        return str_repeat('*', $length - 4).substr($identifier, -4);
     }
 }

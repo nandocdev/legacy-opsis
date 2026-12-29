@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-28):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprint 1.1 y Sprint 1.2 completados. Siguiente paso: Sprint 1.3 (Integraciones y configuración segura). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados. Siguiente paso: Fase 2 — Sprint 2.1 (Integridad referencial y restricciones). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
 
 ## **Vista general del roadmap**
 
@@ -112,12 +112,15 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 1.3 — Integraciones y configuración segura**
 
-- [ ] Revisar la autenticación de webhooks Cisco.
-- [ ] Eliminar el comportamiento fail-open de la lista de IP permitidas.
-- [ ] Evaluar firma, validación e idempotencia de solicitudes externas.
-- [ ] Revisar configuración de secretos y credenciales.
-- [ ] Corregir `Model::preventLazyLoading()` para que su comportamiento dependa del entorno.
-- [ ] Revisar exposición de información sensible en logs y excepciones.
+- [x] Revisar la autenticación de webhooks Cisco. (IP allowlist fail-closed + HMAC SHA-256 fail-closed + throttle)
+- [x] Eliminar el comportamiento fail-open de la lista de IP permitidas. (lista vacía rechaza todo)
+- [x] Evaluar firma, validación e idempotencia de solicitudes externas. (start 201/200 idempotente; close con lock y no-op si ya cerrado; Webex ya fail-closed)
+- [x] Revisar configuración de secretos y credenciales. (IPs/IDs CUIC vía entorno, `verify_ssl=true` por defecto, login-test sin correo hardcodeado)
+- [x] Corregir `Model::preventLazyLoading()` para que su comportamiento dependa del entorno. (`! isProduction()` + guardia de `app.debug` en producción)
+- [x] Revisar exposición de información sensible en logs y excepciones. (cuerpos HTTP/PII redactados en Webex, CUIC, Finesse y validación ciudadana)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F1-S03-integraciones-configuracion-segura.md`.
+**Pendientes derivados:** constraint único de `call_records.cisco_call_id` para idempotencia concurrente (D-08/D-10, Fase 2); ratificación ADR-F0-07 y configuración real de firma Cisco en despliegue; ADR-F0-05 (2FA) sigue abierto.
 
 **Criterio de salida:** los riesgos críticos de seguridad están corregidos y cuentan con pruebas de regresión.
 
@@ -415,4 +418,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-28):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1 y Sprint 1.2 cerrados. Siguiente ejecución: **Fase 1 — Sprint 1.3 (Integraciones y configuración segura)**.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Fase 1 cerrada (Sprints 1.1–1.3). Siguiente ejecución: **Fase 2 — Sprint 2.1 (Integridad referencial y restricciones)**.

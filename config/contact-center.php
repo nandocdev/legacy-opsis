@@ -8,13 +8,30 @@ return [
         'username' => env('UCCX_USERNAME'),
         'password' => env('UCCX_PASSWORD'),
         'timeout' => (int) env('UCCX_TIMEOUT', 15),
-        'verify_ssl' => env('UCCX_VERIFY_SSL', false),
+        'verify_ssl' => filter_var(env('UCCX_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
     ],
 
-    'cisco_webhook_ips' => [
-        '192.168.1.100',
-        '10.0.0.50',
-        '203.0.113.42',
+    /*
+    |--------------------------------------------------------------------------
+    | Webhooks Cisco (start / close)
+    |--------------------------------------------------------------------------
+    | Autorización fail-closed: sin IPs y secreto configurados se rechaza todo.
+    | La firma esperada es HMAC SHA-256 del cuerpo crudo en el header configurado
+    | (se acepta formato hexadecimal o "sha256=<hex>").
+    */
+    'cisco_webhook_ips' => array_values(array_filter(array_map(
+        'trim',
+        explode(',', (string) env('CISCO_WEBHOOK_IPS', '')),
+    ))),
+
+    'cisco_webhook_secret' => env('CISCO_WEBHOOK_SECRET'),
+
+    'cisco_webhook_signature_header' => env('CISCO_WEBHOOK_SIGNATURE_HEADER', 'X-Cisco-Signature'),
+
+    'citizen_validation' => [
+        'base_url' => env('VALIDACION_DERECHO'),
+        'verify_ssl' => filter_var(env('VALIDACION_DERECHO_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
+        'timeout' => (int) env('VALIDACION_DERECHO_TIMEOUT', 15),
     ],
 
     'citizen_id_pattern' => '/^\d{8,12}$/',
@@ -56,7 +73,7 @@ return [
         'base_url' => env('FINESSE_BASE_URL'),
         'username' => env('CUIC_USERNAME'),
         'password' => env('CUIC_PASSWORD'),
-        'verify_ssl' => (bool) env('CUIC_VERIFY_SSL', false),
+        'verify_ssl' => filter_var(env('CUIC_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
         'timeout' => (int) env('CUIC_TIMEOUT', 30),
         'max_queue_id' => (int) env('FINESSE_MAX_QUEUE_ID', 100),
     ],
@@ -72,11 +89,11 @@ return [
     | https://host:8444/cuic/rest/{locale}/reports/execute/{REPORT_ID}
     */
     'cuic' => [
-        'base_url' => env('CUIC_BASE_URL', 'https://pmie04cm06.css.gob.pa:8444'),
+        'base_url' => env('CUIC_BASE_URL'),
         'domain' => env('CUIC_DOMAIN', 'CCX'),
         'username' => env('CUIC_USERNAME'),
         'password' => env('CUIC_PASSWORD'),
-        'verify_ssl' => (bool) env('CUIC_VERIFY_SSL', false),
+        'verify_ssl' => filter_var(env('CUIC_VERIFY_SSL', true), FILTER_VALIDATE_BOOL),
         'timeout' => (int) env('CUIC_TIMEOUT', 30),
         'locale' => env('CUIC_LOCALE', 'es_PA'),
 
@@ -107,7 +124,7 @@ return [
 
             // Transiciones de estado de agentes (sin filtros requeridos)
             'agent_state_transitions' => [
-                'id' => env('CUIC_REPORT_AGENT_STATE_TRANSITIONS', 'DAB089391000019D000043E40A0B1855'),
+                'id' => env('CUIC_REPORT_AGENT_STATE_TRANSITIONS'),
                 'locale' => 'es_PA',
                 'params' => [],
             ],
@@ -124,7 +141,7 @@ return [
             //   - CUSTOM  (propiedad del usuario): 53C2272810000192000001050A0B1455 (NotReadyReport)
             //   - STOCK   (catálogo global):       8827A5EA100001336498D5B73F57F543
             'agent_detail' => [
-                'id' => env('CUIC_REPORT_AGENT_DETAIL', '8827A5EA100001336498D5B73F57F543'),
+                'id' => env('CUIC_REPORT_AGENT_DETAIL'),
                 'locale' => 'es_ES',
                 'params' => [
                     'start_datetime' => '8826E279100001332E83071D3F57F543',
@@ -136,7 +153,7 @@ return [
 
             // Agent Detail Report (AHT / Performance)
             'agent_performance_detail' => [
-                'id' => env('CUIC_REPORT_AGENT_PERFORMANCE', 'E33ED4BF100001990000219C0A0B1855'),
+                'id' => env('CUIC_REPORT_AGENT_PERFORMANCE'),
                 'locale' => 'es_ES',
                 'params' => [
                     'start_datetime' => 'D9054E6E1000013246EBEA2F3F57F543',
@@ -147,7 +164,7 @@ return [
 
             // Voice CSQ Summary Report (Realtime Snapshot)
             'voice_csq_summary' => [
-                'id' => env('CUIC_REPORT_VOICE_CSQ_SUMMARY', 'F42547F51000019D00020F7D0A0B1855'),
+                'id' => env('CUIC_REPORT_VOICE_CSQ_SUMMARY'),
                 'locale' => 'es_ES',
                 'params' => [
                     'csq_names' => '720298FB10000140000000A10A4E5E6F',
@@ -156,7 +173,7 @@ return [
 
             // Detail Chat Agent Report
             'agent_chat_detail' => [
-                'id' => env('CUIC_REPORT_AGENT_CHAT_DETAIL', 'E35B32C710000199000021C80A0B1855'),
+                'id' => env('CUIC_REPORT_AGENT_CHAT_DETAIL'),
                 'locale' => 'es_ES',
                 'params' => [
                     'start_datetime' => '76284BFE100001357AD6962A3F57F543',
@@ -167,7 +184,7 @@ return [
 
             // Agent Realtime Detail (filtered by Agent Login ID)
             'agent_realtime_detail' => [
-                'id' => env('CUIC_REPORT_AGENT_REALTIME_DETAIL', '5D411E7010000140000000210A4E5E6B'),
+                'id' => env('CUIC_REPORT_AGENT_REALTIME_DETAIL'),
                 'locale' => 'es_ES',
                 'params' => [
                     'agent_login_id' => '5D40A42D10000140000000190A4E5E6B',

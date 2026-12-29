@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web'])->group(function () {
     Route::post('/api/contact-center/calls/start', [CallRecordController::class, 'start'])
+        ->middleware(['throttle:60,1'])
         ->withoutMiddleware('auth:sanctum')
         ->name('contact-center.call-start');
 
@@ -25,6 +26,7 @@ Route::middleware(['web'])->group(function () {
         ->name('contact-center.call-complete');
 
     Route::put('/api/contact-center/calls/{id}/close', [CallRecordController::class, 'close'])
+        ->middleware(['throttle:60,1'])
         ->withoutMiddleware('auth:sanctum')
         ->name('contact-center.call-close');
 

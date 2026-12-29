@@ -25,7 +25,7 @@ class FetchCiscoFinesseResourceAction
         $username = (string) config('contact-center.cisco.username', '');
         $password = (string) config('contact-center.cisco.password', '');
         $timeout = max((int) config('contact-center.cisco.timeout', 15), 1);
-        $verifySsl = filter_var(config('contact-center.cisco.verify_ssl', false), FILTER_VALIDATE_BOOL);
+        $verifySsl = filter_var(config('contact-center.cisco.verify_ssl', true), FILTER_VALIDATE_BOOL);
 
         if ($baseUrl === '' || $username === '' || $password === '') {
             throw new RuntimeException('La configuración de Cisco Finesse está incompleta.');
@@ -46,10 +46,9 @@ class FetchCiscoFinesseResourceAction
             $response->throw();
         } catch (RequestException $exception) {
             $status = $exception->response?->status() ?? 0;
-            $body = trim((string) $exception->response?->body());
 
             throw new RuntimeException(
-                sprintf('Cisco Finesse respondió HTTP %d para [%s]. %s', $status, $resource, $body),
+                sprintf('Cisco Finesse respondió HTTP %d para [%s].', $status, $resource),
                 previous: $exception,
             );
         }

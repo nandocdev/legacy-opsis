@@ -81,15 +81,12 @@ class WebexService
 
             Log::error('WebexService: Error enviando mensaje', [
                 'status' => $response->status(),
-                'response' => $response->body(),
-                'roomId' => $payload['roomId'] ?? null,
-                'toPersonEmail' => $payload['toPersonEmail'] ?? null,
             ]);
 
             return null;
         } catch (\Exception $e) {
             Log::error('WebexService: Excepción al enviar mensaje', [
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             return null;
@@ -133,7 +130,7 @@ class WebexService
         } catch (\Exception $e) {
             Log::warning('WebexService: Excepción en lectura', [
                 'path' => $path,
-                'error' => $e->getMessage(),
+                'exception' => $e::class,
             ]);
 
             return null;

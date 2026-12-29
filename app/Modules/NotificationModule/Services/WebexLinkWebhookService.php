@@ -143,7 +143,7 @@ final class WebexLinkWebhookService
             $this->webex->sendDirect(['toPersonId' => $personId, 'markdown' => $markdown]);
         } catch (\Throwable $e) {
             Log::warning('WebexLinkWebhook: no se pudo responder al usuario.', [
-                'error' => $e->getMessage(),
+                'error' => NotificationErrorSanitizer::sanitize($e->getMessage()),
             ]);
         }
     }
