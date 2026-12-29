@@ -27,9 +27,9 @@ class NotifyOperationalAlertListener implements ShouldQueue
 
     public function handle(AlertTriggered $event): RegisterNotificationResult
     {
-        $alertEvent = $event->alertEvent->loadMissing(['rule']);
+        $alertEvent = $event->alertEvent->loadMissing(['rule', 'employee.manager', 'employee.team']);
         $rule = $event->rule;
-        $employee = $this->resolveEmployee($alertEvent);
+        $employee = $alertEvent->employee;
 
         $type = NotificationType::tryFrom($rule->event_type);
         if ($type === null) {
@@ -81,7 +81,7 @@ class NotifyOperationalAlertListener implements ShouldQueue
     /**
      * @param  array<int, string>|array<string>  $escalationRoles
      */
-    private function resolveReferences(mixed $employee, array $escalationRoles): RecipientReferences
+    private function resolveReferences(?Employee $employee, array $escalationRoles): RecipientReferences
     {
         $userIds = [];
         $employeeIds = [];
@@ -111,20 +111,5 @@ class NotifyOperationalAlertListener implements ShouldQueue
             'warning' => 'warning',
             default => 'info',
         };
-    }
-
-    // alert_events.employee_id tiene FK a users en esquema actual, pero el dominio
-    // lo trata como empleado; resolvemos de forma robusta sin cambiar esquema.
-    private function resolveEmployee(mixed $alertEvent): ?Employee
-    {
-        $id = $alertEvent->employee_id;
-
-        if ($id === null) {
-            return null;
-        }
-
-        $byUser = Employee::query()->with(['manager', 'team'])->where('user_id', $id)->first();
-
-        return $byUser ?? Employee::query()->with(['manager', 'team'])->find($id);
     }
 }
