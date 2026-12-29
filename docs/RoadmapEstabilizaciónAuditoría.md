@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, y **bloque de hardening F1-H cerrado** (R1 idempotencia concurrente, R2 contrato de firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue). Siguiente paso: Fase 2 — Sprint 2.1 (Integridad referencial y restricciones). Evidencias en `docs/roadmap/F1-H-hardening-seguro.md`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado** (R1 idempotencia concurrente, R2 contrato de firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue) y **HMAC-01 completado**. HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas** hasta coordinación con el equipo SBC. Evidencias en `docs/roadmap/`; siguiente paso recomendado: cerrar aceptación SBC y luego Fase 2 — Sprint 2.1.
 
 ## **Vista general del roadmap**
 
@@ -141,6 +141,12 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 - [x] Trazado completo de rutas Cisco, middleware `cisco.webhook`, rutas fuera de `web`/CSRF, TrustProxies configurable (`TRUSTED_PROXIES`), fail-closed/caché y pruebas de firmas/rechazos/idempotencia/throttle.
 - **Estado:** completado. Evidencia: `docs/roadmap/HMAC-01-auditoria-integracion-segura.md` y `docs/architecture/cisco-webhook-security-flow.md`.
+
+### **HMAC-02 — Interoperabilidad con Cisco SBC**
+
+- [x] HMAC-02-01..08: especificación SBC, política de secreto, header/bytes, ejemplos PHP/Python/Node/OpenSSL, validación local start/close, reintentos/alteraciones y rotación/incidentes.
+- [ ] HMAC-02-09..10: **bloqueadas** hasta acceso al SBC real/staging para ejecutar aceptación y aprobar contrato operativo.
+- **Estado:** parcial (local completo; aceptación externa pendiente). Evidencia: `docs/roadmap/HMAC-02-interoperabilidad-cisco-sbc.md` y `docs/integrations/cisco-sbc/README.md`.
 
 ## **Fase 2 — Integridad y consistencia de datos**
 

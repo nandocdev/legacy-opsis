@@ -1,0 +1,11 @@
+{
+  "secret": "hmac02-demo-secret-2026",
+  "start": {
+    "body": "{\"call_id\":\"CISCO-SBC-DEMO-001\",\"queue_name\":\"Cola Demo\",\"ani\":\"6612-3456\",\"timestamp\":\"2026-12-29T10:00:00Z\"}",
+    "signature": "0737a78375d9301daef71de2170a7a337056ef588d7e3c07b0fbce91cfd25af0"
+  },
+  "close": {
+    "body": "{\"call_id\":\"CISCO-SBC-DEMO-001\",\"end_timestamp\":\"2026-12-29T10:05:00Z\",\"call_status\":\"closed\"}",
+    "signature": "022973ca06c8c12c9cff1289e9953e9156cce8de73663e1ec3758266e067e15c"
+  }
+}
