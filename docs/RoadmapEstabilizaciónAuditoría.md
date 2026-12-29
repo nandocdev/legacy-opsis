@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Sprint 3.1 completado** (PostgreSQL/CI/phpunit/colas; suite 1599 pass / 56 fallos históricos). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.2 (Gate arquitectónico)** y cierre de aceptación SBC cuando esté disponible.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3), **Sprint 3.1** (entorno PostgreSQL/CI) y **Sprint 3.2** (gate arquitectónico R1–R8 + ratchet) completados. HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.3 (Integración continua)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -216,15 +216,18 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 3.2 — Gate arquitectónico**
 
-- [ ] Registrar `tests/Arch` en los testsuites.
-- [ ] Corregir su descubrimiento en Pest.
-- [ ] Implementar pruebas reales de las reglas R1–R8.
-- [ ] Detectar imports cross-module no autorizados.
-- [ ] Detectar acceso directo a modelos internos de otros módulos.
-- [ ] Detectar dependencias hacia capas incorrectas.
-- [ ] Revisar el contenido real de `Shared`.
-- [ ] Establecer un baseline de infracciones.
-- [ ] Configurar un ratchet: las infracciones existentes solo pueden disminuir.
+- [x] Registrar `tests/Arch` en los testsuites. (suite `Arch` en `phpunit.xml`)
+- [x] Corregir su descubrimiento en Pest. (descubierto en suite estándar/CI; `ModuleBoundariesTest` actualizado a 20 módulos)
+- [x] Implementar pruebas reales de las reglas R1–R8. (`ArchitectureScanner` + `ArchitectureGateTest`)
+- [x] Detectar imports cross-module no autorizados. (R1=655, R2=71 en baseline)
+- [x] Detectar acceso directo a modelos internos de otros módulos. (R7 estricto=0 + arch tests)
+- [x] Detectar dependencias hacia capas incorrectas. (regla LAYER, strict=0)
+- [x] Revisar el contenido real de `Shared`. (inventario 101 archivos; R8 15 eventos/16 imports)
+- [x] Establecer un baseline de infracciones. (`tests/Arch/architecture-baseline.json`)
+- [x] Configurar un ratchet: las infracciones existentes solo pueden disminuir. (verificado con infracción sintética; falla con cualquier huella nueva)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F3-S02-gate-arquitectonico.md`, `docs/architecture/shared-kernel-inventory.md` y ADRs `ADR-F0-01/02/03`.
+**Pendientes derivados:** reducir baseline en Fase 4 (R1–R8/capas), eliminar 9 pares circulares y trasladar eventos de dominio fuera de `Shared/Events`.
 
 ### **Sprint 3.3 — Integración continua**
 
@@ -454,4 +457,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3) y Sprint 3.1 cerrado (PostgreSQL/CI/phpunit/colas). Siguiente ejecución: **Fase 3 — Sprint 3.2 (Gate arquitectónico)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3), Sprint 3.1 (entorno PostgreSQL/CI) y Sprint 3.2 (gate arquitectónico) cerrados. Siguiente ejecución: **Fase 3 — Sprint 3.3 (Integración continua)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
