@@ -91,6 +91,7 @@ it('mantiene la importación UCCX compatible con la unicidad de cisco_call_id', 
 
     try {
         $imported = app(ImportUccxInboundAction::class)->execute($file);
+        $importedAgain = app(ImportUccxInboundAction::class)->execute($file);
     } finally {
         unlink($file);
     }
@@ -98,6 +99,7 @@ it('mantiene la importación UCCX compatible con la unicidad de cisco_call_id', 
     $record = CallRecord::where('cisco_call_id', 'UCCX-DUP-1')->first();
 
     expect($imported)->toBe(2)
+        ->and($importedAgain)->toBe(2)
         ->and(CallRecord::where('cisco_call_id', 'UCCX-DUP-1')->count())->toBe(1)
         ->and($record)->not->toBeNull()
         ->and($record->sequence_number)->toBe(1)

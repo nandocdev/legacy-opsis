@@ -14,6 +14,8 @@ use Illuminate\Support\Facades\Log;
 
 final class ImportUccxInboundAction
 {
+    private const CHUNK_SIZE = 500;
+
     /** @var array<string, int> */
     private array $queueCache = [];
 
@@ -34,7 +36,6 @@ final class ImportUccxInboundAction
             throw new \RuntimeException("No se pudo abrir el archivo: {$filePath}");
         }
 
-        // Leer cabecera
         $header = fgetcsv($handle);
         if (! $header) {
             fclose($handle);
@@ -42,13 +43,12 @@ final class ImportUccxInboundAction
             return 0;
         }
 
-        $importedCount = 0;
-        $rowCount = 0;
-
-        // Cargar caches iniciales
         $this->primeCaches();
 
-        DB::beginTransaction();
+        $importedCount = 0;
+        $rowCount = 0;
+        $chunk = [];
+
         try {
             while (($data = fgetcsv($handle)) !== false) {
                 $rowCount++;
@@ -59,34 +59,54 @@ final class ImportUccxInboundAction
                     continue;
                 }
 
-                $row = array_combine($header, $data);
+                $chunk[] = [
+                    'row' => array_combine($header, $data),
+                    'row_count' => $rowCount,
+                ];
 
-                try {
-                    $dto = UccxCallDataDTO::fromCsvRow($row);
-                    $this->persistRecord($dto);
-                    $importedCount++;
-                } catch (\Exception $e) {
-                    Log::warning("Error procesando fila {$rowCount} en {$filePath}: ".$e->getMessage());
-
-                    continue;
-                }
-
-                // Chunking transactions for large files
-                if ($importedCount % 500 === 0) {
-                    DB::commit();
-                    DB::beginTransaction();
+                if (count($chunk) >= self::CHUNK_SIZE) {
+                    $importedCount += $this->processChunk($chunk, $filePath);
+                    $chunk = [];
                 }
             }
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            Log::error("Error masivo importando UCCX {$filePath}: ".$e->getMessage());
-            throw $e;
+
+            if ($chunk !== []) {
+                $importedCount += $this->processChunk($chunk, $filePath);
+            }
         } finally {
             fclose($handle);
         }
 
         return $importedCount;
+    }
+
+    /**
+     * @param  array<int, array{row: array<string, string|null>, row_count: int}>  $chunk
+     */
+    private function processChunk(array $chunk, string $filePath): int
+    {
+        return DB::transaction(function () use ($chunk, $filePath): int {
+            $imported = 0;
+
+            foreach ($chunk as $item) {
+                $savepoint = 'uccx_row_'.$item['row_count'];
+
+                DB::statement("SAVEPOINT {$savepoint}");
+
+                try {
+                    $dto = UccxCallDataDTO::fromCsvRow($item['row']);
+                    $this->persistRecord($dto);
+                    $imported++;
+                    DB::statement("RELEASE SAVEPOINT {$savepoint}");
+                } catch (\Throwable $e) {
+                    DB::statement("ROLLBACK TO SAVEPOINT {$savepoint}");
+                    DB::statement("RELEASE SAVEPOINT {$savepoint}");
+                    Log::warning("Error procesando fila {$item['row_count']} en {$filePath}: ".$e->getMessage());
+                }
+            }
+
+            return $imported;
+        });
     }
 
     private function primeCaches(): void
@@ -96,8 +116,6 @@ final class ImportUccxInboundAction
         foreach ($queues as $name => $id) {
             $this->queueCache[strtoupper(trim(str_replace('*', '', (string) $name)))] = $id;
         }
-
-        // EmployeeLookupRepository ya precargó en el constructor (warmup)
     }
 
     private function persistRecord(UccxCallDataDTO $dto): void
@@ -120,7 +138,6 @@ final class ImportUccxInboundAction
         $status = $this->mapStatus($dto->contactDisposition);
 
         if ($record) {
-            // Merge existing record with new data (Max values for times usually represent the final state)
             $record->update([
                 'sequence_number' => max((int) $record->sequence_number, $dto->sequenceNumber),
                 'queue_id' => $record->queue_id ?? $queueId,

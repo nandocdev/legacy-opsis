@@ -70,4 +70,10 @@ it('mapea SLA short/long desde sus campos reales y omite filas sin CSQ', functio
         ->and((float) $stat->service_level_long_term)->toBe(80.0)
         ->and((float) $stat->longest_call_in_queue)->toBe(1.5)
         ->and($stat->calls_waiting)->toBe(3);
+
+    // Doble ejecución idempotente: el upsert por csq_name no duplica.
+    $syncedAgain = app(SyncCsqRealtimeStatsAction::class)->execute();
+
+    expect($syncedAgain)->toBe(1)
+        ->and(CsqRealtimeStat::count())->toBe(1);
 });
