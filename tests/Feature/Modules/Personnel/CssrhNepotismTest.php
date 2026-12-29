@@ -14,13 +14,10 @@ use App\Modules\PersonnelModule\DTOs\AssignEmployeeToOrganizationalUnitDTO;
 use App\Modules\PersonnelModule\Exceptions\PersonnelDomainException;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\KinshipDeclaration;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhNepotismTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_blocks_transfer_to_unit_with_relative(): void
     {
         $unit = OrganizationalUnit::create([

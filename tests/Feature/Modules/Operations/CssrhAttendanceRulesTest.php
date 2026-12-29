@@ -15,13 +15,10 @@ use App\Modules\OperationsModule\Models\IncidentType;
 use App\Modules\PersonnelModule\Models\Employee;
 use Carbon\Carbon;
 use Database\Seeders\IncidentTypeSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhAttendanceRulesTest extends TestCase
 {
-    use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();

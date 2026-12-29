@@ -9,13 +9,10 @@ use App\Modules\OperationsModule\Exceptions\AttendanceRuleException;
 use App\Modules\PersonnelModule\Actions\RegisterPerformanceEvaluationAction;
 use App\Modules\PersonnelModule\Actions\RegisterTrainingAction;
 use App\Modules\PersonnelModule\Models\Employee;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhTrainingTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_registers_training_with_certificate_deadline_and_permanence(): void
     {
         $employee = Employee::factory()->create();

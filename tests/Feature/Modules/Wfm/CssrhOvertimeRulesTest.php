@@ -9,13 +9,10 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Actions\AuthorizeOvertimeAction;
 use App\Modules\WfmModule\Models\CompensatoryBalance;
 use Carbon\Carbon;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhOvertimeRulesTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_rejects_overtime_above_daily_jornada(): void
     {
         $employee = Employee::factory()->create();

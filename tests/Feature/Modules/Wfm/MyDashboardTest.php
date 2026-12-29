@@ -11,14 +11,11 @@ use App\Modules\WfmModule\Actions\GetMyDashboardAction;
 use App\Modules\WfmModule\Livewire\MyDashboard;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Shared\Helpers\MenuHelper;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
 
 class MyDashboardTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_menu_incluye_mi_dashboard_para_todo_autenticado(): void
     {
         $user = User::factory()->create();

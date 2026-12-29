@@ -9,13 +9,10 @@ use App\Modules\PersonnelModule\Actions\ApplySanctionAction;
 use App\Modules\PersonnelModule\Actions\DesignateJatsAction;
 use App\Modules\PersonnelModule\Models\Employee;
 use Database\Seeders\RipSanctionCatalogSeeder;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhDisciplinaryTest extends TestCase
 {
-    use RefreshDatabase;
-
     protected function setUp(): void
     {
         parent::setUp();

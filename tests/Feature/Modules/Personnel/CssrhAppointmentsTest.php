@@ -8,13 +8,10 @@ use App\Modules\OperationsModule\Exceptions\AttendanceRuleException;
 use App\Modules\PersonnelModule\Actions\RecordMedicalFitnessAction;
 use App\Modules\PersonnelModule\Actions\RegisterAppointmentAction;
 use App\Modules\PersonnelModule\Models\Employee;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class CssrhAppointmentsTest extends TestCase
 {
-    use RefreshDatabase;
-
     public function test_it_rejects_appointment_without_pre_employment_exam(): void
     {
         $employee = Employee::factory()->create(['hire_date' => '2026-01-01']);
