@@ -15,7 +15,6 @@ use App\Shared\Contracts\Schedules\ScheduleServiceInterface;
 use App\Shared\Support\Cache\CachePolicyService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 final class AgentPerformanceService

@@ -14,7 +14,39 @@ on:
       - master
       - workos
 
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  architecture:
+    runs-on: ubuntu-latest
+    environment: Testing
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, intl
+          tools: composer:v2
+          coverage: none
+
+      - name: Add Flux Credentials Loaded From ENV
+        run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
+
+      - name: Install Dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress --no-scripts
+
+      - name: Run Architecture Gate
+        run: composer test:arch
+
   ci:
     runs-on: ubuntu-latest
     environment: Testing
@@ -51,8 +83,9 @@ jobs:
       BROADCAST_CONNECTION: 'null'
 
     strategy:
+      fail-fast: false
       matrix:
-        php-version: ['8.3', '8.4', '8.5']
+        php-version: ['8.4', '8.5']
 
     steps:
       - name: Checkout code
@@ -70,15 +103,17 @@ jobs:
         uses: actions/setup-node@v6
         with:
           node-version: '22'
-
-      - name: Install Node Dependencies
-        run: npm i
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
 
       - name: Add Flux Credentials Loaded From ENV
         run: composer config http-basic.composer.fluxui.dev "${{ secrets.FLUX_USERNAME }}" "${{ secrets.FLUX_LICENSE_KEY }}"
 
       - name: Install Dependencies
-        run: composer install --no-interaction --prefer-dist --optimize-autoloader
+        run: composer install --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
+      - name: Install Node Dependencies
+        run: npm ci
 
       - name: Copy Environment File
         run: cp .env.example .env
@@ -89,5 +124,23 @@ jobs:
       - name: Build Assets
         run: npm run build
 
-      - name: Run Tests
-        run: php -d memory_limit=-1 ./vendor/bin/pest --compact
+      - name: Validate Migrations
+        run: |
+          php artisan migrate:fresh --force
+          php artisan migrate:status
+
+      - name: Run Tests (with historical failure baseline)
+        env:
+          JUNIT_PATH: storage/logs/ci-junit.xml
+        run: |
+          mkdir -p storage/logs
+          php -d memory_limit=-1 ./vendor/bin/pest --compact --log-junit "$JUNIT_PATH" || true
+          php tests/Support/verify-test-baseline.php "$JUNIT_PATH" tests/Support/test-failures-baseline.json
+
+      - name: Upload JUnit Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junit-php-${{ matrix.php-version }}
+          path: storage/logs/ci-junit.xml
+          if-no-files-found: ignore

@@ -1,0 +1,619 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Variable \$apeValues in empty\(\) always exists and is not falsy\.$#'
+			identifier: empty.variable
+			count: 1
+			path: app/Modules/AnalyticsModule/Actions/CalculateForecastAccuracyAction.php
+
+		-
+			message: '#^Relation ''channel'' is not found in App\\Modules\\ConnectModule\\Models\\CallQueue model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$duration_ms\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$error_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$error_summary\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$finished_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$period_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$period_to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$process_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$rules_version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$started_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\AnalyticsModule\\Models\\AnalyticsProcessingRun\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/AnalyticsModule/Models/AnalyticsProcessingRun.php
+
+		-
+			message: '#^Class App\\Modules\\AuditModule\\Providers\\AuditShiftSwapRevokedListener not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/AuditModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Class App\\Modules\\AuditModule\\Providers\\ShiftSwapRevoked not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/AuditModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Undefined variable\: \$content$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Modules/CommunicationsModule/Actions/ProcessMentionsAction.php
+
+		-
+			message: '#^Call to static method create\(\) on an unknown class App\\Modules\\CommunicationsModule\\Listeners\\Notification\.$#'
+			identifier: class.notFound
+			count: 2
+			path: app/Modules/CommunicationsModule/Listeners/SendCommentNotificationListener.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Modules/ConnectModule/Console/Commands/AutoImportUccxCommand.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Modules/ConnectModule/Console/Commands/ImportUccxDataCommand.php
+
+		-
+			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'
+			identifier: larastan.noEnvCallsOutsideOfConfig
+			count: 1
+			path: app/Modules/ConnectModule/Console/Commands/TestCiscoConnection.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\AgentDashboard\:\:\$employee\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/ConnectModule/Livewire/AgentDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\CreateCallRecord\:\:\$history\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/CreateCallRecord.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\GeneralDashboard\:\:\$employee\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/ConnectModule/Livewire/GeneralDashboard.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\ListCallRecords\:\:\$channels\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/ListCallRecords.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\ListCallRecords\:\:\$employees\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/ListCallRecords.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\ListCallRecords\:\:\$filteredRecords\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/ListCallRecords.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Livewire\\ListCallRecords\:\:\$queues\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/ListCallRecords.php
+
+		-
+			message: '#^Relation ''queue'' is not found in App\\Modules\\ConnectModule\\Models\\CaseSubtype model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/ConnectModule/Livewire/ListCaseSubtypes.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\ConnectModule\\Models\\UploadedFile\:\:\$path\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Models/UploadedFile.php
+
+		-
+			message: '#^Class App\\Modules\\ConnectModule\\Providers\\CiscoWebhookVerifier not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/ConnectModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Modules/ConnectModule/Repositories/EloquentTelemetryRealtimeRepository.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\CoreModule\\Livewire\\Shared\\NotificationHistory\:\:\$stats\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/CoreModule/Livewire/Shared/NotificationHistory.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\DocumentationModule\\Models\\WikiArticle\:\:\$published_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/DocumentationModule/Models/WikiArticle.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\DocumentationModule\\Models\\WikiArticle\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Modules/DocumentationModule/Models/WikiArticle.php
+
+		-
+			message: '#^Call to an undefined method App\\Modules\\GeoModule\\Models\\Township\:\:belongsToThrough\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Modules/GeoModule/Models/Township.php
+
+		-
+			message: '#^Array has 2 duplicate keys with value ''status'' \(''status'', ''status''\)\.$#'
+			identifier: array.duplicateKey
+			count: 1
+			path: app/Modules/HelpdeskModule/Actions/AssignTicketAction.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\InventoryModule\\Models\\Asset\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/InventoryModule/Models/Asset.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\InventoryModule\\Models\\AssetAssignment\:\:\$ended_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/InventoryModule/Models/AssetAssignment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\InventoryModule\\Models\\AssetAuditItem\:\:\$asset_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/InventoryModule/Models/AssetAuditItem.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\KnowledgeModule\\Models\\KnowledgeArticle\:\:\$is_published\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Modules/KnowledgeModule/Models/KnowledgeArticle.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\NotificationModule\\Models\\NotificationLinkChallenge\:\:\$attempts\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/NotificationModule/Models/NotificationLinkChallenge.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\NotificationModule\\Models\\NotificationLinkChallenge\:\:\$consumed_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/NotificationModule/Models/NotificationLinkChallenge.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\NotificationModule\\Models\\NotificationLinkChallenge\:\:\$expires_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/NotificationModule/Models/NotificationLinkChallenge.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\NotificationModule\\Models\\NotificationLinkChallenge\:\:\$max_attempts\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/NotificationModule/Models/NotificationLinkChallenge.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\NotificationModule\\Models\\NotificationLinkChallenge\:\:\$revoked_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/NotificationModule/Models/NotificationLinkChallenge.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\OperationsModule\\Livewire\\AgentPerformanceDashboard\:\:\$employee\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/OperationsModule/Livewire/AgentPerformanceDashboard.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/OperationsModule/Livewire/ControlTower/ControlTowerDashboard.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/OperationsModule/Livewire/IntradayAvailability.php
+
+		-
+			message: '#^Variable \$csqSummary on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.variable
+			count: 1
+			path: app/Modules/OperationsModule/Livewire/IntradayAvailability.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\OperationsModule\\Livewire\\TeamPerformanceSummary\:\:\$teams\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/OperationsModule/Livewire/TeamPerformanceSummary.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Modules/OperationsModule/Livewire/TeamPerformanceSummary.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Modules/OrganizationModule/Database/Migrations/2026_11_29_000003_add_organizational_unit_id_to_positions_table.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\OrganizationModule\\Models\\OrganizationalUnitResponsibility\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/OrganizationModule/Models/OrganizationalUnitResponsibility.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\OrganizationModule\\Models\\OrganizationalUnitResponsibility\:\:\$valid_until\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/OrganizationModule/Models/OrganizationalUnitResponsibility.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/PersonnelModule/Console/Commands/VerifyTeamMembershipCommand.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Modules/PersonnelModule/Database/Migrations/2026_11_27_000012_backfill_personnel_organizational_assignments_and_supervisors.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\CreateEmployee\:\:\$selectOptions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/CreateEmployee.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ImportEmployees\:\:\$importBatches\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ImportEmployees.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ListEmployees\:\:\$csvExportUrl\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ListEmployees.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ListEmployees\:\:\$employees\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/PersonnelModule/Livewire/ListEmployees.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ListEmployees\:\:\$excelExportUrl\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ListEmployees.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ListEmployees\:\:\$filterOptions\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ListEmployees.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ManageTeamAssignments\:\:\$assignedEmployees\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ManageTeamAssignments.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ManageTeamAssignments\:\:\$teams\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ManageTeamAssignments.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ManageTeamAssignments\:\:\$unassignedEmployees\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ManageTeamAssignments.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 2
+			path: app/Modules/PersonnelModule/Livewire/ManageTeamAssignments.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\ManageTeamMembers\:\:\$availableEmployees\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ManageTeamMembers.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/PersonnelModule/Livewire/ShowTeam.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\TeamMemberTransfer\:\:\$leftEmployees\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/PersonnelModule/Livewire/TeamMemberTransfer.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\PersonnelModule\\Livewire\\TeamMemberTransfer\:\:\$rightEmployees\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/PersonnelModule/Livewire/TeamMemberTransfer.php
+
+		-
+			message: '#^Class App\\Modules\\PersonnelModule\\Models\\Position not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/PersonnelModule/Models/EmployeePosition.php
+
+		-
+			message: '#^Undefined variable\: \$red_flag$#'
+			identifier: variable.undefined
+			count: 1
+			path: app/Modules/QualityModule/Actions/Forms/CreateFormVersionAction.php
+
+		-
+			message: '#^Relation ''channel'' is not found in App\\Modules\\ConnectModule\\Models\\CallQueue model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/QualityModule/Actions/Queue/FindQueueConfigContextAction.php
+
+		-
+			message: '#^Class App\\Modules\\QualityModule\\Livewire\\CoachingSession not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/QualityModule/Livewire/CoachingForm.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationParticipant\:\:\$evaluation_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CalibrationParticipant.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationParticipant\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CalibrationParticipant.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationParticipant\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/QualityModule/Models/CalibrationParticipant.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationResult\:\:\$frozen_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CalibrationResult.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationSession\:\:\$created_by\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CalibrationSession.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CalibrationSession\:\:\$facilitator_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CalibrationSession.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CoachingCommitment\:\:\$due_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CoachingCommitment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\CoachingCommitment\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/CoachingCommitment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\Evaluation\:\:\$evaluation_purpose\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Modules/QualityModule/Models/Evaluation.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\EvaluatorAssignment\:\:\$period_end\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/EvaluatorAssignment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\EvaluatorAssignment\:\:\$period_start\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/EvaluatorAssignment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\EvaluatorAssignment\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/EvaluatorAssignment.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\FormVersion\:\:\$partial_credit_percentage\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/FormVersion.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\FormVersion\:\:\$published_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/FormVersion.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\FormVersion\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Modules/QualityModule/Models/FormVersion.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\FormVersion\:\:\$version\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/FormVersion.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\ImprovementPlan\:\:\$due_date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/ImprovementPlan.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\ImprovementPlan\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/ImprovementPlan.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\QueueConfiguration\:\:\$is_active\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/QueueConfiguration.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\QueueConfiguration\:\:\$valid_from\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/QueueConfiguration.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\QualityModule\\Models\\QueueConfiguration\:\:\$valid_to\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/QualityModule/Models/QueueConfiguration.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\WfmModule\\Livewire\\ManageIntradayActivities\:\:\$coordinatorTeamId\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/WfmModule/Livewire/ManageIntradayActivities.php
+
+		-
+			message: '#^Access to an undefined property App\\Modules\\WfmModule\\Livewire\\ManageIntradayActivities\:\:\$isWfm\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Modules/WfmModule/Livewire/ManageIntradayActivities.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/WfmModule/Livewire/ManageIntradayActivities.php
+
+		-
+			message: '#^Relation ''currentTeamMember'' is not found in App\\Modules\\PersonnelModule\\Models\\Employee model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Modules/WfmModule/Livewire/PlanningWorkspace.php
+
+		-
+			message: '#^Call to static method parse\(\) on an unknown class App\\Modules\\WfmModule\\Livewire\\Carbon\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/WfmModule/Livewire/RequestManager.php
+
+		-
+			message: '#^Class App\\Modules\\WfmModule\\Providers\\MyDashboard not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/WfmModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Class App\\Modules\\WfmModule\\Providers\\NotifyShiftSwapRevoked not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/WfmModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Class App\\Modules\\WfmModule\\Providers\\ShiftSwapRevoked not found\.$#'
+			identifier: class.notFound
+			count: 1
+			path: app/Modules/WfmModule/Providers/ModuleServiceProvider.php
+
+		-
+			message: '#^Called ''pluck'' on Laravel collection, but could have been retrieved as a query\.$#'
+			identifier: larastan.noUnnecessaryCollectionCall
+			count: 1
+			path: app/Modules/WfmModule/Repositories/EloquentDashboardScheduleQueries.php

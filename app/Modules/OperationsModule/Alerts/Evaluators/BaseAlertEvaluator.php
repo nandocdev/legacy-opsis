@@ -11,6 +11,7 @@ use App\Modules\OperationsModule\Alerts\Notifications\AlertEscalatedNotification
 use App\Modules\OperationsModule\Alerts\Notifications\AlertTriggeredNotification;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\DTOs\NotificationDTO;
+use App\Shared\Events\AlertTriggered;
 use Illuminate\Support\Facades\Log;
 
 abstract class BaseAlertEvaluator

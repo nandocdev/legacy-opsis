@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3), **Sprint 3.1** (entorno PostgreSQL/CI) y **Sprint 3.2** (gate arquitectónico R1–R8 + ratchet) completados. HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.3 (Integración continua)** y cierre de aceptación SBC cuando esté disponible.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. Siguiente paso: **Fase 4 — Desacoplamiento modular (Sprint 4.1)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -231,15 +231,16 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 3.3 — Integración continua**
 
-- [ ] Revisar matriz de versiones PHP.
-- [ ] Resolver incompatibilidades de dependencias.
-- [ ] Incorporar validación de formato y análisis estático.
-- [ ] Ejecutar pruebas unitarias y funcionales en CI.
-- [ ] Ejecutar pruebas de arquitectura en CI.
-- [ ] Incorporar validación de migraciones.
-- [ ] Definir condiciones mínimas para aprobar un Pull Request.
+- [x] Revisar matriz de versiones PHP. (composer `^8.4`; matriz CI 8.4/8.5; lock compatible con 8.4.1 y 8.5)
+- [x] Resolver incompatibilidades de dependencias. (lockfiles versionados, `composer install` + `npm ci`; Larastan/PHPStan añadidos; conflicto PHP 8.3 resuelto)
+- [x] Incorporar validación de formato y análisis estático. (`composer lint:check` Pint + `composer analyse` PHPStan/Larastan L1 con baseline ratchet)
+- [x] Ejecutar pruebas unitarias y funcionales en CI. (job `ci` PostgreSQL 16, JUnit + baseline explícito de 56 fallos/2 skips históricos; falla ante nuevos fallos/skips o ejecución parcial)
+- [x] Ejecutar pruebas de arquitectura en CI. (job `architecture` + `composer test:arch`; también dentro de la suite completa)
+- [x] Incorporar validación de migraciones. (`php artisan migrate:fresh --force` + `migrate:status` en PostgreSQL 16)
+- [x] Definir condiciones mínimas para aprobar un Pull Request. (`.github/pull_request_template.md` + ADR-F0-17: checks `linter / quality`, `tests / architecture`, `tests / ci (8.4)`, `tests / ci (8.5)`)
 
-**Criterio de salida:** los cambios relevantes se pueden validar automáticamente con PostgreSQL y reglas arquitectónicas activas.
+**Estado:** completado. Evidencia: `docs/roadmap/F3-S03-integracion-continua.md` y `docs/adr/ADR-F0-17-integracion-continua-gates.md`.
+**Pendientes derivados:** reducir baseline de 56 fallos históricos y 128 errores PHPStan; revisar avisos de `composer audit` en trabajo de seguridad separado; configurar checks requeridos en la protección de rama de GitHub.
 
 ## **Fase 4 — Desacoplamiento modular**
 
@@ -457,4 +458,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3), Sprint 3.1 (entorno PostgreSQL/CI) y Sprint 3.2 (gate arquitectónico) cerrados. Siguiente ejecución: **Fase 3 — Sprint 3.3 (Integración continua)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3) y Fase 3 completa (Sprints 3.1–3.3: entorno PostgreSQL/CI, gate arquitectónico y integración continua con gates de calidad). Siguiente ejecución: **Fase 4 — Desacoplamiento modular (Sprint 4.1)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
