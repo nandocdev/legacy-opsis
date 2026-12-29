@@ -23,6 +23,8 @@ class ShiftSwapRequest extends Model
         'reason',
         'requester_assignment_snapshot',
         'recipient_assignment_snapshot',
+        'processed_at',
+        'processed_by_user_id',
     ];
 
     protected $casts = [
@@ -30,6 +32,7 @@ class ShiftSwapRequest extends Model
         'end_date' => 'date',
         'requester_assignment_snapshot' => 'array',
         'recipient_assignment_snapshot' => 'array',
+        'processed_at' => 'datetime',
     ];
 
     /**
