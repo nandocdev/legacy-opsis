@@ -41,3 +41,10 @@
 - El contrato queda documentado y verificable con IP + HMAC + idempotencia; la configuración de despliegue debe coordinar `CISCO_WEBHOOK_IPS` y `CISCO_WEBHOOK_SECRET` con el emisor SBC.
 - Cualquier cambio de producto Cisco o de cabecera/ algoritmo requiere actualizar este ADR y el verificador.
 - Pruebas: `tests/Feature/Security/CiscoWebhookSecurityTest.php` (incluye vector fijo HMAC-SHA256 y fail-closed) y `tests/Feature/Security/CallRecordIdempotencyTest.php` (unicidad y concurrencia).
+
+## Nota de implementación (HMAC-01, 2026-12-29)
+
+- La validación se ejecuta en middleware dedicado `cisco.webhook` (`VerifyCiscoWebhook`) antes de `throttle:60,1`, FormRequest, controller y Action.
+- Las rutas Cisco están fuera del grupo `web` para evitar CSRF/sesión en tráfico máquina-a-máquina.
+- La IP de origen se resuelve con `config/trustedproxy.php` (`TRUSTED_PROXIES`); por defecto no se confía en proxies y se ignora `X-Forwarded-For`.
+- Flujo definitivo documentado en `docs/architecture/cisco-webhook-security-flow.md`.
