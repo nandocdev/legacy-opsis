@@ -216,8 +216,6 @@ class RealtimeMonitoring extends Component
 
         if ($this->positionFilter) {
             $query->where('position_id', $this->positionFilter);
-        } else {
-            $query->whereIn('position_id', [1, 2, 5, 11, 13]);
         }
 
         if ($this->onlyActive) {
