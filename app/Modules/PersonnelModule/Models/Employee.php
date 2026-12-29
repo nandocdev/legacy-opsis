@@ -33,7 +33,7 @@ class Employee extends Model implements EmployeeInterface
         'birth_date', 'gender', 'blood_type', 'phone', 'mobile_phone', 'address',
         'township_id', 'department_id', 'position_id', 'team_id', 'employment_status_id',
         'user_id', 'hire_date', 'salary', 'is_active', 'is_manager', 'metadata',
-        'base_schedule_id',
+        'base_schedule_id', 'parent_id',
     ];
 
     protected $casts = [

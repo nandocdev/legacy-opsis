@@ -61,6 +61,7 @@ class TransferEmployeeToTeamAction
             if ($team === null) {
                 $employee->update([
                     'team_id' => null,
+                    'parent_id' => null,
                 ]);
 
                 event(new EmployeeUpdated($employee->fresh()));
@@ -70,6 +71,7 @@ class TransferEmployeeToTeamAction
 
             $employee->update([
                 'team_id' => $team->id,
+                'parent_id' => $this->expectedParentIdForTeam($team->id, $employee->id),
             ]);
 
             $membership = TeamMember::updateOrCreate(
