@@ -13,7 +13,7 @@ class RejectWorkflowAction
 {
     public function execute(WorkflowRequest $workflow, int $approverId, string $comment): WorkflowRequest
     {
-        return DB::transaction(function () use ($workflow, $approverId, $comment) {
+        $rejectedWorkflow = DB::transaction(function () use ($workflow, $approverId, $comment): WorkflowRequest {
             $lockedWorkflow = WorkflowRequest::query()
                 ->whereKey($workflow->getKey())
                 ->lockForUpdate()
@@ -37,9 +37,11 @@ class RejectWorkflowAction
 
             $lockedWorkflow->update(['status' => WorkflowStatus::Rejected->value]);
 
-            event(new WorkflowRejected($lockedWorkflow));
-
             return $lockedWorkflow->fresh(['approvals']);
         });
+
+        event(new WorkflowRejected($rejectedWorkflow));
+
+        return $rejectedWorkflow;
     }
 }

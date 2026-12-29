@@ -16,7 +16,7 @@ final class ApproveLeaveRequestAction
      */
     public function execute(int $leaveId, int $approverId, int $userId, string $comment = 'Aprobado por Jefe Inmediato'): LeaveRequest
     {
-        return DB::transaction(function () use ($leaveId, $approverId, $userId, $comment) {
+        $leave = DB::transaction(function () use ($leaveId, $approverId, $comment): LeaveRequest {
             $leave = LeaveRequest::where('id', $leaveId)
                 ->where('status', 'pending')
                 ->lockForUpdate()
@@ -32,10 +32,11 @@ final class ApproveLeaveRequestAction
 
             $leave->update(['status' => 'approved']);
 
-            // Disparar evento de dominio
-            LeaveRequestDecision::dispatch($leave, 'approved', $userId, $comment);
-
             return $leave;
         });
+
+        LeaveRequestDecision::dispatch($leave, 'approved', $userId, $comment);
+
+        return $leave;
     }
 }
