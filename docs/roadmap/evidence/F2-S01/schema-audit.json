@@ -1,0 +1,4418 @@
+{
+  "generated_at": "2026-12-29",
+  "database": "opsis_legacy",
+  "summary": {
+    "tables": 221,
+    "foreign_keys": 393,
+    "cross_module_foreign_keys": 209,
+    "cross_module_pairs": 35,
+    "unique_indexes": 162,
+    "partial_unique_indexes": 25,
+    "check_constraints": 61,
+    "exclude_constraints": 4,
+    "unindexed_fk_leading_columns": 199,
+    "tables_without_fk_unique_check_exclude": 15
+  },
+  "table_ownership": {
+    "Analytics": [
+      "analytics_calendar_dimension",
+      "analytics_employee_snapshot",
+      "analytics_processing_runs",
+      "analytics_time_interval_dimension",
+      "capacity_intervals",
+      "capacity_plans",
+      "capacity_results",
+      "daily_kpis",
+      "dim_department",
+      "dim_employee",
+      "dim_organizational_unit",
+      "dim_queue",
+      "dim_shift",
+      "dim_skill",
+      "dim_team",
+      "fact_absence",
+      "fact_agent_interval",
+      "fact_calls",
+      "fact_forecast",
+      "fact_quality",
+      "fact_schedule",
+      "fact_staffing",
+      "forecast_accuracy",
+      "forecast_groups",
+      "forecast_intervals",
+      "forecast_scenarios",
+      "forecast_versions",
+      "historical_shrinkage",
+      "shrinkage_categories",
+      "staffing_requirements"
+    ],
+    "Audit": [
+      "audit_logs"
+    ],
+    "Communications": [
+      "categories",
+      "categorizables",
+      "comments",
+      "mentions",
+      "news",
+      "poll_responses",
+      "polls",
+      "reactions",
+      "shoutouts",
+      "taggables",
+      "tags"
+    ],
+    "Connect": [
+      "agent_call_performance",
+      "agent_realtime_states",
+      "agent_state_transitions",
+      "call_queues",
+      "call_records",
+      "case_subtypes",
+      "channels",
+      "chat_records",
+      "connect_organizational_unit_mappings",
+      "csq_realtime_stats",
+      "sync_checkpoints",
+      "uploaded_files"
+    ],
+    "Core": [
+      "app_settings",
+      "cache",
+      "cache_locks",
+      "failed_jobs",
+      "job_batches",
+      "jobs",
+      "migrations",
+      "model_has_permissions",
+      "model_has_roles",
+      "notification_configs",
+      "notifications",
+      "password_reset_tokens",
+      "permissions",
+      "personal_access_tokens",
+      "role_has_permissions",
+      "roles",
+      "sessions",
+      "user_organizational_scopes",
+      "user_tour_progress",
+      "users"
+    ],
+    "Directory": [
+      "directory_buildings",
+      "directory_services",
+      "directory_units"
+    ],
+    "Documentation": [
+      "documentation_articles"
+    ],
+    "Filesystem": [
+      "file_shares",
+      "files",
+      "folders",
+      "media",
+      "storage_quotas"
+    ],
+    "Geo": [
+      "districts",
+      "provinces",
+      "townships"
+    ],
+    "Helpdesk": [
+      "helpdesk_categories",
+      "helpdesk_ticket_comments",
+      "helpdesk_tickets"
+    ],
+    "Inventory": [
+      "asset_assignments",
+      "asset_audit_items",
+      "asset_audits",
+      "asset_brands",
+      "asset_categories",
+      "asset_disposals",
+      "asset_locations",
+      "asset_maintenances",
+      "asset_movements",
+      "asset_transfers",
+      "assets"
+    ],
+    "Knowledge": [
+      "knowledge_article_queue",
+      "knowledge_article_tag",
+      "knowledge_article_versions",
+      "knowledge_articles",
+      "knowledge_categories",
+      "knowledge_queues",
+      "knowledge_tags"
+    ],
+    "Notification": [
+      "notification_channel_accounts",
+      "notification_link_challenges",
+      "notification_log_deliveries",
+      "notification_log_recipients",
+      "notification_logs",
+      "notification_webex_inbound_events"
+    ],
+    "Operations": [
+      "agent_daily_metrics",
+      "agent_interval_metrics",
+      "alert_escalations",
+      "alert_events",
+      "alert_rules",
+      "attendance_incidents",
+      "incident_types",
+      "queue_daily_metrics",
+      "queue_skills"
+    ],
+    "Organization": [
+      "departments",
+      "directorates",
+      "disability_types",
+      "disease_types",
+      "organizational_unit_responsibilities",
+      "organizational_units",
+      "positions"
+    ],
+    "Personnel": [
+      "compensatory_balances",
+      "disciplinary_cases",
+      "employee_appointments",
+      "employee_dependents",
+      "employee_disabilities",
+      "employee_diseases",
+      "employee_import_batches",
+      "employee_organizational_assignments",
+      "employee_positions",
+      "employee_skills",
+      "employee_supervisors",
+      "employees",
+      "employment_statuses",
+      "jats_panels",
+      "kinship_declarations",
+      "medical_fitness",
+      "overtime_requests",
+      "performance_evaluations",
+      "resignations",
+      "rotation_records",
+      "sanction_catalog",
+      "sick_leave_ledgers",
+      "skill_history",
+      "skills",
+      "team_members",
+      "teams",
+      "training_records",
+      "vacation_ledgers"
+    ],
+    "Quality": [
+      "quality_calibration_agreement_discrepancies",
+      "quality_calibration_agreement_stances",
+      "quality_calibration_agreements",
+      "quality_calibration_discrepancies",
+      "quality_calibration_discrepancy_participants",
+      "quality_calibration_discussion_entries",
+      "quality_calibration_log",
+      "quality_calibration_participants",
+      "quality_calibration_recommendation_discrepancies",
+      "quality_calibration_recommendations",
+      "quality_calibration_results",
+      "quality_calibration_sessions",
+      "quality_coaching_commitments",
+      "quality_coaching_session_criteria",
+      "quality_coaching_session_follow_ups",
+      "quality_coaching_session_red_flags",
+      "quality_coaching_sessions",
+      "quality_commitment_progress_entries",
+      "quality_criteria",
+      "quality_criteria_versions",
+      "quality_evaluation_red_flags",
+      "quality_evaluation_scores",
+      "quality_evaluations",
+      "quality_evaluator_assignments",
+      "quality_feedback",
+      "quality_form_classifications",
+      "quality_form_criteria",
+      "quality_form_red_flags",
+      "quality_form_sections",
+      "quality_form_versions",
+      "quality_forms",
+      "quality_improvement_plan_actions",
+      "quality_improvement_plan_evaluations",
+      "quality_improvement_plan_follow_ups",
+      "quality_improvement_plan_sessions",
+      "quality_improvement_plans",
+      "quality_improvement_verifications",
+      "quality_interactions",
+      "quality_manual_interactions",
+      "quality_queue_configurations",
+      "quality_queue_criteria",
+      "quality_queues",
+      "quality_red_flag_criteria",
+      "quality_sampling_targets"
+    ],
+    "Wfm": [
+      "absence_reason_codes",
+      "activity_types",
+      "agent_states",
+      "approved_intraday_periods",
+      "daily_operator_reports",
+      "intraday_activities",
+      "leave_request_approvals",
+      "leave_requests",
+      "operational_settings",
+      "schedule_exceptions",
+      "scheduled_activity_definitions",
+      "schedules",
+      "shift_swap_approvals",
+      "shift_swap_requests",
+      "temporal_assignments",
+      "weekly_schedule_assignments",
+      "weekly_schedules",
+      "weekly_team_assignments"
+    ],
+    "Workflows": [
+      "workflow_approvals",
+      "workflow_delegations",
+      "workflow_requests"
+    ]
+  },
+  "cross_module_fk_matrix": [
+    {
+      "source_module": "Inventory",
+      "target_module": "Core",
+      "count": 37,
+      "relations": [
+        "asset_assignments.asset_assignments_assigned_by_foreign -> users",
+        "asset_assignments.asset_assignments_ended_by_foreign -> users",
+        "asset_assignments.asset_assignments_received_by_foreign -> users",
+        "asset_audit_items.asset_audit_items_corrected_by_foreign -> users",
+        "asset_audit_items.asset_audit_items_resolved_by_foreign -> users",
+        "asset_audit_items.asset_audit_items_verified_by_foreign -> users",
+        "asset_audits.asset_audits_approved_by_foreign -> users",
+        "asset_audits.asset_audits_cancelled_by_foreign -> users",
+        "asset_audits.asset_audits_closed_by_foreign -> users",
+        "asset_audits.asset_audits_created_by_foreign -> users",
+        "asset_audits.asset_audits_responsible_user_id_foreign -> users",
+        "asset_audits.asset_audits_reviewed_by_foreign -> users",
+        "asset_audits.asset_audits_started_by_foreign -> users",
+        "asset_disposals.asset_disposals_approved_by_foreign -> users",
+        "asset_disposals.asset_disposals_assessment_by_foreign -> users",
+        "asset_disposals.asset_disposals_cancelled_by_foreign -> users",
+        "asset_disposals.asset_disposals_executed_by_foreign -> users",
+        "asset_disposals.asset_disposals_rejected_by_foreign -> users",
+        "asset_disposals.asset_disposals_requested_by_foreign -> users",
+        "asset_disposals.asset_disposals_review_started_by_foreign -> users",
+        "asset_disposals.asset_disposals_submitted_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_cancelled_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_closed_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_completed_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_received_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_requested_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_scheduled_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_started_by_foreign -> users",
+        "asset_maintenances.asset_maintenances_technician_user_id_foreign -> users",
+        "asset_movements.asset_movements_performed_by_foreign -> users",
+        "asset_transfers.asset_transfers_approved_by_foreign -> users",
+        "asset_transfers.asset_transfers_cancelled_by_foreign -> users",
+        "asset_transfers.asset_transfers_executed_by_foreign -> users",
+        "asset_transfers.asset_transfers_rejected_by_foreign -> users",
+        "asset_transfers.asset_transfers_requested_by_foreign -> users",
+        "assets.assets_created_by_foreign -> users",
+        "assets.assets_updated_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Quality",
+      "target_module": "Core",
+      "count": 33,
+      "relations": [
+        "quality_calibration_agreement_stances.quality_calibration_agreement_stances_recorded_by_foreign -> users",
+        "quality_calibration_agreements.quality_calibration_agreements_recorded_by_foreign -> users",
+        "quality_calibration_discrepancies.quality_calibration_discrepancies_detected_by_foreign -> users",
+        "quality_calibration_discrepancies.quality_calibration_discrepancies_resolved_by_foreign -> users",
+        "quality_calibration_discussion_entries.quality_calibration_discussion_entries_author_id_foreign -> users",
+        "quality_calibration_log.quality_calibration_log_created_by_foreign -> users",
+        "quality_calibration_participants.quality_calibration_participants_user_id_foreign -> users",
+        "quality_calibration_recommendations.quality_calibration_recommendations_follow_up_user_id_foreign -> users",
+        "quality_calibration_recommendations.quality_calibration_recommendations_recorded_by_foreign -> users",
+        "quality_calibration_results.quality_calibration_results_generated_by_foreign -> users",
+        "quality_calibration_sessions.quality_calibration_sessions_closed_by_foreign -> users",
+        "quality_calibration_sessions.quality_calibration_sessions_created_by_foreign -> users",
+        "quality_calibration_sessions.quality_calibration_sessions_facilitator_id_foreign -> users",
+        "quality_coaching_commitments.quality_coaching_commitments_created_by_foreign -> users",
+        "quality_coaching_commitments.quality_coaching_commitments_owner_id_foreign -> users",
+        "quality_coaching_session_follow_ups.quality_coaching_session_follow_ups_user_id_foreign -> users",
+        "quality_coaching_sessions.quality_coaching_sessions_created_by_foreign -> users",
+        "quality_coaching_sessions.quality_coaching_sessions_owner_id_foreign -> users",
+        "quality_commitment_progress_entries.quality_commitment_progress_entries_user_id_foreign -> users",
+        "quality_evaluations.quality_evaluations_assigned_to_foreign -> users",
+        "quality_evaluations.quality_evaluations_evaluator_id_foreign -> users",
+        "quality_evaluations.quality_evaluations_reopened_by_foreign -> users",
+        "quality_evaluator_assignments.quality_evaluator_assignments_assigned_by_user_id_foreign -> users",
+        "quality_evaluator_assignments.quality_evaluator_assignments_evaluator_user_id_foreign -> users",
+        "quality_feedback.quality_feedback_created_by_foreign -> users",
+        "quality_form_versions.quality_form_versions_published_by_foreign -> users",
+        "quality_improvement_plan_actions.quality_improvement_plan_actions_owner_id_foreign -> users",
+        "quality_improvement_plan_follow_ups.quality_improvement_plan_follow_ups_user_id_foreign -> users",
+        "quality_improvement_plans.quality_improvement_plans_created_by_foreign -> users",
+        "quality_improvement_plans.quality_improvement_plans_owner_id_foreign -> users",
+        "quality_improvement_verifications.quality_improvement_verifications_verified_by_foreign -> users",
+        "quality_interactions.quality_interactions_created_by_user_id_foreign -> users",
+        "quality_manual_interactions.quality_manual_interactions_extracted_by_user_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Inventory",
+      "target_module": "Organization",
+      "count": 18,
+      "relations": [
+        "asset_assignments.asset_assignments_custodian_unit_id_foreign -> organizational_units",
+        "asset_assignments.asset_assignments_organizational_unit_id_foreign -> organizational_units",
+        "asset_audit_items.asset_audit_items_expected_custodian_unit_id_foreign -> organizational_units",
+        "asset_audit_items.asset_audit_items_expected_unit_id_foreign -> organizational_units",
+        "asset_audit_items.asset_audit_items_observed_custodian_unit_id_foreign -> organizational_units",
+        "asset_audits.asset_audits_scope_unit_id_foreign -> organizational_units",
+        "asset_disposals.asset_disposals_origin_custodian_unit_id_foreign -> organizational_units",
+        "asset_disposals.asset_disposals_origin_unit_id_foreign -> organizational_units",
+        "asset_maintenances.asset_maintenances_origin_custodian_unit_id_foreign -> organizational_units",
+        "asset_maintenances.asset_maintenances_origin_unit_id_foreign -> organizational_units",
+        "asset_movements.asset_movements_destination_unit_id_foreign -> organizational_units",
+        "asset_movements.asset_movements_source_unit_id_foreign -> organizational_units",
+        "asset_transfers.asset_transfers_destination_custodian_unit_id_foreign -> organizational_units",
+        "asset_transfers.asset_transfers_destination_unit_id_foreign -> organizational_units",
+        "asset_transfers.asset_transfers_origin_custodian_unit_id_foreign -> organizational_units",
+        "asset_transfers.asset_transfers_origin_unit_id_foreign -> organizational_units",
+        "assets.assets_custodian_unit_id_foreign -> organizational_units",
+        "assets.assets_organizational_unit_id_foreign -> organizational_units"
+      ]
+    },
+    {
+      "source_module": "Quality",
+      "target_module": "Connect",
+      "count": 11,
+      "relations": [
+        "quality_calibration_sessions.quality_calibration_sessions_queue_id_foreign -> call_queues",
+        "quality_calibration_sessions.quality_calibration_sessions_call_record_id_foreign -> call_records",
+        "quality_evaluations.quality_evaluations_queue_id_foreign -> call_queues",
+        "quality_evaluations.quality_evaluations_call_record_id_foreign -> call_records",
+        "quality_forms.quality_forms_channel_id_foreign -> channels",
+        "quality_interactions.quality_interactions_queue_id_foreign -> call_queues",
+        "quality_interactions.quality_interactions_call_record_id_foreign -> call_records",
+        "quality_manual_interactions.quality_manual_interactions_queue_id_foreign -> call_queues",
+        "quality_queue_configurations.quality_queue_configurations_queue_id_foreign -> call_queues",
+        "quality_queue_criteria.quality_queue_criteria_queue_id_foreign -> call_queues",
+        "quality_sampling_targets.quality_sampling_targets_queue_id_foreign -> call_queues"
+      ]
+    },
+    {
+      "source_module": "Communications",
+      "target_module": "Core",
+      "count": 9,
+      "relations": [
+        "comments.comments_user_id_foreign -> users",
+        "mentions.mentions_mentioned_user_id_foreign -> users",
+        "mentions.mentions_mentioner_user_id_foreign -> users",
+        "news.news_approved_by_foreign -> users",
+        "news.news_author_id_foreign -> users",
+        "poll_responses.poll_responses_user_id_foreign -> users",
+        "polls.polls_approved_by_foreign -> users",
+        "reactions.reactions_user_id_foreign -> users",
+        "shoutouts.shoutouts_approved_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Personnel",
+      "target_module": "Core",
+      "count": 9,
+      "relations": [
+        "employee_import_batches.employee_import_batches_created_by_foreign -> users",
+        "employee_organizational_assignments.employee_organizational_assignments_assigned_by_foreign -> users",
+        "employee_supervisors.employee_supervisors_assigned_by_foreign -> users",
+        "employees.employees_user_id_foreign -> users",
+        "overtime_requests.overtime_requests_approved_by_foreign -> users",
+        "performance_evaluations.performance_evaluations_evaluator_id_foreign -> users",
+        "skill_history.skill_history_changed_by_foreign -> users",
+        "teams.teams_supervisor_id_foreign -> users",
+        "training_records.training_records_certified_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Inventory",
+      "target_module": "Personnel",
+      "count": 8,
+      "relations": [
+        "asset_assignments.asset_assignments_custodian_employee_id_foreign -> employees",
+        "asset_audit_items.asset_audit_items_expected_custodian_employee_id_foreign -> employees",
+        "asset_audit_items.asset_audit_items_observed_custodian_employee_id_foreign -> employees",
+        "asset_disposals.asset_disposals_origin_custodian_employee_id_foreign -> employees",
+        "asset_maintenances.asset_maintenances_origin_custodian_employee_id_foreign -> employees",
+        "asset_transfers.asset_transfers_destination_custodian_employee_id_foreign -> employees",
+        "asset_transfers.asset_transfers_origin_custodian_employee_id_foreign -> employees",
+        "assets.assets_custodian_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Quality",
+      "target_module": "Personnel",
+      "count": 8,
+      "relations": [
+        "quality_calibration_sessions.quality_calibration_sessions_employee_id_foreign -> employees",
+        "quality_coaching_commitments.quality_coaching_commitments_employee_id_foreign -> employees",
+        "quality_coaching_sessions.quality_coaching_sessions_employee_id_foreign -> employees",
+        "quality_evaluations.quality_evaluations_employee_id_foreign -> employees",
+        "quality_evaluator_assignments.quality_evaluator_assignments_team_id_foreign -> teams",
+        "quality_improvement_plans.quality_improvement_plans_employee_id_foreign -> employees",
+        "quality_interactions.quality_interactions_agent_employee_id_foreign -> employees",
+        "quality_manual_interactions.quality_manual_interactions_agent_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Wfm",
+      "target_module": "Personnel",
+      "count": 8,
+      "relations": [
+        "approved_intraday_periods.approved_intraday_periods_team_id_foreign -> teams",
+        "intraday_activities.intraday_activities_employee_id_foreign -> employees",
+        "leave_requests.leave_requests_employee_id_foreign -> employees",
+        "schedule_exceptions.schedule_exceptions_employee_id_foreign -> employees",
+        "temporal_assignments.temporal_assignments_employee_id_foreign -> employees",
+        "temporal_assignments.temporal_assignments_team_id_foreign -> teams",
+        "weekly_schedule_assignments.weekly_schedule_assignments_employee_id_foreign -> employees",
+        "weekly_team_assignments.weekly_team_assignments_team_id_foreign -> teams"
+      ]
+    },
+    {
+      "source_module": "Personnel",
+      "target_module": "Organization",
+      "count": 7,
+      "relations": [
+        "employee_disabilities.employee_disabilities_disability_type_id_foreign -> disability_types",
+        "employee_diseases.employee_diseases_disease_type_id_foreign -> disease_types",
+        "employee_organizational_assignments.employee_organizational_assignments_organizational_unit_id_fore -> organizational_units",
+        "employee_positions.employee_positions_position_id_foreign -> positions",
+        "employees.employees_department_id_foreign -> departments",
+        "employees.employees_position_id_foreign -> positions",
+        "rotation_records.rotation_records_organizational_unit_id_foreign -> organizational_units"
+      ]
+    },
+    {
+      "source_module": "Wfm",
+      "target_module": "Core",
+      "count": 6,
+      "relations": [
+        "leave_request_approvals.leave_request_approvals_approver_id_foreign -> users",
+        "schedule_exceptions.schedule_exceptions_created_by_foreign -> users",
+        "shift_swap_approvals.shift_swap_approvals_approver_id_foreign -> users",
+        "shift_swap_requests.shift_swap_requests_recipient_id_foreign -> users",
+        "shift_swap_requests.shift_swap_requests_requester_id_foreign -> users",
+        "temporal_assignments.temporal_assignments_supervisor_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Analytics",
+      "target_module": "Personnel",
+      "count": 5,
+      "relations": [
+        "analytics_employee_snapshot.analytics_employee_snapshot_employee_id_foreign -> employees",
+        "analytics_employee_snapshot.analytics_employee_snapshot_supervisor_id_foreign -> employees",
+        "analytics_employee_snapshot.analytics_employee_snapshot_employment_status_id_foreign -> employment_statuses",
+        "analytics_employee_snapshot.analytics_employee_snapshot_team_id_foreign -> teams",
+        "historical_shrinkage.historical_shrinkage_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Connect",
+      "target_module": "Personnel",
+      "count": 5,
+      "relations": [
+        "agent_call_performance.agent_call_performance_employee_id_foreign -> employees",
+        "agent_realtime_states.agent_realtime_states_employee_id_fkey -> employees",
+        "agent_state_transitions.agent_state_transitions_employee_id_foreign -> employees",
+        "call_records.call_records_employee_id_foreign -> employees",
+        "chat_records.chat_records_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Filesystem",
+      "target_module": "Core",
+      "count": 4,
+      "relations": [
+        "file_shares.file_shares_shared_by_id_foreign -> users",
+        "file_shares.file_shares_user_id_foreign -> users",
+        "files.files_user_id_foreign -> users",
+        "folders.folders_user_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Operations",
+      "target_module": "Personnel",
+      "count": 4,
+      "relations": [
+        "agent_daily_metrics.agent_daily_metrics_employee_id_foreign -> employees",
+        "agent_interval_metrics.agent_interval_metrics_employee_id_foreign -> employees",
+        "attendance_incidents.attendance_incidents_employee_id_foreign -> employees",
+        "queue_skills.queue_skills_skill_id_foreign -> skills"
+      ]
+    },
+    {
+      "source_module": "Workflows",
+      "target_module": "Core",
+      "count": 4,
+      "relations": [
+        "workflow_approvals.workflow_approvals_approver_id_foreign -> users",
+        "workflow_delegations.workflow_delegations_delegate_id_foreign -> users",
+        "workflow_delegations.workflow_delegations_original_approver_id_foreign -> users",
+        "workflow_requests.workflow_requests_requester_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Helpdesk",
+      "target_module": "Core",
+      "count": 3,
+      "relations": [
+        "helpdesk_ticket_comments.helpdesk_ticket_comments_author_id_foreign -> users",
+        "helpdesk_tickets.helpdesk_tickets_assigned_agent_id_foreign -> users",
+        "helpdesk_tickets.helpdesk_tickets_creator_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Knowledge",
+      "target_module": "Core",
+      "count": 3,
+      "relations": [
+        "knowledge_article_versions.knowledge_article_versions_created_by_foreign -> users",
+        "knowledge_articles.knowledge_articles_created_by_foreign -> users",
+        "knowledge_articles.knowledge_articles_updated_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Notification",
+      "target_module": "Core",
+      "count": 3,
+      "relations": [
+        "notification_channel_accounts.notification_channel_accounts_user_id_foreign -> users",
+        "notification_link_challenges.notification_link_challenges_user_id_foreign -> users",
+        "notification_log_recipients.notification_log_recipients_user_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Operations",
+      "target_module": "Connect",
+      "count": 3,
+      "relations": [
+        "alert_events.alert_events_queue_id_foreign -> call_queues",
+        "queue_daily_metrics.queue_daily_metrics_queue_id_foreign -> call_queues",
+        "queue_skills.queue_skills_queue_id_foreign -> call_queues"
+      ]
+    },
+    {
+      "source_module": "Operations",
+      "target_module": "Core",
+      "count": 3,
+      "relations": [
+        "alert_events.alert_events_acknowledged_by_foreign -> users",
+        "alert_events.alert_events_employee_id_foreign -> users",
+        "attendance_incidents.attendance_incidents_justified_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Analytics",
+      "target_module": "Core",
+      "count": 2,
+      "relations": [
+        "capacity_plans.capacity_plans_generated_by_foreign -> users",
+        "forecast_versions.forecast_versions_generated_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Analytics",
+      "target_module": "Organization",
+      "count": 2,
+      "relations": [
+        "analytics_employee_snapshot.analytics_employee_snapshot_department_id_foreign -> departments",
+        "analytics_employee_snapshot.analytics_employee_snapshot_position_id_foreign -> positions"
+      ]
+    },
+    {
+      "source_module": "Organization",
+      "target_module": "Core",
+      "count": 2,
+      "relations": [
+        "organizational_unit_responsibilities.organizational_unit_responsibilities_assigned_by_foreign -> users",
+        "organizational_units.organizational_units_head_employee_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Quality",
+      "target_module": "Filesystem",
+      "count": 2,
+      "relations": [
+        "quality_interactions.quality_interactions_file_id_foreign -> files",
+        "quality_manual_interactions.quality_manual_interactions_file_id_foreign -> files"
+      ]
+    },
+    {
+      "source_module": "Audit",
+      "target_module": "Core",
+      "count": 1,
+      "relations": [
+        "audit_logs.audit_logs_user_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Communications",
+      "target_module": "Personnel",
+      "count": 1,
+      "relations": [
+        "shoutouts.shoutouts_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Connect",
+      "target_module": "Core",
+      "count": 1,
+      "relations": [
+        "uploaded_files.uploaded_files_uploaded_by_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Connect",
+      "target_module": "Organization",
+      "count": 1,
+      "relations": [
+        "connect_organizational_unit_mappings.connect_organizational_unit_mappings_organizational_unit_id_for -> organizational_units"
+      ]
+    },
+    {
+      "source_module": "Core",
+      "target_module": "Organization",
+      "count": 1,
+      "relations": [
+        "user_organizational_scopes.user_organizational_scopes_organizational_unit_id_foreign -> organizational_units"
+      ]
+    },
+    {
+      "source_module": "Documentation",
+      "target_module": "Core",
+      "count": 1,
+      "relations": [
+        "documentation_articles.documentation_articles_author_id_foreign -> users"
+      ]
+    },
+    {
+      "source_module": "Knowledge",
+      "target_module": "Directory",
+      "count": 1,
+      "relations": [
+        "knowledge_articles.knowledge_articles_directory_unit_id_foreign -> directory_units"
+      ]
+    },
+    {
+      "source_module": "Organization",
+      "target_module": "Personnel",
+      "count": 1,
+      "relations": [
+        "organizational_unit_responsibilities.organizational_unit_responsibilities_employee_id_foreign -> employees"
+      ]
+    },
+    {
+      "source_module": "Personnel",
+      "target_module": "Geo",
+      "count": 1,
+      "relations": [
+        "employees.employees_township_id_foreign -> townships"
+      ]
+    },
+    {
+      "source_module": "Wfm",
+      "target_module": "Organization",
+      "count": 1,
+      "relations": [
+        "weekly_team_assignments.weekly_team_assignments_organizational_unit_id_foreign -> organizational_units"
+      ]
+    }
+  ],
+  "cross_module_foreign_keys": [
+    {
+      "source_table": "agent_call_performance",
+      "target_table": "employees",
+      "conname": "agent_call_performance_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "agent_daily_metrics",
+      "target_table": "employees",
+      "conname": "agent_daily_metrics_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Operations",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "agent_interval_metrics",
+      "target_table": "employees",
+      "conname": "agent_interval_metrics_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Operations",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "agent_realtime_states",
+      "target_table": "employees",
+      "conname": "agent_realtime_states_employee_id_fkey",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Connect",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "agent_state_transitions",
+      "target_table": "employees",
+      "conname": "agent_state_transitions_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "alert_events",
+      "target_table": "call_queues",
+      "conname": "alert_events_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE SET NULL",
+      "source_module": "Operations",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "alert_events",
+      "target_table": "users",
+      "conname": "alert_events_acknowledged_by_foreign",
+      "definition": "FOREIGN KEY (acknowledged_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Operations",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "alert_events",
+      "target_table": "users",
+      "conname": "alert_events_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Operations",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "departments",
+      "conname": "analytics_employee_snapshot_department_id_foreign",
+      "definition": "FOREIGN KEY (department_id) REFERENCES departments(id)",
+      "source_module": "Analytics",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "employees",
+      "conname": "analytics_employee_snapshot_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Analytics",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "employees",
+      "conname": "analytics_employee_snapshot_supervisor_id_foreign",
+      "definition": "FOREIGN KEY (supervisor_id) REFERENCES employees(id)",
+      "source_module": "Analytics",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "employment_statuses",
+      "conname": "analytics_employee_snapshot_employment_status_id_foreign",
+      "definition": "FOREIGN KEY (employment_status_id) REFERENCES employment_statuses(id)",
+      "source_module": "Analytics",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "positions",
+      "conname": "analytics_employee_snapshot_position_id_foreign",
+      "definition": "FOREIGN KEY (position_id) REFERENCES positions(id)",
+      "source_module": "Analytics",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "analytics_employee_snapshot",
+      "target_table": "teams",
+      "conname": "analytics_employee_snapshot_team_id_foreign",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id)",
+      "source_module": "Analytics",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "approved_intraday_periods",
+      "target_table": "teams",
+      "conname": "approved_intraday_periods_team_id_foreign",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "employees",
+      "conname": "asset_assignments_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "organizational_units",
+      "conname": "asset_assignments_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "organizational_units",
+      "conname": "asset_assignments_organizational_unit_id_foreign",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "users",
+      "conname": "asset_assignments_assigned_by_foreign",
+      "definition": "FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "users",
+      "conname": "asset_assignments_ended_by_foreign",
+      "definition": "FOREIGN KEY (ended_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_assignments",
+      "target_table": "users",
+      "conname": "asset_assignments_received_by_foreign",
+      "definition": "FOREIGN KEY (received_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "employees",
+      "conname": "asset_audit_items_expected_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (expected_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "employees",
+      "conname": "asset_audit_items_observed_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (observed_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "organizational_units",
+      "conname": "asset_audit_items_expected_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (expected_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "organizational_units",
+      "conname": "asset_audit_items_expected_unit_id_foreign",
+      "definition": "FOREIGN KEY (expected_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "organizational_units",
+      "conname": "asset_audit_items_observed_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (observed_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "users",
+      "conname": "asset_audit_items_corrected_by_foreign",
+      "definition": "FOREIGN KEY (corrected_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "users",
+      "conname": "asset_audit_items_resolved_by_foreign",
+      "definition": "FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audit_items",
+      "target_table": "users",
+      "conname": "asset_audit_items_verified_by_foreign",
+      "definition": "FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "organizational_units",
+      "conname": "asset_audits_scope_unit_id_foreign",
+      "definition": "FOREIGN KEY (scope_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_cancelled_by_foreign",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_closed_by_foreign",
+      "definition": "FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_responsible_user_id_foreign",
+      "definition": "FOREIGN KEY (responsible_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_reviewed_by_foreign",
+      "definition": "FOREIGN KEY (reviewed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_audits",
+      "target_table": "users",
+      "conname": "asset_audits_started_by_foreign",
+      "definition": "FOREIGN KEY (started_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "employees",
+      "conname": "asset_disposals_origin_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "organizational_units",
+      "conname": "asset_disposals_origin_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "organizational_units",
+      "conname": "asset_disposals_origin_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_assessment_by_foreign",
+      "definition": "FOREIGN KEY (assessment_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_cancelled_by_foreign",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_executed_by_foreign",
+      "definition": "FOREIGN KEY (executed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_rejected_by_foreign",
+      "definition": "FOREIGN KEY (rejected_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_requested_by_foreign",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_review_started_by_foreign",
+      "definition": "FOREIGN KEY (review_started_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_disposals",
+      "target_table": "users",
+      "conname": "asset_disposals_submitted_by_foreign",
+      "definition": "FOREIGN KEY (submitted_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "employees",
+      "conname": "asset_maintenances_origin_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "organizational_units",
+      "conname": "asset_maintenances_origin_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "organizational_units",
+      "conname": "asset_maintenances_origin_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_cancelled_by_foreign",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_closed_by_foreign",
+      "definition": "FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_completed_by_foreign",
+      "definition": "FOREIGN KEY (completed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_received_by_foreign",
+      "definition": "FOREIGN KEY (received_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_requested_by_foreign",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_scheduled_by_foreign",
+      "definition": "FOREIGN KEY (scheduled_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_started_by_foreign",
+      "definition": "FOREIGN KEY (started_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_maintenances",
+      "target_table": "users",
+      "conname": "asset_maintenances_technician_user_id_foreign",
+      "definition": "FOREIGN KEY (technician_user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_movements",
+      "target_table": "organizational_units",
+      "conname": "asset_movements_destination_unit_id_foreign",
+      "definition": "FOREIGN KEY (destination_unit_id) REFERENCES organizational_units(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_movements",
+      "target_table": "organizational_units",
+      "conname": "asset_movements_source_unit_id_foreign",
+      "definition": "FOREIGN KEY (source_unit_id) REFERENCES organizational_units(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_movements",
+      "target_table": "users",
+      "conname": "asset_movements_performed_by_foreign",
+      "definition": "FOREIGN KEY (performed_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "employees",
+      "conname": "asset_transfers_destination_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (destination_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "employees",
+      "conname": "asset_transfers_origin_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "organizational_units",
+      "conname": "asset_transfers_destination_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (destination_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "organizational_units",
+      "conname": "asset_transfers_destination_unit_id_foreign",
+      "definition": "FOREIGN KEY (destination_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "organizational_units",
+      "conname": "asset_transfers_origin_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_custodian_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "organizational_units",
+      "conname": "asset_transfers_origin_unit_id_foreign",
+      "definition": "FOREIGN KEY (origin_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "users",
+      "conname": "asset_transfers_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "users",
+      "conname": "asset_transfers_cancelled_by_foreign",
+      "definition": "FOREIGN KEY (cancelled_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "users",
+      "conname": "asset_transfers_executed_by_foreign",
+      "definition": "FOREIGN KEY (executed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "users",
+      "conname": "asset_transfers_rejected_by_foreign",
+      "definition": "FOREIGN KEY (rejected_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "asset_transfers",
+      "target_table": "users",
+      "conname": "asset_transfers_requested_by_foreign",
+      "definition": "FOREIGN KEY (requested_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "assets",
+      "target_table": "employees",
+      "conname": "assets_custodian_employee_id_foreign",
+      "definition": "FOREIGN KEY (custodian_employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "assets",
+      "target_table": "organizational_units",
+      "conname": "assets_custodian_unit_id_foreign",
+      "definition": "FOREIGN KEY (custodian_unit_id) REFERENCES organizational_units(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "assets",
+      "target_table": "organizational_units",
+      "conname": "assets_organizational_unit_id_foreign",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "assets",
+      "target_table": "users",
+      "conname": "assets_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "assets",
+      "target_table": "users",
+      "conname": "assets_updated_by_foreign",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Inventory",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "attendance_incidents",
+      "target_table": "employees",
+      "conname": "attendance_incidents_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Operations",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "attendance_incidents",
+      "target_table": "users",
+      "conname": "attendance_incidents_justified_by_foreign",
+      "definition": "FOREIGN KEY (justified_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Operations",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "audit_logs",
+      "target_table": "users",
+      "conname": "audit_logs_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Audit",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "call_records",
+      "target_table": "employees",
+      "conname": "call_records_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "capacity_plans",
+      "target_table": "users",
+      "conname": "capacity_plans_generated_by_foreign",
+      "definition": "FOREIGN KEY (generated_by) REFERENCES users(id)",
+      "source_module": "Analytics",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "chat_records",
+      "target_table": "employees",
+      "conname": "chat_records_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "comments",
+      "target_table": "users",
+      "conname": "comments_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "connect_organizational_unit_mappings",
+      "target_table": "organizational_units",
+      "conname": "connect_organizational_unit_mappings_organizational_unit_id_for",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "documentation_articles",
+      "target_table": "users",
+      "conname": "documentation_articles_author_id_foreign",
+      "definition": "FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Documentation",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "employee_disabilities",
+      "target_table": "disability_types",
+      "conname": "employee_disabilities_disability_type_id_foreign",
+      "definition": "FOREIGN KEY (disability_type_id) REFERENCES disability_types(id) ON DELETE CASCADE",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employee_diseases",
+      "target_table": "disease_types",
+      "conname": "employee_diseases_disease_type_id_foreign",
+      "definition": "FOREIGN KEY (disease_type_id) REFERENCES disease_types(id) ON DELETE CASCADE",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employee_import_batches",
+      "target_table": "users",
+      "conname": "employee_import_batches_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "employee_organizational_assignments",
+      "target_table": "organizational_units",
+      "conname": "employee_organizational_assignments_organizational_unit_id_fore",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE RESTRICT",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employee_organizational_assignments",
+      "target_table": "users",
+      "conname": "employee_organizational_assignments_assigned_by_foreign",
+      "definition": "FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "employee_positions",
+      "target_table": "positions",
+      "conname": "employee_positions_position_id_foreign",
+      "definition": "FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE CASCADE",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employee_supervisors",
+      "target_table": "users",
+      "conname": "employee_supervisors_assigned_by_foreign",
+      "definition": "FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "employees",
+      "target_table": "departments",
+      "conname": "employees_department_id_foreign",
+      "definition": "FOREIGN KEY (department_id) REFERENCES departments(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employees",
+      "target_table": "positions",
+      "conname": "employees_position_id_foreign",
+      "definition": "FOREIGN KEY (position_id) REFERENCES positions(id) ON DELETE RESTRICT",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "employees",
+      "target_table": "townships",
+      "conname": "employees_township_id_foreign",
+      "definition": "FOREIGN KEY (township_id) REFERENCES townships(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Geo"
+    },
+    {
+      "source_table": "employees",
+      "target_table": "users",
+      "conname": "employees_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "file_shares",
+      "target_table": "users",
+      "conname": "file_shares_shared_by_id_foreign",
+      "definition": "FOREIGN KEY (shared_by_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Filesystem",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "file_shares",
+      "target_table": "users",
+      "conname": "file_shares_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Filesystem",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "files",
+      "target_table": "users",
+      "conname": "files_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Filesystem",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "folders",
+      "target_table": "users",
+      "conname": "folders_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Filesystem",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "forecast_versions",
+      "target_table": "users",
+      "conname": "forecast_versions_generated_by_foreign",
+      "definition": "FOREIGN KEY (generated_by) REFERENCES users(id)",
+      "source_module": "Analytics",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "helpdesk_ticket_comments",
+      "target_table": "users",
+      "conname": "helpdesk_ticket_comments_author_id_foreign",
+      "definition": "FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Helpdesk",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "helpdesk_tickets",
+      "target_table": "users",
+      "conname": "helpdesk_tickets_assigned_agent_id_foreign",
+      "definition": "FOREIGN KEY (assigned_agent_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Helpdesk",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "helpdesk_tickets",
+      "target_table": "users",
+      "conname": "helpdesk_tickets_creator_id_foreign",
+      "definition": "FOREIGN KEY (creator_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Helpdesk",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "historical_shrinkage",
+      "target_table": "employees",
+      "conname": "historical_shrinkage_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Analytics",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "intraday_activities",
+      "target_table": "employees",
+      "conname": "intraday_activities_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "knowledge_article_versions",
+      "target_table": "users",
+      "conname": "knowledge_article_versions_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Knowledge",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "knowledge_articles",
+      "target_table": "directory_units",
+      "conname": "knowledge_articles_directory_unit_id_foreign",
+      "definition": "FOREIGN KEY (directory_unit_id) REFERENCES directory_units(id) ON DELETE SET NULL",
+      "source_module": "Knowledge",
+      "target_module": "Directory"
+    },
+    {
+      "source_table": "knowledge_articles",
+      "target_table": "users",
+      "conname": "knowledge_articles_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Knowledge",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "knowledge_articles",
+      "target_table": "users",
+      "conname": "knowledge_articles_updated_by_foreign",
+      "definition": "FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Knowledge",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "leave_request_approvals",
+      "target_table": "users",
+      "conname": "leave_request_approvals_approver_id_foreign",
+      "definition": "FOREIGN KEY (approver_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "leave_requests",
+      "target_table": "employees",
+      "conname": "leave_requests_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "mentions",
+      "target_table": "users",
+      "conname": "mentions_mentioned_user_id_foreign",
+      "definition": "FOREIGN KEY (mentioned_user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "mentions",
+      "target_table": "users",
+      "conname": "mentions_mentioner_user_id_foreign",
+      "definition": "FOREIGN KEY (mentioner_user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "news",
+      "target_table": "users",
+      "conname": "news_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "news",
+      "target_table": "users",
+      "conname": "news_author_id_foreign",
+      "definition": "FOREIGN KEY (author_id) REFERENCES users(id)",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "notification_channel_accounts",
+      "target_table": "users",
+      "conname": "notification_channel_accounts_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Notification",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "notification_link_challenges",
+      "target_table": "users",
+      "conname": "notification_link_challenges_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Notification",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "notification_log_recipients",
+      "target_table": "users",
+      "conname": "notification_log_recipients_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Notification",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "organizational_unit_responsibilities",
+      "target_table": "employees",
+      "conname": "organizational_unit_responsibilities_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Organization",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "organizational_unit_responsibilities",
+      "target_table": "users",
+      "conname": "organizational_unit_responsibilities_assigned_by_foreign",
+      "definition": "FOREIGN KEY (assigned_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Organization",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "organizational_units",
+      "target_table": "users",
+      "conname": "organizational_units_head_employee_id_foreign",
+      "definition": "FOREIGN KEY (head_employee_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Organization",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "overtime_requests",
+      "target_table": "users",
+      "conname": "overtime_requests_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "performance_evaluations",
+      "target_table": "users",
+      "conname": "performance_evaluations_evaluator_id_foreign",
+      "definition": "FOREIGN KEY (evaluator_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "poll_responses",
+      "target_table": "users",
+      "conname": "poll_responses_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "polls",
+      "target_table": "users",
+      "conname": "polls_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_agreement_stances",
+      "target_table": "users",
+      "conname": "quality_calibration_agreement_stances_recorded_by_foreign",
+      "definition": "FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_agreements",
+      "target_table": "users",
+      "conname": "quality_calibration_agreements_recorded_by_foreign",
+      "definition": "FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_discrepancies",
+      "target_table": "users",
+      "conname": "quality_calibration_discrepancies_detected_by_foreign",
+      "definition": "FOREIGN KEY (detected_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_discrepancies",
+      "target_table": "users",
+      "conname": "quality_calibration_discrepancies_resolved_by_foreign",
+      "definition": "FOREIGN KEY (resolved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_discussion_entries",
+      "target_table": "users",
+      "conname": "quality_calibration_discussion_entries_author_id_foreign",
+      "definition": "FOREIGN KEY (author_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_log",
+      "target_table": "users",
+      "conname": "quality_calibration_log_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_participants",
+      "target_table": "users",
+      "conname": "quality_calibration_participants_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_recommendations",
+      "target_table": "users",
+      "conname": "quality_calibration_recommendations_follow_up_user_id_foreign",
+      "definition": "FOREIGN KEY (follow_up_user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_recommendations",
+      "target_table": "users",
+      "conname": "quality_calibration_recommendations_recorded_by_foreign",
+      "definition": "FOREIGN KEY (recorded_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_results",
+      "target_table": "users",
+      "conname": "quality_calibration_results_generated_by_foreign",
+      "definition": "FOREIGN KEY (generated_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "call_queues",
+      "conname": "quality_calibration_sessions_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "call_records",
+      "conname": "quality_calibration_sessions_call_record_id_foreign",
+      "definition": "FOREIGN KEY (call_record_id) REFERENCES call_records(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "employees",
+      "conname": "quality_calibration_sessions_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "users",
+      "conname": "quality_calibration_sessions_closed_by_foreign",
+      "definition": "FOREIGN KEY (closed_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "users",
+      "conname": "quality_calibration_sessions_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_calibration_sessions",
+      "target_table": "users",
+      "conname": "quality_calibration_sessions_facilitator_id_foreign",
+      "definition": "FOREIGN KEY (facilitator_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_coaching_commitments",
+      "target_table": "employees",
+      "conname": "quality_coaching_commitments_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_coaching_commitments",
+      "target_table": "users",
+      "conname": "quality_coaching_commitments_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_coaching_commitments",
+      "target_table": "users",
+      "conname": "quality_coaching_commitments_owner_id_foreign",
+      "definition": "FOREIGN KEY (owner_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_coaching_session_follow_ups",
+      "target_table": "users",
+      "conname": "quality_coaching_session_follow_ups_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_coaching_sessions",
+      "target_table": "employees",
+      "conname": "quality_coaching_sessions_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_coaching_sessions",
+      "target_table": "users",
+      "conname": "quality_coaching_sessions_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_coaching_sessions",
+      "target_table": "users",
+      "conname": "quality_coaching_sessions_owner_id_foreign",
+      "definition": "FOREIGN KEY (owner_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_commitment_progress_entries",
+      "target_table": "users",
+      "conname": "quality_commitment_progress_entries_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "call_queues",
+      "conname": "quality_evaluations_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id)",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "call_records",
+      "conname": "quality_evaluations_call_record_id_foreign",
+      "definition": "FOREIGN KEY (call_record_id) REFERENCES call_records(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "employees",
+      "conname": "quality_evaluations_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "users",
+      "conname": "quality_evaluations_assigned_to_foreign",
+      "definition": "FOREIGN KEY (assigned_to) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "users",
+      "conname": "quality_evaluations_evaluator_id_foreign",
+      "definition": "FOREIGN KEY (evaluator_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_evaluations",
+      "target_table": "users",
+      "conname": "quality_evaluations_reopened_by_foreign",
+      "definition": "FOREIGN KEY (reopened_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_evaluator_assignments",
+      "target_table": "teams",
+      "conname": "quality_evaluator_assignments_team_id_foreign",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_evaluator_assignments",
+      "target_table": "users",
+      "conname": "quality_evaluator_assignments_assigned_by_user_id_foreign",
+      "definition": "FOREIGN KEY (assigned_by_user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_evaluator_assignments",
+      "target_table": "users",
+      "conname": "quality_evaluator_assignments_evaluator_user_id_foreign",
+      "definition": "FOREIGN KEY (evaluator_user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_feedback",
+      "target_table": "users",
+      "conname": "quality_feedback_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_form_versions",
+      "target_table": "users",
+      "conname": "quality_form_versions_published_by_foreign",
+      "definition": "FOREIGN KEY (published_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_forms",
+      "target_table": "channels",
+      "conname": "quality_forms_channel_id_foreign",
+      "definition": "FOREIGN KEY (channel_id) REFERENCES channels(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_improvement_plan_actions",
+      "target_table": "users",
+      "conname": "quality_improvement_plan_actions_owner_id_foreign",
+      "definition": "FOREIGN KEY (owner_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_improvement_plan_follow_ups",
+      "target_table": "users",
+      "conname": "quality_improvement_plan_follow_ups_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_improvement_plans",
+      "target_table": "employees",
+      "conname": "quality_improvement_plans_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id)",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_improvement_plans",
+      "target_table": "users",
+      "conname": "quality_improvement_plans_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_improvement_plans",
+      "target_table": "users",
+      "conname": "quality_improvement_plans_owner_id_foreign",
+      "definition": "FOREIGN KEY (owner_id) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_improvement_verifications",
+      "target_table": "users",
+      "conname": "quality_improvement_verifications_verified_by_foreign",
+      "definition": "FOREIGN KEY (verified_by) REFERENCES users(id)",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_interactions",
+      "target_table": "call_queues",
+      "conname": "quality_interactions_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_interactions",
+      "target_table": "call_records",
+      "conname": "quality_interactions_call_record_id_foreign",
+      "definition": "FOREIGN KEY (call_record_id) REFERENCES call_records(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_interactions",
+      "target_table": "employees",
+      "conname": "quality_interactions_agent_employee_id_foreign",
+      "definition": "FOREIGN KEY (agent_employee_id) REFERENCES employees(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_interactions",
+      "target_table": "files",
+      "conname": "quality_interactions_file_id_foreign",
+      "definition": "FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Filesystem"
+    },
+    {
+      "source_table": "quality_interactions",
+      "target_table": "users",
+      "conname": "quality_interactions_created_by_user_id_foreign",
+      "definition": "FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_manual_interactions",
+      "target_table": "call_queues",
+      "conname": "quality_manual_interactions_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_manual_interactions",
+      "target_table": "employees",
+      "conname": "quality_manual_interactions_agent_employee_id_foreign",
+      "definition": "FOREIGN KEY (agent_employee_id) REFERENCES employees(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "quality_manual_interactions",
+      "target_table": "files",
+      "conname": "quality_manual_interactions_file_id_foreign",
+      "definition": "FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE SET NULL",
+      "source_module": "Quality",
+      "target_module": "Filesystem"
+    },
+    {
+      "source_table": "quality_manual_interactions",
+      "target_table": "users",
+      "conname": "quality_manual_interactions_extracted_by_user_id_foreign",
+      "definition": "FOREIGN KEY (extracted_by_user_id) REFERENCES users(id) ON DELETE RESTRICT",
+      "source_module": "Quality",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "quality_queue_configurations",
+      "target_table": "call_queues",
+      "conname": "quality_queue_configurations_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE CASCADE",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_queue_criteria",
+      "target_table": "call_queues",
+      "conname": "quality_queue_criteria_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE CASCADE",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "quality_sampling_targets",
+      "target_table": "call_queues",
+      "conname": "quality_sampling_targets_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE CASCADE",
+      "source_module": "Quality",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "queue_daily_metrics",
+      "target_table": "call_queues",
+      "conname": "queue_daily_metrics_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id) ON DELETE CASCADE",
+      "source_module": "Operations",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "queue_skills",
+      "target_table": "call_queues",
+      "conname": "queue_skills_queue_id_foreign",
+      "definition": "FOREIGN KEY (queue_id) REFERENCES call_queues(id)",
+      "source_module": "Operations",
+      "target_module": "Connect"
+    },
+    {
+      "source_table": "queue_skills",
+      "target_table": "skills",
+      "conname": "queue_skills_skill_id_foreign",
+      "definition": "FOREIGN KEY (skill_id) REFERENCES skills(id)",
+      "source_module": "Operations",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "reactions",
+      "target_table": "users",
+      "conname": "reactions_user_id_foreign",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "rotation_records",
+      "target_table": "organizational_units",
+      "conname": "rotation_records_organizational_unit_id_foreign",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id)",
+      "source_module": "Personnel",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "schedule_exceptions",
+      "target_table": "employees",
+      "conname": "schedule_exceptions_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "schedule_exceptions",
+      "target_table": "users",
+      "conname": "schedule_exceptions_created_by_foreign",
+      "definition": "FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "shift_swap_approvals",
+      "target_table": "users",
+      "conname": "shift_swap_approvals_approver_id_foreign",
+      "definition": "FOREIGN KEY (approver_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "shift_swap_requests",
+      "target_table": "users",
+      "conname": "shift_swap_requests_recipient_id_foreign",
+      "definition": "FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "shift_swap_requests",
+      "target_table": "users",
+      "conname": "shift_swap_requests_requester_id_foreign",
+      "definition": "FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "shoutouts",
+      "target_table": "employees",
+      "conname": "shoutouts_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Communications",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "shoutouts",
+      "target_table": "users",
+      "conname": "shoutouts_approved_by_foreign",
+      "definition": "FOREIGN KEY (approved_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Communications",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "skill_history",
+      "target_table": "users",
+      "conname": "skill_history_changed_by_foreign",
+      "definition": "FOREIGN KEY (changed_by) REFERENCES users(id)",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "teams",
+      "target_table": "users",
+      "conname": "teams_supervisor_id_foreign",
+      "definition": "FOREIGN KEY (supervisor_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "temporal_assignments",
+      "target_table": "employees",
+      "conname": "temporal_assignments_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "temporal_assignments",
+      "target_table": "teams",
+      "conname": "temporal_assignments_team_id_foreign",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE SET NULL",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "temporal_assignments",
+      "target_table": "users",
+      "conname": "temporal_assignments_supervisor_id_foreign",
+      "definition": "FOREIGN KEY (supervisor_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Wfm",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "training_records",
+      "target_table": "users",
+      "conname": "training_records_certified_by_foreign",
+      "definition": "FOREIGN KEY (certified_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Personnel",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "uploaded_files",
+      "target_table": "users",
+      "conname": "uploaded_files_uploaded_by_foreign",
+      "definition": "FOREIGN KEY (uploaded_by) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Connect",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "user_organizational_scopes",
+      "target_table": "organizational_units",
+      "conname": "user_organizational_scopes_organizational_unit_id_foreign",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE CASCADE",
+      "source_module": "Core",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "weekly_schedule_assignments",
+      "target_table": "employees",
+      "conname": "weekly_schedule_assignments_employee_id_foreign",
+      "definition": "FOREIGN KEY (employee_id) REFERENCES employees(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "weekly_team_assignments",
+      "target_table": "organizational_units",
+      "conname": "weekly_team_assignments_organizational_unit_id_foreign",
+      "definition": "FOREIGN KEY (organizational_unit_id) REFERENCES organizational_units(id) ON DELETE SET NULL",
+      "source_module": "Wfm",
+      "target_module": "Organization"
+    },
+    {
+      "source_table": "weekly_team_assignments",
+      "target_table": "teams",
+      "conname": "weekly_team_assignments_team_id_foreign",
+      "definition": "FOREIGN KEY (team_id) REFERENCES teams(id) ON DELETE CASCADE",
+      "source_module": "Wfm",
+      "target_module": "Personnel"
+    },
+    {
+      "source_table": "workflow_approvals",
+      "target_table": "users",
+      "conname": "workflow_approvals_approver_id_foreign",
+      "definition": "FOREIGN KEY (approver_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Workflows",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "workflow_delegations",
+      "target_table": "users",
+      "conname": "workflow_delegations_delegate_id_foreign",
+      "definition": "FOREIGN KEY (delegate_id) REFERENCES users(id) ON DELETE CASCADE",
+      "source_module": "Workflows",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "workflow_delegations",
+      "target_table": "users",
+      "conname": "workflow_delegations_original_approver_id_foreign",
+      "definition": "FOREIGN KEY (original_approver_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Workflows",
+      "target_module": "Core"
+    },
+    {
+      "source_table": "workflow_requests",
+      "target_table": "users",
+      "conname": "workflow_requests_requester_id_foreign",
+      "definition": "FOREIGN KEY (requester_id) REFERENCES users(id) ON DELETE SET NULL",
+      "source_module": "Workflows",
+      "target_module": "Core"
+    }
+  ],
+  "unique_indexes": [
+    {
+      "table_name": "absence_reason_codes",
+      "index_name": "absence_reason_codes_name_unique",
+      "definition": "CREATE UNIQUE INDEX absence_reason_codes_name_unique ON public.absence_reason_codes USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "absence_reason_codes",
+      "index_name": "absence_reason_codes_short_code_unique",
+      "definition": "CREATE UNIQUE INDEX absence_reason_codes_short_code_unique ON public.absence_reason_codes USING btree (short_code)",
+      "partial": false
+    },
+    {
+      "table_name": "activity_types",
+      "index_name": "activity_types_name_unique",
+      "definition": "CREATE UNIQUE INDEX activity_types_name_unique ON public.activity_types USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_call_performance",
+      "index_name": "agent_performance_unique",
+      "definition": "CREATE UNIQUE INDEX agent_performance_unique ON public.agent_call_performance USING btree (agent_login_id, start_time)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_daily_metrics",
+      "index_name": "agent_daily_metrics_employee_id_metric_date_unique",
+      "definition": "CREATE UNIQUE INDEX agent_daily_metrics_employee_id_metric_date_unique ON public.agent_daily_metrics USING btree (employee_id, metric_date)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_interval_metrics",
+      "index_name": "agent_interval_metrics_employee_id_interval_start_unique",
+      "definition": "CREATE UNIQUE INDEX agent_interval_metrics_employee_id_interval_start_unique ON public.agent_interval_metrics USING btree (employee_id, interval_start)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_realtime_states",
+      "index_name": "agent_realtime_states_external_id_key",
+      "definition": "CREATE UNIQUE INDEX agent_realtime_states_external_id_key ON public.agent_realtime_states USING btree (external_id)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_state_transitions",
+      "index_name": "agent_transition_unique",
+      "definition": "CREATE UNIQUE INDEX agent_transition_unique ON public.agent_state_transitions USING btree (agent_login_id, transition_time, agent_state)",
+      "partial": false
+    },
+    {
+      "table_name": "agent_states",
+      "index_name": "agent_states_external_code_unique",
+      "definition": "CREATE UNIQUE INDEX agent_states_external_code_unique ON public.agent_states USING btree (external_code)",
+      "partial": false
+    },
+    {
+      "table_name": "alert_rules",
+      "index_name": "alert_rules_event_type_unique",
+      "definition": "CREATE UNIQUE INDEX alert_rules_event_type_unique ON public.alert_rules USING btree (event_type)",
+      "partial": false
+    },
+    {
+      "table_name": "analytics_processing_runs",
+      "index_name": "processing_runs_no_overlap_unique",
+      "definition": "CREATE UNIQUE INDEX processing_runs_no_overlap_unique ON public.analytics_processing_runs USING btree (process_type, period_from, period_to) WHERE ((status)::text = 'running'::text)",
+      "partial": true
+    },
+    {
+      "table_name": "analytics_time_interval_dimension",
+      "index_name": "analytics_time_interval_dimension_interval_key_unique",
+      "definition": "CREATE UNIQUE INDEX analytics_time_interval_dimension_interval_key_unique ON public.analytics_time_interval_dimension USING btree (interval_key)",
+      "partial": false
+    },
+    {
+      "table_name": "analytics_time_interval_dimension",
+      "index_name": "analytics_time_interval_dimension_slot_number_unique",
+      "definition": "CREATE UNIQUE INDEX analytics_time_interval_dimension_slot_number_unique ON public.analytics_time_interval_dimension USING btree (slot_number)",
+      "partial": false
+    },
+    {
+      "table_name": "app_settings",
+      "index_name": "app_settings_key_unique",
+      "definition": "CREATE UNIQUE INDEX app_settings_key_unique ON public.app_settings USING btree (key)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_assignments",
+      "index_name": "asset_assignments_one_active",
+      "definition": "CREATE UNIQUE INDEX asset_assignments_one_active ON public.asset_assignments USING btree (asset_id) WHERE (ended_at IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "asset_audit_items",
+      "index_name": "asset_audit_items_one_per_asset",
+      "definition": "CREATE UNIQUE INDEX asset_audit_items_one_per_asset ON public.asset_audit_items USING btree (audit_id, asset_id) WHERE (asset_id IS NOT NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "asset_audit_items",
+      "index_name": "asset_audit_items_one_per_code",
+      "definition": "CREATE UNIQUE INDEX asset_audit_items_one_per_code ON public.asset_audit_items USING btree (audit_id, observed_code) WHERE (observed_code IS NOT NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "asset_audit_items",
+      "index_name": "asset_audit_items_one_per_serial",
+      "definition": "CREATE UNIQUE INDEX asset_audit_items_one_per_serial ON public.asset_audit_items USING btree (audit_id, observed_serial_number) WHERE (observed_serial_number IS NOT NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "asset_audits",
+      "index_name": "asset_audits_audit_number_unique",
+      "definition": "CREATE UNIQUE INDEX asset_audits_audit_number_unique ON public.asset_audits USING btree (audit_number)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_brands",
+      "index_name": "asset_brands_name_unique",
+      "definition": "CREATE UNIQUE INDEX asset_brands_name_unique ON public.asset_brands USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_categories",
+      "index_name": "asset_categories_code_unique",
+      "definition": "CREATE UNIQUE INDEX asset_categories_code_unique ON public.asset_categories USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_disposals",
+      "index_name": "asset_disposals_disposal_number_unique",
+      "definition": "CREATE UNIQUE INDEX asset_disposals_disposal_number_unique ON public.asset_disposals USING btree (disposal_number)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_disposals",
+      "index_name": "asset_disposals_one_active",
+      "definition": "CREATE UNIQUE INDEX asset_disposals_one_active ON public.asset_disposals USING btree (asset_id) WHERE ((status)::text <> ALL ((ARRAY['executed'::character varying, 'rejected'::character varying, 'cancelled'::character varying])::text[]))",
+      "partial": true
+    },
+    {
+      "table_name": "asset_locations",
+      "index_name": "asset_locations_code_unique",
+      "definition": "CREATE UNIQUE INDEX asset_locations_code_unique ON public.asset_locations USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_maintenances",
+      "index_name": "asset_maintenances_maintenance_number_unique",
+      "definition": "CREATE UNIQUE INDEX asset_maintenances_maintenance_number_unique ON public.asset_maintenances USING btree (maintenance_number)",
+      "partial": false
+    },
+    {
+      "table_name": "asset_maintenances",
+      "index_name": "asset_maintenances_one_active",
+      "definition": "CREATE UNIQUE INDEX asset_maintenances_one_active ON public.asset_maintenances USING btree (asset_id) WHERE ((status)::text <> ALL ((ARRAY['closed'::character varying, 'cancelled'::character varying])::text[]))",
+      "partial": true
+    },
+    {
+      "table_name": "asset_transfers",
+      "index_name": "asset_transfers_open_one",
+      "definition": "CREATE UNIQUE INDEX asset_transfers_open_one ON public.asset_transfers USING btree (asset_id) WHERE ((status)::text = ANY ((ARRAY['pending'::character varying, 'approved'::character varying])::text[]))",
+      "partial": true
+    },
+    {
+      "table_name": "asset_transfers",
+      "index_name": "asset_transfers_transfer_number_unique",
+      "definition": "CREATE UNIQUE INDEX asset_transfers_transfer_number_unique ON public.asset_transfers USING btree (transfer_number)",
+      "partial": false
+    },
+    {
+      "table_name": "assets",
+      "index_name": "assets_asset_number_unique",
+      "definition": "CREATE UNIQUE INDEX assets_asset_number_unique ON public.assets USING btree (asset_number) WHERE ((asset_number IS NOT NULL) AND (deleted_at IS NULL))",
+      "partial": true
+    },
+    {
+      "table_name": "assets",
+      "index_name": "assets_code_unique",
+      "definition": "CREATE UNIQUE INDEX assets_code_unique ON public.assets USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "attendance_incidents",
+      "index_name": "attendance_incidents_employee_id_incident_date_unique",
+      "definition": "CREATE UNIQUE INDEX attendance_incidents_employee_id_incident_date_unique ON public.attendance_incidents USING btree (employee_id, incident_date)",
+      "partial": false
+    },
+    {
+      "table_name": "call_queues",
+      "index_name": "call_queues_finesse_queue_id_unique",
+      "definition": "CREATE UNIQUE INDEX call_queues_finesse_queue_id_unique ON public.call_queues USING btree (finesse_queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "call_queues",
+      "index_name": "call_queues_name_unique",
+      "definition": "CREATE UNIQUE INDEX call_queues_name_unique ON public.call_queues USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "call_records",
+      "index_name": "call_records_cisco_call_id_unique",
+      "definition": "CREATE UNIQUE INDEX call_records_cisco_call_id_unique ON public.call_records USING btree (cisco_call_id)",
+      "partial": false
+    },
+    {
+      "table_name": "call_records",
+      "index_name": "call_records_session_sequence_unique",
+      "definition": "CREATE UNIQUE INDEX call_records_session_sequence_unique ON public.call_records USING btree (cisco_call_id, sequence_number)",
+      "partial": false
+    },
+    {
+      "table_name": "capacity_intervals",
+      "index_name": "capacity_interval_plan_queue_unique",
+      "definition": "CREATE UNIQUE INDEX capacity_interval_plan_queue_unique ON public.capacity_intervals USING btree (capacity_plan_id, interval_start, queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "capacity_results",
+      "index_name": "capacity_results_capacity_plan_id_queue_id_unique",
+      "definition": "CREATE UNIQUE INDEX capacity_results_capacity_plan_id_queue_id_unique ON public.capacity_results USING btree (capacity_plan_id, queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "case_subtypes",
+      "index_name": "case_subtypes_code_unique",
+      "definition": "CREATE UNIQUE INDEX case_subtypes_code_unique ON public.case_subtypes USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "case_subtypes",
+      "index_name": "case_subtypes_queue_id_code_unique",
+      "definition": "CREATE UNIQUE INDEX case_subtypes_queue_id_code_unique ON public.case_subtypes USING btree (queue_id, code)",
+      "partial": false
+    },
+    {
+      "table_name": "categories",
+      "index_name": "categories_slug_unique",
+      "definition": "CREATE UNIQUE INDEX categories_slug_unique ON public.categories USING btree (slug)",
+      "partial": false
+    },
+    {
+      "table_name": "categorizables",
+      "index_name": "categorizables_unique",
+      "definition": "CREATE UNIQUE INDEX categorizables_unique ON public.categorizables USING btree (category_id, categorizable_type, categorizable_id)",
+      "partial": false
+    },
+    {
+      "table_name": "channels",
+      "index_name": "channels_name_unique",
+      "definition": "CREATE UNIQUE INDEX channels_name_unique ON public.channels USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "chat_records",
+      "index_name": "chat_records_conversation_id_unique",
+      "definition": "CREATE UNIQUE INDEX chat_records_conversation_id_unique ON public.chat_records USING btree (conversation_id)",
+      "partial": false
+    },
+    {
+      "table_name": "connect_organizational_unit_mappings",
+      "index_name": "connect_ou_map_source_ext_unique",
+      "definition": "CREATE UNIQUE INDEX connect_ou_map_source_ext_unique ON public.connect_organizational_unit_mappings USING btree (external_source, external_team_id)",
+      "partial": false
+    },
+    {
+      "table_name": "csq_realtime_stats",
+      "index_name": "csq_realtime_stats_csq_name_unique",
+      "definition": "CREATE UNIQUE INDEX csq_realtime_stats_csq_name_unique ON public.csq_realtime_stats USING btree (csq_name)",
+      "partial": false
+    },
+    {
+      "table_name": "daily_kpis",
+      "index_name": "daily_kpis_unique",
+      "definition": "CREATE UNIQUE INDEX daily_kpis_unique ON public.daily_kpis USING btree (evaluation_date, granularity, dim_employee_id, dim_team_id, organizational_unit_id, dim_queue_id) NULLS NOT DISTINCT",
+      "partial": false
+    },
+    {
+      "table_name": "daily_operator_reports",
+      "index_name": "daily_operator_reports_employee_id_report_date_unique",
+      "definition": "CREATE UNIQUE INDEX daily_operator_reports_employee_id_report_date_unique ON public.daily_operator_reports USING btree (employee_id, report_date)",
+      "partial": false
+    },
+    {
+      "table_name": "departments",
+      "index_name": "departments_name_directorate_id_unique",
+      "definition": "CREATE UNIQUE INDEX departments_name_directorate_id_unique ON public.departments USING btree (name, directorate_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_department",
+      "index_name": "dim_department_department_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_department_department_id_unique ON public.dim_department USING btree (department_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_employee",
+      "index_name": "dim_employee_employee_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_employee_employee_id_unique ON public.dim_employee USING btree (employee_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_organizational_unit",
+      "index_name": "dim_organizational_unit_organizational_unit_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_organizational_unit_organizational_unit_id_unique ON public.dim_organizational_unit USING btree (organizational_unit_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_queue",
+      "index_name": "dim_queue_queue_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_queue_queue_id_unique ON public.dim_queue USING btree (queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_shift",
+      "index_name": "dim_shift_shift_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_shift_shift_id_unique ON public.dim_shift USING btree (shift_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_skill",
+      "index_name": "dim_skill_skill_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_skill_skill_id_unique ON public.dim_skill USING btree (skill_id)",
+      "partial": false
+    },
+    {
+      "table_name": "dim_team",
+      "index_name": "dim_team_team_id_unique",
+      "definition": "CREATE UNIQUE INDEX dim_team_team_id_unique ON public.dim_team USING btree (team_id)",
+      "partial": false
+    },
+    {
+      "table_name": "directorates",
+      "index_name": "directorates_name_unique",
+      "definition": "CREATE UNIQUE INDEX directorates_name_unique ON public.directorates USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "directory_buildings",
+      "index_name": "directory_buildings_name_unique",
+      "definition": "CREATE UNIQUE INDEX directory_buildings_name_unique ON public.directory_buildings USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "directory_services",
+      "index_name": "directory_services_unit_id_name_unique",
+      "definition": "CREATE UNIQUE INDEX directory_services_unit_id_name_unique ON public.directory_services USING btree (unit_id, name)",
+      "partial": false
+    },
+    {
+      "table_name": "disability_types",
+      "index_name": "disability_types_name_unique",
+      "definition": "CREATE UNIQUE INDEX disability_types_name_unique ON public.disability_types USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "disease_types",
+      "index_name": "disease_types_name_unique",
+      "definition": "CREATE UNIQUE INDEX disease_types_name_unique ON public.disease_types USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "districts",
+      "index_name": "districts_province_id_name_unique",
+      "definition": "CREATE UNIQUE INDEX districts_province_id_name_unique ON public.districts USING btree (province_id, name)",
+      "partial": false
+    },
+    {
+      "table_name": "documentation_articles",
+      "index_name": "documentation_articles_slug_unique",
+      "definition": "CREATE UNIQUE INDEX documentation_articles_slug_unique ON public.documentation_articles USING btree (slug)",
+      "partial": false
+    },
+    {
+      "table_name": "employee_organizational_assignments",
+      "index_name": "emp_org_assign_one_current",
+      "definition": "CREATE UNIQUE INDEX emp_org_assign_one_current ON public.employee_organizational_assignments USING btree (employee_id) WHERE (valid_until IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "employee_positions",
+      "index_name": "employee_positions_employee_id_position_id_start_date_unique",
+      "definition": "CREATE UNIQUE INDEX employee_positions_employee_id_position_id_start_date_unique ON public.employee_positions USING btree (employee_id, position_id, start_date)",
+      "partial": false
+    },
+    {
+      "table_name": "employee_skills",
+      "index_name": "employee_skills_employee_id_skill_id_unique",
+      "definition": "CREATE UNIQUE INDEX employee_skills_employee_id_skill_id_unique ON public.employee_skills USING btree (employee_id, skill_id)",
+      "partial": false
+    },
+    {
+      "table_name": "employee_supervisors",
+      "index_name": "emp_sup_one_current",
+      "definition": "CREATE UNIQUE INDEX emp_sup_one_current ON public.employee_supervisors USING btree (employee_id) WHERE (valid_until IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "employees",
+      "index_name": "employees_cisco_username_unique",
+      "definition": "CREATE UNIQUE INDEX employees_cisco_username_unique ON public.employees USING btree (cisco_username)",
+      "partial": false
+    },
+    {
+      "table_name": "employees",
+      "index_name": "employees_email_unique_active",
+      "definition": "CREATE UNIQUE INDEX employees_email_unique_active ON public.employees USING btree (email) WHERE (deleted_at IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "employees",
+      "index_name": "employees_employee_number_unique_active",
+      "definition": "CREATE UNIQUE INDEX employees_employee_number_unique_active ON public.employees USING btree (employee_number) WHERE (deleted_at IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "employees",
+      "index_name": "employees_username_unique_active",
+      "definition": "CREATE UNIQUE INDEX employees_username_unique_active ON public.employees USING btree (username) WHERE (deleted_at IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "employment_statuses",
+      "index_name": "employment_statuses_name_unique",
+      "definition": "CREATE UNIQUE INDEX employment_statuses_name_unique ON public.employment_statuses USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "fact_absence",
+      "index_name": "fact_absence_source_unique",
+      "definition": "CREATE UNIQUE INDEX fact_absence_source_unique ON public.fact_absence USING btree (dim_date_id, dim_employee_id, source_exception_id, source_leave_id) NULLS NOT DISTINCT",
+      "partial": false
+    },
+    {
+      "table_name": "fact_agent_interval",
+      "index_name": "fact_agent_interval_date_interval_emp_unique",
+      "definition": "CREATE UNIQUE INDEX fact_agent_interval_date_interval_emp_unique ON public.fact_agent_interval USING btree (dim_date_id, dim_interval_id, dim_employee_id)",
+      "partial": false
+    },
+    {
+      "table_name": "fact_calls",
+      "index_name": "fact_calls_source_call_unique",
+      "definition": "CREATE UNIQUE INDEX fact_calls_source_call_unique ON public.fact_calls USING btree (source_call_id)",
+      "partial": false
+    },
+    {
+      "table_name": "fact_quality",
+      "index_name": "fact_quality_source_evaluation_id_unique",
+      "definition": "CREATE UNIQUE INDEX fact_quality_source_evaluation_id_unique ON public.fact_quality USING btree (source_evaluation_id)",
+      "partial": false
+    },
+    {
+      "table_name": "fact_quality",
+      "index_name": "fact_quality_source_evaluation_unique",
+      "definition": "CREATE UNIQUE INDEX fact_quality_source_evaluation_unique ON public.fact_quality USING btree (source_evaluation_id)",
+      "partial": false
+    },
+    {
+      "table_name": "fact_schedule",
+      "index_name": "fact_schedule_date_interval_emp_unique",
+      "definition": "CREATE UNIQUE INDEX fact_schedule_date_interval_emp_unique ON public.fact_schedule USING btree (dim_date_id, dim_interval_id, dim_employee_id)",
+      "partial": false
+    },
+    {
+      "table_name": "failed_jobs",
+      "index_name": "failed_jobs_uuid_unique",
+      "definition": "CREATE UNIQUE INDEX failed_jobs_uuid_unique ON public.failed_jobs USING btree (uuid)",
+      "partial": false
+    },
+    {
+      "table_name": "file_shares",
+      "index_name": "idx_file_user_share",
+      "definition": "CREATE UNIQUE INDEX idx_file_user_share ON public.file_shares USING btree (file_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "file_shares",
+      "index_name": "idx_folder_user_share",
+      "definition": "CREATE UNIQUE INDEX idx_folder_user_share ON public.file_shares USING btree (folder_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "files",
+      "index_name": "files_uuid_unique",
+      "definition": "CREATE UNIQUE INDEX files_uuid_unique ON public.files USING btree (uuid)",
+      "partial": false
+    },
+    {
+      "table_name": "folders",
+      "index_name": "folders_uuid_unique",
+      "definition": "CREATE UNIQUE INDEX folders_uuid_unique ON public.folders USING btree (uuid)",
+      "partial": false
+    },
+    {
+      "table_name": "forecast_intervals",
+      "index_name": "forecast_intervals_scenario_interval_unique",
+      "definition": "CREATE UNIQUE INDEX forecast_intervals_scenario_interval_unique ON public.forecast_intervals USING btree (forecast_scenario_id, interval_start)",
+      "partial": false
+    },
+    {
+      "table_name": "forecast_versions",
+      "index_name": "forecast_versions_forecast_group_id_version_number_unique",
+      "definition": "CREATE UNIQUE INDEX forecast_versions_forecast_group_id_version_number_unique ON public.forecast_versions USING btree (forecast_group_id, version_number)",
+      "partial": false
+    },
+    {
+      "table_name": "helpdesk_categories",
+      "index_name": "helpdesk_categories_name_unique",
+      "definition": "CREATE UNIQUE INDEX helpdesk_categories_name_unique ON public.helpdesk_categories USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "historical_shrinkage",
+      "index_name": "historical_shrinkage_unique_source",
+      "definition": "CREATE UNIQUE INDEX historical_shrinkage_unique_source ON public.historical_shrinkage USING btree (employee_id, interval_start, source_type, source_id)",
+      "partial": false
+    },
+    {
+      "table_name": "incident_types",
+      "index_name": "incident_types_code_unique",
+      "definition": "CREATE UNIQUE INDEX incident_types_code_unique ON public.incident_types USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "knowledge_article_versions",
+      "index_name": "knowledge_article_versions_article_id_version_unique",
+      "definition": "CREATE UNIQUE INDEX knowledge_article_versions_article_id_version_unique ON public.knowledge_article_versions USING btree (article_id, version)",
+      "partial": false
+    },
+    {
+      "table_name": "knowledge_articles",
+      "index_name": "knowledge_articles_slug_unique",
+      "definition": "CREATE UNIQUE INDEX knowledge_articles_slug_unique ON public.knowledge_articles USING btree (slug)",
+      "partial": false
+    },
+    {
+      "table_name": "knowledge_tags",
+      "index_name": "knowledge_tags_name_unique",
+      "definition": "CREATE UNIQUE INDEX knowledge_tags_name_unique ON public.knowledge_tags USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "media",
+      "index_name": "media_uuid_unique",
+      "definition": "CREATE UNIQUE INDEX media_uuid_unique ON public.media USING btree (uuid)",
+      "partial": false
+    },
+    {
+      "table_name": "news",
+      "index_name": "news_slug_unique",
+      "definition": "CREATE UNIQUE INDEX news_slug_unique ON public.news USING btree (slug)",
+      "partial": false
+    },
+    {
+      "table_name": "notification_channel_accounts",
+      "index_name": "notif_accounts_channel_external_uk",
+      "definition": "CREATE UNIQUE INDEX notif_accounts_channel_external_uk ON public.notification_channel_accounts USING btree (channel, external_user_id) WHERE is_active",
+      "partial": true
+    },
+    {
+      "table_name": "notification_channel_accounts",
+      "index_name": "notif_accounts_user_channel_uk",
+      "definition": "CREATE UNIQUE INDEX notif_accounts_user_channel_uk ON public.notification_channel_accounts USING btree (user_id, channel) WHERE is_active",
+      "partial": true
+    },
+    {
+      "table_name": "notification_configs",
+      "index_name": "notification_configs_event_type_unique",
+      "definition": "CREATE UNIQUE INDEX notification_configs_event_type_unique ON public.notification_configs USING btree (event_type)",
+      "partial": false
+    },
+    {
+      "table_name": "notification_log_deliveries",
+      "index_name": "notif_deliveries_recipient_channel_uk",
+      "definition": "CREATE UNIQUE INDEX notif_deliveries_recipient_channel_uk ON public.notification_log_deliveries USING btree (notification_log_recipient_id, channel)",
+      "partial": false
+    },
+    {
+      "table_name": "notification_log_recipients",
+      "index_name": "notif_recipients_log_user_uk",
+      "definition": "CREATE UNIQUE INDEX notif_recipients_log_user_uk ON public.notification_log_recipients USING btree (notification_log_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "notification_logs",
+      "index_name": "notif_logs_event_key_uk",
+      "definition": "CREATE UNIQUE INDEX notif_logs_event_key_uk ON public.notification_logs USING btree (event_type, event_key, type)",
+      "partial": false
+    },
+    {
+      "table_name": "notification_webex_inbound_events",
+      "index_name": "notif_inbound_message_uk",
+      "definition": "CREATE UNIQUE INDEX notif_inbound_message_uk ON public.notification_webex_inbound_events USING btree (webex_message_id)",
+      "partial": false
+    },
+    {
+      "table_name": "operational_settings",
+      "index_name": "operational_settings_key_unique",
+      "definition": "CREATE UNIQUE INDEX operational_settings_key_unique ON public.operational_settings USING btree (key)",
+      "partial": false
+    },
+    {
+      "table_name": "organizational_unit_responsibilities",
+      "index_name": "org_unit_resp_one_open",
+      "definition": "CREATE UNIQUE INDEX org_unit_resp_one_open ON public.organizational_unit_responsibilities USING btree (organizational_unit_id) WHERE (valid_until IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "organizational_units",
+      "index_name": "organizational_units_code_active_unique",
+      "definition": "CREATE UNIQUE INDEX organizational_units_code_active_unique ON public.organizational_units USING btree (code) WHERE (deleted_at IS NULL)",
+      "partial": true
+    },
+    {
+      "table_name": "overtime_requests",
+      "index_name": "overtime_requests_employee_id_work_date_unique",
+      "definition": "CREATE UNIQUE INDEX overtime_requests_employee_id_work_date_unique ON public.overtime_requests USING btree (employee_id, work_date)",
+      "partial": false
+    },
+    {
+      "table_name": "permissions",
+      "index_name": "permissions_name_guard_name_unique",
+      "definition": "CREATE UNIQUE INDEX permissions_name_guard_name_unique ON public.permissions USING btree (name, guard_name)",
+      "partial": false
+    },
+    {
+      "table_name": "personal_access_tokens",
+      "index_name": "personal_access_tokens_token_unique",
+      "definition": "CREATE UNIQUE INDEX personal_access_tokens_token_unique ON public.personal_access_tokens USING btree (token)",
+      "partial": false
+    },
+    {
+      "table_name": "poll_responses",
+      "index_name": "poll_responses_poll_id_user_id_unique",
+      "definition": "CREATE UNIQUE INDEX poll_responses_poll_id_user_id_unique ON public.poll_responses USING btree (poll_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "positions",
+      "index_name": "positions_position_code_unique",
+      "definition": "CREATE UNIQUE INDEX positions_position_code_unique ON public.positions USING btree (position_code)",
+      "partial": false
+    },
+    {
+      "table_name": "provinces",
+      "index_name": "provinces_code_unique",
+      "definition": "CREATE UNIQUE INDEX provinces_code_unique ON public.provinces USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "provinces",
+      "index_name": "provinces_name_unique",
+      "definition": "CREATE UNIQUE INDEX provinces_name_unique ON public.provinces USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_agreement_stances",
+      "index_name": "uq_calibration_agreement_participant",
+      "definition": "CREATE UNIQUE INDEX uq_calibration_agreement_participant ON public.quality_calibration_agreement_stances USING btree (calibration_agreement_id, calibration_participant_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_discrepancies",
+      "index_name": "quality_calibration_discrepancies_fingerprint_unique",
+      "definition": "CREATE UNIQUE INDEX quality_calibration_discrepancies_fingerprint_unique ON public.quality_calibration_discrepancies USING btree (fingerprint)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_participants",
+      "index_name": "quality_calibration_participants_evaluation_id_unique",
+      "definition": "CREATE UNIQUE INDEX quality_calibration_participants_evaluation_id_unique ON public.quality_calibration_participants USING btree (evaluation_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_participants",
+      "index_name": "uq_calibration_session_user",
+      "definition": "CREATE UNIQUE INDEX uq_calibration_session_user ON public.quality_calibration_participants USING btree (calibration_session_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_results",
+      "index_name": "quality_calibration_results_calibration_session_id_unique",
+      "definition": "CREATE UNIQUE INDEX quality_calibration_results_calibration_session_id_unique ON public.quality_calibration_results USING btree (calibration_session_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_calibration_sessions",
+      "index_name": "quality_calibration_active_source_unique",
+      "definition": "CREATE UNIQUE INDEX quality_calibration_active_source_unique ON public.quality_calibration_sessions USING btree (source_evaluation_id) WHERE ((status)::text <> ALL ((ARRAY['completed'::character varying, 'cancelled'::character varying])::text[]))",
+      "partial": true
+    },
+    {
+      "table_name": "quality_calibration_sessions",
+      "index_name": "quality_calibration_sessions_code_unique",
+      "definition": "CREATE UNIQUE INDEX quality_calibration_sessions_code_unique ON public.quality_calibration_sessions USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_coaching_sessions",
+      "index_name": "quality_coaching_active_evaluation_unique",
+      "definition": "CREATE UNIQUE INDEX quality_coaching_active_evaluation_unique ON public.quality_coaching_sessions USING btree (evaluation_id) WHERE ((status)::text <> ALL ((ARRAY['cancelled'::character varying, 'closed'::character varying])::text[]))",
+      "partial": true
+    },
+    {
+      "table_name": "quality_criteria",
+      "index_name": "quality_criteria_code_unique",
+      "definition": "CREATE UNIQUE INDEX quality_criteria_code_unique ON public.quality_criteria USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_criteria_versions",
+      "index_name": "quality_criteria_versions_criteria_id_version_unique",
+      "definition": "CREATE UNIQUE INDEX quality_criteria_versions_criteria_id_version_unique ON public.quality_criteria_versions USING btree (criteria_id, version)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_evaluation_red_flags",
+      "index_name": "uq_eval_redflag",
+      "definition": "CREATE UNIQUE INDEX uq_eval_redflag ON public.quality_evaluation_red_flags USING btree (evaluation_id, red_flag_criteria_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_evaluation_scores",
+      "index_name": "uq_eval_criteria_version",
+      "definition": "CREATE UNIQUE INDEX uq_eval_criteria_version ON public.quality_evaluation_scores USING btree (evaluation_id, criteria_version_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_evaluations",
+      "index_name": "quality_evaluations_active_operational_call_unique",
+      "definition": "CREATE UNIQUE INDEX quality_evaluations_active_operational_call_unique ON public.quality_evaluations USING btree (call_record_id) WHERE ((call_record_id IS NOT NULL) AND (deleted_at IS NULL) AND ((status)::text <> 'voided'::text) AND ((evaluation_purpose)::text = 'operational'::text))",
+      "partial": true
+    },
+    {
+      "table_name": "quality_evaluator_assignments",
+      "index_name": "uq_evaluator_team_period",
+      "definition": "CREATE UNIQUE INDEX uq_evaluator_team_period ON public.quality_evaluator_assignments USING btree (evaluator_user_id, team_id, period_start)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_form_classifications",
+      "index_name": "quality_form_classifications_form_version_id_label_unique",
+      "definition": "CREATE UNIQUE INDEX quality_form_classifications_form_version_id_label_unique ON public.quality_form_classifications USING btree (form_version_id, label)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_form_criteria",
+      "index_name": "uq_form_section_criteria",
+      "definition": "CREATE UNIQUE INDEX uq_form_section_criteria ON public.quality_form_criteria USING btree (form_section_id, criteria_version_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_form_red_flags",
+      "index_name": "uq_form_red_flag",
+      "definition": "CREATE UNIQUE INDEX uq_form_red_flag ON public.quality_form_red_flags USING btree (form_version_id, red_flag_criteria_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_form_sections",
+      "index_name": "quality_form_sections_form_version_id_orden_unique",
+      "definition": "CREATE UNIQUE INDEX quality_form_sections_form_version_id_orden_unique ON public.quality_form_sections USING btree (form_version_id, orden)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_form_versions",
+      "index_name": "quality_form_versions_form_id_version_unique",
+      "definition": "CREATE UNIQUE INDEX quality_form_versions_form_id_version_unique ON public.quality_form_versions USING btree (form_id, version)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_forms",
+      "index_name": "quality_forms_code_unique",
+      "definition": "CREATE UNIQUE INDEX quality_forms_code_unique ON public.quality_forms USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_interactions",
+      "index_name": "uq_quality_interactions_acd_call",
+      "definition": "CREATE UNIQUE INDEX uq_quality_interactions_acd_call ON public.quality_interactions USING btree (call_record_id) WHERE (((source_type)::text = 'acd'::text) AND (call_record_id IS NOT NULL))",
+      "partial": true
+    },
+    {
+      "table_name": "quality_interactions",
+      "index_name": "uq_quality_interactions_manual_checksum",
+      "definition": "CREATE UNIQUE INDEX uq_quality_interactions_manual_checksum ON public.quality_interactions USING btree (clip_checksum) WHERE (((source_type)::text = ANY ((ARRAY['manual_clip_with_acd'::character varying, 'manual_clip_manual_metadata'::character varying])::text[])) AND (clip_checksum IS NOT NULL))",
+      "partial": true
+    },
+    {
+      "table_name": "quality_manual_interactions",
+      "index_name": "uq_quality_manual_clip_checksum",
+      "definition": "CREATE UNIQUE INDEX uq_quality_manual_clip_checksum ON public.quality_manual_interactions USING btree (clip_checksum)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_queue_configurations",
+      "index_name": "quality_queue_configurations_queue_id_unique",
+      "definition": "CREATE UNIQUE INDEX quality_queue_configurations_queue_id_unique ON public.quality_queue_configurations USING btree (queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_queue_criteria",
+      "index_name": "quality_queue_criteria_queue_id_criteria_version_id_unique",
+      "definition": "CREATE UNIQUE INDEX quality_queue_criteria_queue_id_criteria_version_id_unique ON public.quality_queue_criteria USING btree (queue_id, criteria_version_id)",
+      "partial": false
+    },
+    {
+      "table_name": "quality_sampling_targets",
+      "index_name": "uq_sampling_target_period",
+      "definition": "CREATE UNIQUE INDEX uq_sampling_target_period ON public.quality_sampling_targets USING btree (queue_id, period_type, period_start)",
+      "partial": false
+    },
+    {
+      "table_name": "queue_daily_metrics",
+      "index_name": "queue_daily_metrics_queue_id_metric_date_unique",
+      "definition": "CREATE UNIQUE INDEX queue_daily_metrics_queue_id_metric_date_unique ON public.queue_daily_metrics USING btree (queue_id, metric_date)",
+      "partial": false
+    },
+    {
+      "table_name": "queue_skills",
+      "index_name": "queue_skills_queue_id_skill_id_unique",
+      "definition": "CREATE UNIQUE INDEX queue_skills_queue_id_skill_id_unique ON public.queue_skills USING btree (queue_id, skill_id)",
+      "partial": false
+    },
+    {
+      "table_name": "reactions",
+      "index_name": "reactions_shoutout_id_user_id_unique",
+      "definition": "CREATE UNIQUE INDEX reactions_shoutout_id_user_id_unique ON public.reactions USING btree (shoutout_id, user_id)",
+      "partial": false
+    },
+    {
+      "table_name": "resignations",
+      "index_name": "resignations_employee_id_requested_at_unique",
+      "definition": "CREATE UNIQUE INDEX resignations_employee_id_requested_at_unique ON public.resignations USING btree (employee_id, requested_at)",
+      "partial": false
+    },
+    {
+      "table_name": "roles",
+      "index_name": "roles_name_guard_name_unique",
+      "definition": "CREATE UNIQUE INDEX roles_name_guard_name_unique ON public.roles USING btree (name, guard_name)",
+      "partial": false
+    },
+    {
+      "table_name": "sanction_catalog",
+      "index_name": "sanction_catalog_code_unique",
+      "definition": "CREATE UNIQUE INDEX sanction_catalog_code_unique ON public.sanction_catalog USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "schedules",
+      "index_name": "schedules_name_unique",
+      "definition": "CREATE UNIQUE INDEX schedules_name_unique ON public.schedules USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "shrinkage_categories",
+      "index_name": "shrinkage_categories_code_unique",
+      "definition": "CREATE UNIQUE INDEX shrinkage_categories_code_unique ON public.shrinkage_categories USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "sick_leave_ledgers",
+      "index_name": "sick_leave_ledgers_employee_id_year_unique",
+      "definition": "CREATE UNIQUE INDEX sick_leave_ledgers_employee_id_year_unique ON public.sick_leave_ledgers USING btree (employee_id, year)",
+      "partial": false
+    },
+    {
+      "table_name": "skills",
+      "index_name": "skills_code_unique",
+      "definition": "CREATE UNIQUE INDEX skills_code_unique ON public.skills USING btree (code)",
+      "partial": false
+    },
+    {
+      "table_name": "staffing_requirements",
+      "index_name": "staffing_req_interval_queue_unique",
+      "definition": "CREATE UNIQUE INDEX staffing_req_interval_queue_unique ON public.staffing_requirements USING btree (interval_start, queue_id)",
+      "partial": false
+    },
+    {
+      "table_name": "storage_quotas",
+      "index_name": "storage_quotas_target_type_target_id_unique",
+      "definition": "CREATE UNIQUE INDEX storage_quotas_target_type_target_id_unique ON public.storage_quotas USING btree (target_type, target_id)",
+      "partial": false
+    },
+    {
+      "table_name": "sync_checkpoints",
+      "index_name": "sync_checkpoints_source_unique",
+      "definition": "CREATE UNIQUE INDEX sync_checkpoints_source_unique ON public.sync_checkpoints USING btree (source)",
+      "partial": false
+    },
+    {
+      "table_name": "taggables",
+      "index_name": "taggables_unique",
+      "definition": "CREATE UNIQUE INDEX taggables_unique ON public.taggables USING btree (tag_id, taggable_type, taggable_id)",
+      "partial": false
+    },
+    {
+      "table_name": "tags",
+      "index_name": "tags_slug_unique",
+      "definition": "CREATE UNIQUE INDEX tags_slug_unique ON public.tags USING btree (slug)",
+      "partial": false
+    },
+    {
+      "table_name": "team_members",
+      "index_name": "team_members_team_id_employee_id_joined_at_unique",
+      "definition": "CREATE UNIQUE INDEX team_members_team_id_employee_id_joined_at_unique ON public.team_members USING btree (team_id, employee_id, joined_at)",
+      "partial": false
+    },
+    {
+      "table_name": "teams",
+      "index_name": "teams_cisco_team_id_unique",
+      "definition": "CREATE UNIQUE INDEX teams_cisco_team_id_unique ON public.teams USING btree (cisco_team_id)",
+      "partial": false
+    },
+    {
+      "table_name": "teams",
+      "index_name": "teams_name_unique",
+      "definition": "CREATE UNIQUE INDEX teams_name_unique ON public.teams USING btree (name)",
+      "partial": false
+    },
+    {
+      "table_name": "townships",
+      "index_name": "townships_district_id_name_unique",
+      "definition": "CREATE UNIQUE INDEX townships_district_id_name_unique ON public.townships USING btree (district_id, name)",
+      "partial": false
+    },
+    {
+      "table_name": "user_tour_progress",
+      "index_name": "user_tour_progress_user_id_tour_key_unique",
+      "definition": "CREATE UNIQUE INDEX user_tour_progress_user_id_tour_key_unique ON public.user_tour_progress USING btree (user_id, tour_key)",
+      "partial": false
+    },
+    {
+      "table_name": "users",
+      "index_name": "users_email_unique",
+      "definition": "CREATE UNIQUE INDEX users_email_unique ON public.users USING btree (email)",
+      "partial": false
+    },
+    {
+      "table_name": "vacation_ledgers",
+      "index_name": "vacation_ledgers_employee_id_unique",
+      "definition": "CREATE UNIQUE INDEX vacation_ledgers_employee_id_unique ON public.vacation_ledgers USING btree (employee_id)",
+      "partial": false
+    },
+    {
+      "table_name": "weekly_schedule_assignments",
+      "index_name": "ws_assignments_active_unique",
+      "definition": "CREATE UNIQUE INDEX ws_assignments_active_unique ON public.weekly_schedule_assignments USING btree (weekly_schedule_id, employee_id, day_of_week) WHERE (is_replaced = false)",
+      "partial": true
+    },
+    {
+      "table_name": "weekly_schedules",
+      "index_name": "weekly_schedules_published_unique",
+      "definition": "CREATE UNIQUE INDEX weekly_schedules_published_unique ON public.weekly_schedules USING btree (week_start_date) WHERE ((status)::text = 'published'::text)",
+      "partial": true
+    },
+    {
+      "table_name": "weekly_team_assignments",
+      "index_name": "ws_team_assignments_unique",
+      "definition": "CREATE UNIQUE INDEX ws_team_assignments_unique ON public.weekly_team_assignments USING btree (weekly_schedule_id, team_id, day_of_week)",
+      "partial": false
+    },
+    {
+      "table_name": "weekly_team_assignments",
+      "index_name": "ws_unit_assignments_unique",
+      "definition": "CREATE UNIQUE INDEX ws_unit_assignments_unique ON public.weekly_team_assignments USING btree (weekly_schedule_id, organizational_unit_id, day_of_week)",
+      "partial": false
+    },
+    {
+      "table_name": "workflow_approvals",
+      "index_name": "workflow_approvals_workflow_request_id_step_order_unique",
+      "definition": "CREATE UNIQUE INDEX workflow_approvals_workflow_request_id_step_order_unique ON public.workflow_approvals USING btree (workflow_request_id, step_order)",
+      "partial": false
+    }
+  ],
+  "exclude_constraints": [
+    {
+      "table_name": "employee_organizational_assignments",
+      "conname": "emp_org_assign_no_overlap",
+      "definition": "EXCLUDE USING gist (employee_id WITH =, daterange(valid_from, COALESCE(valid_until, 'infinity'::date), '[)'::text) WITH &&)"
+    },
+    {
+      "table_name": "employee_supervisors",
+      "conname": "emp_sup_no_overlap",
+      "definition": "EXCLUDE USING gist (employee_id WITH =, daterange(valid_from, COALESCE(valid_until, 'infinity'::date), '[)'::text) WITH &&)"
+    },
+    {
+      "table_name": "intraday_activities",
+      "conname": "intraday_no_overlap",
+      "definition": "EXCLUDE USING gist (employee_id WITH =, time_range WITH &&)"
+    },
+    {
+      "table_name": "organizational_unit_responsibilities",
+      "conname": "org_unit_resp_no_overlap",
+      "definition": "EXCLUDE USING gist (organizational_unit_id WITH =, daterange(valid_from, COALESCE(valid_until, 'infinity'::date), '[)'::text) WITH &&)"
+    }
+  ],
+  "tables_without_fk_unique_check_exclude": [
+    "analytics_calendar_dimension",
+    "cache",
+    "cache_locks",
+    "fact_forecast",
+    "fact_staffing",
+    "forecast_accuracy",
+    "forecast_groups",
+    "job_batches",
+    "jobs",
+    "knowledge_categories",
+    "knowledge_queues",
+    "migrations",
+    "password_reset_tokens",
+    "quality_red_flag_criteria",
+    "sessions"
+  ],
+  "unindexed_fk_leading_columns": [
+    {
+      "table_name": "alert_events",
+      "conname": "alert_events_acknowledged_by_foreign",
+      "column_name": "acknowledged_by"
+    },
+    {
+      "table_name": "alert_events",
+      "conname": "alert_events_queue_id_foreign",
+      "column_name": "queue_id"
+    },
+    {
+      "table_name": "analytics_employee_snapshot",
+      "conname": "analytics_employee_snapshot_department_id_foreign",
+      "column_name": "department_id"
+    },
+    {
+      "table_name": "analytics_employee_snapshot",
+      "conname": "analytics_employee_snapshot_employment_status_id_foreign",
+      "column_name": "employment_status_id"
+    },
+    {
+      "table_name": "analytics_employee_snapshot",
+      "conname": "analytics_employee_snapshot_position_id_foreign",
+      "column_name": "position_id"
+    },
+    {
+      "table_name": "analytics_employee_snapshot",
+      "conname": "analytics_employee_snapshot_supervisor_id_foreign",
+      "column_name": "supervisor_id"
+    },
+    {
+      "table_name": "analytics_employee_snapshot",
+      "conname": "analytics_employee_snapshot_team_id_foreign",
+      "column_name": "team_id"
+    },
+    {
+      "table_name": "approved_intraday_periods",
+      "conname": "approved_intraday_periods_activity_definition_id_foreign",
+      "column_name": "activity_definition_id"
+    },
+    {
+      "table_name": "asset_assignments",
+      "conname": "asset_assignments_assigned_by_foreign",
+      "column_name": "assigned_by"
+    },
+    {
+      "table_name": "asset_assignments",
+      "conname": "asset_assignments_ended_by_foreign",
+      "column_name": "ended_by"
+    },
+    {
+      "table_name": "asset_assignments",
+      "conname": "asset_assignments_location_id_foreign",
+      "column_name": "location_id"
+    },
+    {
+      "table_name": "asset_assignments",
+      "conname": "asset_assignments_organizational_unit_id_foreign",
+      "column_name": "organizational_unit_id"
+    },
+    {
+      "table_name": "asset_assignments",
+      "conname": "asset_assignments_received_by_foreign",
+      "column_name": "received_by"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_corrected_by_foreign",
+      "column_name": "corrected_by"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_expected_custodian_employee_id_foreign",
+      "column_name": "expected_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_expected_custodian_unit_id_foreign",
+      "column_name": "expected_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_expected_location_id_foreign",
+      "column_name": "expected_location_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_expected_unit_id_foreign",
+      "column_name": "expected_unit_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_observed_custodian_employee_id_foreign",
+      "column_name": "observed_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_observed_custodian_unit_id_foreign",
+      "column_name": "observed_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_observed_location_id_foreign",
+      "column_name": "observed_location_id"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_resolved_by_foreign",
+      "column_name": "resolved_by"
+    },
+    {
+      "table_name": "asset_audit_items",
+      "conname": "asset_audit_items_verified_by_foreign",
+      "column_name": "verified_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_approved_by_foreign",
+      "column_name": "approved_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_cancelled_by_foreign",
+      "column_name": "cancelled_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_closed_by_foreign",
+      "column_name": "closed_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_reviewed_by_foreign",
+      "column_name": "reviewed_by"
+    },
+    {
+      "table_name": "asset_audits",
+      "conname": "asset_audits_started_by_foreign",
+      "column_name": "started_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_approved_by_foreign",
+      "column_name": "approved_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_assessment_by_foreign",
+      "column_name": "assessment_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_cancelled_by_foreign",
+      "column_name": "cancelled_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_executed_by_foreign",
+      "column_name": "executed_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_brand_id_foreign",
+      "column_name": "origin_brand_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_category_id_foreign",
+      "column_name": "origin_category_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_custodian_employee_id_foreign",
+      "column_name": "origin_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_custodian_unit_id_foreign",
+      "column_name": "origin_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_location_id_foreign",
+      "column_name": "origin_location_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_origin_unit_id_foreign",
+      "column_name": "origin_unit_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_rejected_by_foreign",
+      "column_name": "rejected_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_review_started_by_foreign",
+      "column_name": "review_started_by"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_source_finding_id_foreign",
+      "column_name": "source_finding_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_source_maintenance_id_foreign",
+      "column_name": "source_maintenance_id"
+    },
+    {
+      "table_name": "asset_disposals",
+      "conname": "asset_disposals_submitted_by_foreign",
+      "column_name": "submitted_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_cancelled_by_foreign",
+      "column_name": "cancelled_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_closed_by_foreign",
+      "column_name": "closed_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_completed_by_foreign",
+      "column_name": "completed_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_origin_custodian_employee_id_foreign",
+      "column_name": "origin_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_origin_custodian_unit_id_foreign",
+      "column_name": "origin_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_origin_location_id_foreign",
+      "column_name": "origin_location_id"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_origin_unit_id_foreign",
+      "column_name": "origin_unit_id"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_received_by_foreign",
+      "column_name": "received_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_scheduled_by_foreign",
+      "column_name": "scheduled_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_started_by_foreign",
+      "column_name": "started_by"
+    },
+    {
+      "table_name": "asset_maintenances",
+      "conname": "asset_maintenances_technician_user_id_foreign",
+      "column_name": "technician_user_id"
+    },
+    {
+      "table_name": "asset_movements",
+      "conname": "asset_movements_destination_location_id_foreign",
+      "column_name": "destination_location_id"
+    },
+    {
+      "table_name": "asset_movements",
+      "conname": "asset_movements_destination_unit_id_foreign",
+      "column_name": "destination_unit_id"
+    },
+    {
+      "table_name": "asset_movements",
+      "conname": "asset_movements_performed_by_foreign",
+      "column_name": "performed_by"
+    },
+    {
+      "table_name": "asset_movements",
+      "conname": "asset_movements_source_location_id_foreign",
+      "column_name": "source_location_id"
+    },
+    {
+      "table_name": "asset_movements",
+      "conname": "asset_movements_source_unit_id_foreign",
+      "column_name": "source_unit_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_approved_by_foreign",
+      "column_name": "approved_by"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_cancelled_by_foreign",
+      "column_name": "cancelled_by"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_destination_custodian_employee_id_foreign",
+      "column_name": "destination_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_destination_custodian_unit_id_foreign",
+      "column_name": "destination_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_destination_location_id_foreign",
+      "column_name": "destination_location_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_executed_by_foreign",
+      "column_name": "executed_by"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_origin_custodian_employee_id_foreign",
+      "column_name": "origin_custodian_employee_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_origin_custodian_unit_id_foreign",
+      "column_name": "origin_custodian_unit_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_origin_location_id_foreign",
+      "column_name": "origin_location_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_origin_unit_id_foreign",
+      "column_name": "origin_unit_id"
+    },
+    {
+      "table_name": "asset_transfers",
+      "conname": "asset_transfers_rejected_by_foreign",
+      "column_name": "rejected_by"
+    },
+    {
+      "table_name": "assets",
+      "conname": "assets_brand_id_foreign",
+      "column_name": "brand_id"
+    },
+    {
+      "table_name": "assets",
+      "conname": "assets_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "assets",
+      "conname": "assets_updated_by_foreign",
+      "column_name": "updated_by"
+    },
+    {
+      "table_name": "attendance_incidents",
+      "conname": "attendance_incidents_incident_type_id_foreign",
+      "column_name": "incident_type_id"
+    },
+    {
+      "table_name": "attendance_incidents",
+      "conname": "attendance_incidents_justified_by_foreign",
+      "column_name": "justified_by"
+    },
+    {
+      "table_name": "call_queues",
+      "conname": "call_queues_channel_id_foreign",
+      "column_name": "channel_id"
+    },
+    {
+      "table_name": "capacity_plans",
+      "conname": "capacity_plans_generated_by_foreign",
+      "column_name": "generated_by"
+    },
+    {
+      "table_name": "chat_records",
+      "conname": "chat_records_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "departments",
+      "conname": "departments_directorate_id_foreign",
+      "column_name": "directorate_id"
+    },
+    {
+      "table_name": "disciplinary_cases",
+      "conname": "disciplinary_cases_sanction_id_foreign",
+      "column_name": "sanction_id"
+    },
+    {
+      "table_name": "employee_dependents",
+      "conname": "employee_dependents_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "employee_disabilities",
+      "conname": "employee_disabilities_disability_type_id_foreign",
+      "column_name": "disability_type_id"
+    },
+    {
+      "table_name": "employee_disabilities",
+      "conname": "employee_disabilities_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "employee_diseases",
+      "conname": "employee_diseases_disease_type_id_foreign",
+      "column_name": "disease_type_id"
+    },
+    {
+      "table_name": "employee_diseases",
+      "conname": "employee_diseases_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "employee_import_batches",
+      "conname": "employee_import_batches_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "employee_organizational_assignments",
+      "conname": "employee_organizational_assignments_assigned_by_foreign",
+      "column_name": "assigned_by"
+    },
+    {
+      "table_name": "employee_positions",
+      "conname": "employee_positions_position_id_foreign",
+      "column_name": "position_id"
+    },
+    {
+      "table_name": "employee_skills",
+      "conname": "employee_skills_skill_id_foreign",
+      "column_name": "skill_id"
+    },
+    {
+      "table_name": "employee_supervisors",
+      "conname": "employee_supervisors_assigned_by_foreign",
+      "column_name": "assigned_by"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_department_id_foreign",
+      "column_name": "department_id"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_employment_status_id_foreign",
+      "column_name": "employment_status_id"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_parent_id_foreign",
+      "column_name": "parent_id"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_position_id_foreign",
+      "column_name": "position_id"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_township_id_foreign",
+      "column_name": "township_id"
+    },
+    {
+      "table_name": "employees",
+      "conname": "employees_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "file_shares",
+      "conname": "file_shares_shared_by_id_foreign",
+      "column_name": "shared_by_id"
+    },
+    {
+      "table_name": "file_shares",
+      "conname": "file_shares_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "files",
+      "conname": "files_folder_id_foreign",
+      "column_name": "folder_id"
+    },
+    {
+      "table_name": "folders",
+      "conname": "folders_parent_id_foreign",
+      "column_name": "parent_id"
+    },
+    {
+      "table_name": "forecast_scenarios",
+      "conname": "forecast_scenarios_forecast_version_id_foreign",
+      "column_name": "forecast_version_id"
+    },
+    {
+      "table_name": "forecast_versions",
+      "conname": "forecast_versions_generated_by_foreign",
+      "column_name": "generated_by"
+    },
+    {
+      "table_name": "helpdesk_ticket_comments",
+      "conname": "helpdesk_ticket_comments_author_id_foreign",
+      "column_name": "author_id"
+    },
+    {
+      "table_name": "helpdesk_ticket_comments",
+      "conname": "helpdesk_ticket_comments_ticket_id_foreign",
+      "column_name": "ticket_id"
+    },
+    {
+      "table_name": "helpdesk_tickets",
+      "conname": "helpdesk_tickets_category_id_foreign",
+      "column_name": "category_id"
+    },
+    {
+      "table_name": "intraday_activities",
+      "conname": "intraday_activities_activity_type_id_foreign",
+      "column_name": "activity_type_id"
+    },
+    {
+      "table_name": "jats_panels",
+      "conname": "jats_panels_case_id_foreign",
+      "column_name": "case_id"
+    },
+    {
+      "table_name": "kinship_declarations",
+      "conname": "kinship_declarations_related_employee_id_foreign",
+      "column_name": "related_employee_id"
+    },
+    {
+      "table_name": "knowledge_article_queue",
+      "conname": "knowledge_article_queue_queue_id_foreign",
+      "column_name": "queue_id"
+    },
+    {
+      "table_name": "knowledge_article_tag",
+      "conname": "knowledge_article_tag_tag_id_foreign",
+      "column_name": "tag_id"
+    },
+    {
+      "table_name": "knowledge_article_versions",
+      "conname": "knowledge_article_versions_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "knowledge_articles",
+      "conname": "knowledge_articles_category_id_foreign",
+      "column_name": "category_id"
+    },
+    {
+      "table_name": "knowledge_articles",
+      "conname": "knowledge_articles_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "knowledge_articles",
+      "conname": "knowledge_articles_directory_unit_id_foreign",
+      "column_name": "directory_unit_id"
+    },
+    {
+      "table_name": "knowledge_articles",
+      "conname": "knowledge_articles_updated_by_foreign",
+      "column_name": "updated_by"
+    },
+    {
+      "table_name": "leave_request_approvals",
+      "conname": "leave_request_approvals_approver_id_foreign",
+      "column_name": "approver_id"
+    },
+    {
+      "table_name": "leave_request_approvals",
+      "conname": "leave_request_approvals_leave_request_id_foreign",
+      "column_name": "leave_request_id"
+    },
+    {
+      "table_name": "news",
+      "conname": "news_author_id_foreign",
+      "column_name": "author_id"
+    },
+    {
+      "table_name": "organizational_unit_responsibilities",
+      "conname": "organizational_unit_responsibilities_assigned_by_foreign",
+      "column_name": "assigned_by"
+    },
+    {
+      "table_name": "overtime_requests",
+      "conname": "overtime_requests_approved_by_foreign",
+      "column_name": "approved_by"
+    },
+    {
+      "table_name": "performance_evaluations",
+      "conname": "performance_evaluations_evaluator_id_foreign",
+      "column_name": "evaluator_id"
+    },
+    {
+      "table_name": "poll_responses",
+      "conname": "poll_responses_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "positions",
+      "conname": "positions_department_id_foreign",
+      "column_name": "department_id"
+    },
+    {
+      "table_name": "quality_calibration_agreement_discrepancies",
+      "conname": "quality_calibration_agreement_discrepancies_calibration_discrep",
+      "column_name": "calibration_discrepancy_id"
+    },
+    {
+      "table_name": "quality_calibration_agreement_stances",
+      "conname": "quality_calibration_agreement_stances_calibration_participant_i",
+      "column_name": "calibration_participant_id"
+    },
+    {
+      "table_name": "quality_calibration_agreement_stances",
+      "conname": "quality_calibration_agreement_stances_recorded_by_foreign",
+      "column_name": "recorded_by"
+    },
+    {
+      "table_name": "quality_calibration_agreements",
+      "conname": "quality_calibration_agreements_recorded_by_foreign",
+      "column_name": "recorded_by"
+    },
+    {
+      "table_name": "quality_calibration_discrepancies",
+      "conname": "quality_calibration_discrepancies_detected_by_foreign",
+      "column_name": "detected_by"
+    },
+    {
+      "table_name": "quality_calibration_discrepancies",
+      "conname": "quality_calibration_discrepancies_resolved_by_foreign",
+      "column_name": "resolved_by"
+    },
+    {
+      "table_name": "quality_calibration_discrepancy_participants",
+      "conname": "quality_calibration_discrepancy_participants_calibration_partic",
+      "column_name": "calibration_participant_id"
+    },
+    {
+      "table_name": "quality_calibration_discussion_entries",
+      "conname": "quality_calibration_discussion_entries_calibration_participant_",
+      "column_name": "calibration_participant_id"
+    },
+    {
+      "table_name": "quality_calibration_log",
+      "conname": "quality_calibration_log_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_calibration_log",
+      "conname": "quality_calibration_log_evaluation_id_foreign",
+      "column_name": "evaluation_id"
+    },
+    {
+      "table_name": "quality_calibration_recommendation_discrepancies",
+      "conname": "quality_calibration_recommendation_discrepancies_calibration_di",
+      "column_name": "calibration_discrepancy_id"
+    },
+    {
+      "table_name": "quality_calibration_recommendations",
+      "conname": "quality_calibration_recommendations_recorded_by_foreign",
+      "column_name": "recorded_by"
+    },
+    {
+      "table_name": "quality_calibration_results",
+      "conname": "quality_calibration_results_generated_by_foreign",
+      "column_name": "generated_by"
+    },
+    {
+      "table_name": "quality_calibration_sessions",
+      "conname": "quality_calibration_sessions_closed_by_foreign",
+      "column_name": "closed_by"
+    },
+    {
+      "table_name": "quality_calibration_sessions",
+      "conname": "quality_calibration_sessions_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_calibration_sessions",
+      "conname": "quality_calibration_sessions_form_version_id_foreign",
+      "column_name": "form_version_id"
+    },
+    {
+      "table_name": "quality_coaching_commitments",
+      "conname": "quality_coaching_commitments_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_coaching_session_criteria",
+      "conname": "quality_coaching_session_criteria_evaluation_score_id_foreign",
+      "column_name": "evaluation_score_id"
+    },
+    {
+      "table_name": "quality_coaching_session_follow_ups",
+      "conname": "quality_coaching_session_follow_ups_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "quality_coaching_session_red_flags",
+      "conname": "quality_coaching_session_red_flags_red_flag_criteria_id_foreign",
+      "column_name": "red_flag_criteria_id"
+    },
+    {
+      "table_name": "quality_coaching_sessions",
+      "conname": "quality_coaching_sessions_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_commitment_progress_entries",
+      "conname": "quality_commitment_progress_entries_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "quality_evaluation_red_flags",
+      "conname": "quality_evaluation_red_flags_red_flag_criteria_id_foreign",
+      "column_name": "red_flag_criteria_id"
+    },
+    {
+      "table_name": "quality_evaluation_scores",
+      "conname": "quality_evaluation_scores_criteria_version_id_foreign",
+      "column_name": "criteria_version_id"
+    },
+    {
+      "table_name": "quality_evaluations",
+      "conname": "quality_evaluations_assigned_to_foreign",
+      "column_name": "assigned_to"
+    },
+    {
+      "table_name": "quality_evaluations",
+      "conname": "quality_evaluations_form_version_id_foreign",
+      "column_name": "form_version_id"
+    },
+    {
+      "table_name": "quality_evaluations",
+      "conname": "quality_evaluations_reopened_by_foreign",
+      "column_name": "reopened_by"
+    },
+    {
+      "table_name": "quality_evaluator_assignments",
+      "conname": "quality_evaluator_assignments_assigned_by_user_id_foreign",
+      "column_name": "assigned_by_user_id"
+    },
+    {
+      "table_name": "quality_feedback",
+      "conname": "quality_feedback_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_feedback",
+      "conname": "quality_feedback_evaluation_id_foreign",
+      "column_name": "evaluation_id"
+    },
+    {
+      "table_name": "quality_form_criteria",
+      "conname": "quality_form_criteria_criteria_version_id_foreign",
+      "column_name": "criteria_version_id"
+    },
+    {
+      "table_name": "quality_form_red_flags",
+      "conname": "quality_form_red_flags_red_flag_criteria_id_foreign",
+      "column_name": "red_flag_criteria_id"
+    },
+    {
+      "table_name": "quality_form_versions",
+      "conname": "quality_form_versions_published_by_foreign",
+      "column_name": "published_by"
+    },
+    {
+      "table_name": "quality_forms",
+      "conname": "quality_forms_channel_id_foreign",
+      "column_name": "channel_id"
+    },
+    {
+      "table_name": "quality_improvement_plan_evaluations",
+      "conname": "quality_improvement_plan_evaluations_evaluation_id_foreign",
+      "column_name": "evaluation_id"
+    },
+    {
+      "table_name": "quality_improvement_plan_follow_ups",
+      "conname": "quality_improvement_plan_follow_ups_user_id_foreign",
+      "column_name": "user_id"
+    },
+    {
+      "table_name": "quality_improvement_plan_sessions",
+      "conname": "quality_improvement_plan_sessions_coaching_session_id_foreign",
+      "column_name": "coaching_session_id"
+    },
+    {
+      "table_name": "quality_improvement_plans",
+      "conname": "quality_improvement_plans_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "quality_improvement_verifications",
+      "conname": "quality_improvement_verifications_evaluation_id_foreign",
+      "column_name": "evaluation_id"
+    },
+    {
+      "table_name": "quality_improvement_verifications",
+      "conname": "quality_improvement_verifications_verified_by_foreign",
+      "column_name": "verified_by"
+    },
+    {
+      "table_name": "quality_interactions",
+      "conname": "quality_interactions_created_by_user_id_foreign",
+      "column_name": "created_by_user_id"
+    },
+    {
+      "table_name": "quality_interactions",
+      "conname": "quality_interactions_file_id_foreign",
+      "column_name": "file_id"
+    },
+    {
+      "table_name": "quality_interactions",
+      "conname": "quality_interactions_manual_interaction_id_foreign",
+      "column_name": "manual_interaction_id"
+    },
+    {
+      "table_name": "quality_interactions",
+      "conname": "quality_interactions_queue_id_foreign",
+      "column_name": "queue_id"
+    },
+    {
+      "table_name": "quality_manual_interactions",
+      "conname": "quality_manual_interactions_agent_employee_id_foreign",
+      "column_name": "agent_employee_id"
+    },
+    {
+      "table_name": "quality_manual_interactions",
+      "conname": "quality_manual_interactions_file_id_foreign",
+      "column_name": "file_id"
+    },
+    {
+      "table_name": "quality_manual_interactions",
+      "conname": "quality_manual_interactions_queue_id_foreign",
+      "column_name": "queue_id"
+    },
+    {
+      "table_name": "quality_queue_configurations",
+      "conname": "quality_queue_configurations_form_version_id_foreign",
+      "column_name": "form_version_id"
+    },
+    {
+      "table_name": "quality_queue_criteria",
+      "conname": "quality_queue_criteria_criteria_version_id_foreign",
+      "column_name": "criteria_version_id"
+    },
+    {
+      "table_name": "queue_skills",
+      "conname": "queue_skills_skill_id_foreign",
+      "column_name": "skill_id"
+    },
+    {
+      "table_name": "role_has_permissions",
+      "conname": "role_has_permissions_role_id_foreign",
+      "column_name": "role_id"
+    },
+    {
+      "table_name": "rotation_records",
+      "conname": "rotation_records_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "rotation_records",
+      "conname": "rotation_records_organizational_unit_id_foreign",
+      "column_name": "organizational_unit_id"
+    },
+    {
+      "table_name": "schedule_exceptions",
+      "conname": "schedule_exceptions_absence_reason_code_id_foreign",
+      "column_name": "absence_reason_code_id"
+    },
+    {
+      "table_name": "schedule_exceptions",
+      "conname": "schedule_exceptions_created_by_foreign",
+      "column_name": "created_by"
+    },
+    {
+      "table_name": "scheduled_activity_definitions",
+      "conname": "scheduled_activity_definitions_activity_type_id_foreign",
+      "column_name": "activity_type_id"
+    },
+    {
+      "table_name": "shift_swap_approvals",
+      "conname": "shift_swap_approvals_approver_id_foreign",
+      "column_name": "approver_id"
+    },
+    {
+      "table_name": "shift_swap_approvals",
+      "conname": "shift_swap_approvals_shift_swap_request_id_foreign",
+      "column_name": "shift_swap_request_id"
+    },
+    {
+      "table_name": "shoutouts",
+      "conname": "shoutouts_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "skill_history",
+      "conname": "skill_history_changed_by_foreign",
+      "column_name": "changed_by"
+    },
+    {
+      "table_name": "skill_history",
+      "conname": "skill_history_employee_skill_id_foreign",
+      "column_name": "employee_skill_id"
+    },
+    {
+      "table_name": "team_members",
+      "conname": "team_members_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "teams",
+      "conname": "teams_supervisor_id_foreign",
+      "column_name": "supervisor_id"
+    },
+    {
+      "table_name": "training_records",
+      "conname": "training_records_certified_by_foreign",
+      "column_name": "certified_by"
+    },
+    {
+      "table_name": "uploaded_files",
+      "conname": "uploaded_files_agent_call_performance_id_foreign",
+      "column_name": "agent_call_performance_id"
+    },
+    {
+      "table_name": "uploaded_files",
+      "conname": "uploaded_files_uploaded_by_foreign",
+      "column_name": "uploaded_by"
+    },
+    {
+      "table_name": "user_organizational_scopes",
+      "conname": "user_organizational_scopes_granted_by_foreign",
+      "column_name": "granted_by"
+    },
+    {
+      "table_name": "user_organizational_scopes",
+      "conname": "user_organizational_scopes_revoked_by_foreign",
+      "column_name": "revoked_by"
+    },
+    {
+      "table_name": "weekly_schedule_assignments",
+      "conname": "weekly_schedule_assignments_employee_id_foreign",
+      "column_name": "employee_id"
+    },
+    {
+      "table_name": "weekly_schedule_assignments",
+      "conname": "weekly_schedule_assignments_schedule_id_foreign",
+      "column_name": "schedule_id"
+    },
+    {
+      "table_name": "weekly_team_assignments",
+      "conname": "weekly_team_assignments_schedule_id_foreign",
+      "column_name": "schedule_id"
+    },
+    {
+      "table_name": "weekly_team_assignments",
+      "conname": "weekly_team_assignments_team_id_foreign",
+      "column_name": "team_id"
+    },
+    {
+      "table_name": "workflow_approvals",
+      "conname": "workflow_approvals_approver_id_foreign",
+      "column_name": "approver_id"
+    },
+    {
+      "table_name": "workflow_delegations",
+      "conname": "workflow_delegations_delegate_id_foreign",
+      "column_name": "delegate_id"
+    },
+    {
+      "table_name": "workflow_requests",
+      "conname": "workflow_requests_requester_id_foreign",
+      "column_name": "requester_id"
+    }
+  ]
+}
