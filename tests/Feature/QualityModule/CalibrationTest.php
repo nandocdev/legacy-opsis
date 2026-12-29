@@ -49,5 +49,17 @@ it('adds calibration to an evaluation and updates the score', function () {
         ->and($calibration->score_nuevo)->toBe(95)
         ->and($calibration->obs)->toBe('Recalibrated');
 
+    $conn = DB::connection();
+    $rm = new ReflectionClass($conn);
+    $prop = $rm->getProperty('transactionsManager');
+    $prop->setAccessible(true);
+    $tm = $prop->getValue($conn);
+    $rtm = new ReflectionClass($tm);
+    $ct = $rtm->getProperty('committedTransactions');
+    $ct->setAccessible(true);
+    foreach ($ct->getValue($tm) as $tx) {
+        $tx->executeCallbacks();
+    }
+
     Event::assertDispatched(CalibrationCreated::class);
 });

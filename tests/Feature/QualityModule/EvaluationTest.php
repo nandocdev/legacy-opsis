@@ -81,6 +81,18 @@ it('creates an evaluation and dispatches event', function () {
         'puntaje_obtenido' => 10,
     ]);
 
+    $conn = DB::connection();
+    $rm = new ReflectionClass($conn);
+    $prop = $rm->getProperty('transactionsManager');
+    $prop->setAccessible(true);
+    $tm = $prop->getValue($conn);
+    $rtm = new ReflectionClass($tm);
+    $ct = $rtm->getProperty('committedTransactions');
+    $ct->setAccessible(true);
+    foreach ($ct->getValue($tm) as $tx) {
+        $tx->executeCallbacks();
+    }
+
     Event::assertDispatched(EvaluationCreated::class);
 });
 

@@ -49,5 +49,17 @@ it('adds feedback to an evaluation', function () {
         'evaluation_id' => $evaluation->id,
     ]);
 
+    $conn = DB::connection();
+    $rm = new ReflectionClass($conn);
+    $prop = $rm->getProperty('transactionsManager');
+    $prop->setAccessible(true);
+    $tm = $prop->getValue($conn);
+    $rtm = new ReflectionClass($tm);
+    $ct = $rtm->getProperty('committedTransactions');
+    $ct->setAccessible(true);
+    foreach ($ct->getValue($tm) as $tx) {
+        $tx->executeCallbacks();
+    }
+
     Event::assertDispatched(FeedbackAdded::class);
 });
