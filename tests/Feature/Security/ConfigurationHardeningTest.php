@@ -147,3 +147,37 @@ it('no incluye cuerpos de respuesta en excepciones de CUIC', function () {
             ->and($exception->getMessage())->not->toContain('cuerpo-sensible-cuic');
     }
 });
+
+it('falla cerrado si un reporte CUIC no tiene ID configurado', function () {
+    config()->set('contact-center.cuic', [
+        'base_url' => 'https://cuic.test',
+        'domain' => 'CCX',
+        'username' => 'usuario',
+        'password' => 'secreto',
+        'verify_ssl' => true,
+        'timeout' => 5,
+        'reports' => [
+            'agent_state_transitions' => [
+                'id' => null,
+                'locale' => 'es_PA',
+                'params' => [],
+            ],
+        ],
+    ]);
+
+    Http::fake();
+
+    expect(fn () => app(CuicReportService::class)->executeReport('agent_state_transitions'))
+        ->toThrow(RuntimeException::class, "CUIC: El reporte 'agent_state_transitions' no tiene ID configurado.");
+
+    Http::assertNothingSent();
+});
+
+it('no contacta validación ciudadana si falta la URL base', function () {
+    config()->set('contact-center.citizen_validation.base_url', null);
+
+    Http::fake();
+
+    expect(app(CitizenValidationService::class)->validate('12345678'))->toBeNull();
+    Http::assertNothingSent();
+});
