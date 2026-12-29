@@ -150,7 +150,8 @@ start_one() {
 
     read -r -a args <<< "$cmd"
 
-    nohup "${args[@]}" >> "$LOG_FILE" 2>&1 &
+    # Cierra el fd 9 (lock) en el hijo para no heredar el flock.
+    nohup "${args[@]}" >> "$LOG_FILE" 2>&1 9>&- &
     local pid=$!
 
     printf '%s|%s|%s\n' "$label" "$pid" "$cmd" >> "$PID_FILE"
