@@ -1,0 +1,15 @@
+Sprint 3.3 — Suite completa PostgreSQL y verificación de baseline
+Fecha: 2026-12-29
+Comando: php -d memory_limit=-1 ./vendor/bin/pest --compact --log-junit /tmp/f3s03-junit.xml
+Entorno: APP_ENV=testing, DB_CONNECTION=pgsql, DB_DATABASE=opsis_legacy_testing, QUEUE_CONNECTION=sync, CACHE_STORE=array, SESSION_DRIVER=array
+Resultado: 56 failed, 2 skipped, 2000 passed (6832 assertions), duracion 458.92s, exit=2
+
+Verificacion de baseline:
+php tests/Support/verify-test-baseline.php /tmp/f3s03-junit.xml tests/Support/test-failures-baseline.json
+Resultado: Test baseline: OK | testcases=2058 (min=2058) | failures=56 | skipped=2 | exit=0
+
+Interpretacion:
+- Mismos 56 fallos historicos y 2 skips documentados en F3-S01 (0 fallos nuevos).
+- 10 pruebas nuevas de CI/baseline incluidas y pasando.
+- tests/Arch (391 pruebas) incluido en la suite completa; el job architecture tambien lo ejecuta de forma explicita.
+- El gate falla si aparece un fallo/skip nuevo o si se ejecutan menos de 2058 testcases.

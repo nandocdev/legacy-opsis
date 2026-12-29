@@ -1,6 +1,6 @@
 # ADR-F0-16: Entorno de pruebas PostgreSQL y CI
 
-- **Estado:** Aceptado (alcance PostgreSQL/phpunit/CI/colas; lockfiles y `tests/Arch` quedan en F3.2/F3.3)
+- **Estado:** Aceptado (alcance PostgreSQL/phpunit/CI/colas; lockfiles y gates completos en F3.2/F3.3 — ver ADR-F0-17)
 - **Fecha:** 2026-12-29
 - **Área:** Calidad / CI / Testing
 - **Relacionado con:** H-F0S01-01, H-F0S01-03, H-F0S02-03, H-F0S02-04, `docs/roadmap/F3-S01-entorno-pruebas.md`
@@ -21,7 +21,7 @@
 4. **`.env.example` y Composer:** `.env.example` pasa a PostgreSQL (`DB_CONNECTION=pgsql`, host/puerto/base/usuario) y el script `composer test` usa `memory_limit=-1`.
 5. **Ciclo de vida de tests unificado:** se eliminó `RefreshDatabase` de los 11 archivos que lo usaban; todos usan `Tests\TestCase` (migración única + `RolesAndPermissionsSeeder` + transacción), evitando que se borren roles/permisos.
 6. **Colas en pruebas:** `QUEUE_CONNECTION=sync` y `QUEUE_AFTER_COMMIT=true`; las pruebas de entorno verifican motor PostgreSQL real, base de testing y persistencia de roles/permisos.
-7. **Lockfiles (`composer.lock`/`package-lock.json`):** no se cambia su política en este sprint; queda en F3.3.
+7. **Lockfiles (`composer.lock`/`package-lock.json`):** no se cambia su política en este sprint; queda resuelto en F3.3 (ADR-F0-17: lockfiles versionados, `composer install`/`npm ci`, matriz PHP 8.4/8.5).
 
 ## Consecuencias
 
