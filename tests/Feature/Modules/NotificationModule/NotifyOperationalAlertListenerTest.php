@@ -34,7 +34,7 @@ function makeAlertEvent(AlertRule $rule, ?Employee $employee = null): AlertEvent
 {
     return AlertEvent::create([
         'alert_rule_id' => $rule->id,
-        'employee_id' => $employee?->user_id,
+        'employee_id' => $employee?->id,
         'source' => 'test',
         'message' => 'Alerta de prueba',
         'level' => 'warning',
