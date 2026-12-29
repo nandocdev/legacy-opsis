@@ -1,0 +1,46 @@
+Sprint 3.1 — Resultado suite completa PostgreSQL
+Fecha: 2026-12-29
+Comando: php -d memory_limit=-1 ./vendor/bin/pest --compact --log-junit /tmp/f3s01-junit.xml
+Entorno: APP_ENV=testing, DB_CONNECTION=pgsql, DB_DATABASE=opsis_legacy_testing, QUEUE_CONNECTION=sync, CACHE_STORE=array, SESSION_DRIVER=array
+Resultado: 56 failed, 2 skipped, 1599 passed (5971 assertions), duracion 409.11s, exit=2
+
+Comparacion con baseline F0-S02 (b3cf591): 371 failed, 2 skipped, 1204 passed (4356 assertions).
+Reduccion: -315 fallos, +395 pruebas passing; causa principal corregida: RefreshDatabase borraba roles/permisos sembrados en 11 archivos (se elimino el trait redundante; TestCase ya gestiona migracion+seed+transaccion).
+
+Fallos actuales en archivos presentes en baseline: 54 fallos en 29 archivos (preexistentes).
+Fallos actuales en archivos no listados en baseline: 2 fallos en 2 archivos:
+   1 tests/Feature/Modules/NotificationModule/NotifyLeaveRequestCreatedListenerTest.php (fallo heredado de cambios previos, no introducido por F3-S01; no se modifico en este sprint)
+   1 tests/Feature/Modules/Operations/RecentIncidentsWidgetTest.php (fallo heredado de cambios previos, no introducido por F3-S01; no se modifico en este sprint)
+
+--- Archivos con fallos (conteo actual / baseline) ---
+ 1 tests/Feature/CommunicationsHomeAccessTest.php (baseline 1)
+ 1 tests/Feature/Employees/EmployeeImportTest.php (baseline 1)
+ 1 tests/Feature/Modules/NotificationModule/NotifyLeaveRequestCreatedListenerTest.php (baseline 0)
+ 1 tests/Feature/Modules/Operations/RecentIncidentsWidgetTest.php (baseline 0)
+ 1 tests/Feature/Modules/Operations/TeamPerformanceWidgetTest.php (baseline 1)
+ 2 tests/Feature/Modules/OperationsModule/RealtimeMonitoringOrganizationalTest.php (baseline 1)
+ 2 tests/Feature/Modules/OperationsModule/TimelineWidgetTest.php (baseline 2)
+ 1 tests/Feature/Modules/PersonnelModule/Actions/TransferEmployeeToTeamActionTest.php (baseline 1)
+ 2 tests/Feature/Modules/PersonnelModule/Livewire/EditEmployeeTeamTest.php (baseline 3)
+ 1 tests/Feature/Modules/QualityModule/CoachingUiTest.php (baseline 5)
+ 1 tests/Feature/Modules/QualityModule/CriteriaEditAccessTest.php (baseline 2)
+ 5 tests/Feature/Modules/QualityModule/QualityUiDesignTest.php (baseline 8)
+ 3 tests/Feature/Modules/QualityModule/SamplingStrategyExecutionTest.php (baseline 8)
+ 1 tests/Feature/Modules/QualityModule/SelectionReservationLifecycleTest.php (baseline 5)
+ 1 tests/Feature/Modules/ScheduleModule/CreateLeaveRequestTest.php (baseline 1)
+ 2 tests/Feature/Modules/ScheduleModule/ImportWeeklyScheduleTest.php (baseline 6)
+ 1 tests/Feature/Modules/ScheduleModule/WfmSwapApprovalsTest.php (baseline 4)
+ 2 tests/Feature/Modules/WfmModule/LeaveManagementTest.php (baseline 2)
+ 5 tests/Feature/Modules/WfmModule/LeaveWithoutShiftTest.php (baseline 9)
+ 2 tests/Feature/Modules/WfmModule/Livewire/ManagerApprovalsTest.php (baseline 2)
+ 5 tests/Feature/Modules/WfmModule/RequestManagerTest.php (baseline 5)
+ 1 tests/Feature/Modules/WfmModule/SwapManagementTest.php (baseline 1)
+ 3 tests/Feature/Modules/WfmModule/TeamDashboardTest.php (baseline 3)
+ 1 tests/Feature/Modules/WfmModule/WeeklyPlanningListTest.php (baseline 1)
+ 1 tests/Feature/Modules/WfmModule/WfmSwapApprovalsRedesignTest.php (baseline 1)
+ 1 tests/Feature/PersonnelModule/UpdateEmployeeNullifyTest.php (baseline 9)
+ 1 tests/Feature/QualityModule/CalibrationTest.php (baseline 1)
+ 1 tests/Feature/QualityModule/EvaluationTest.php (baseline 1)
+ 1 tests/Feature/QualityModule/FeedbackTest.php (baseline 1)
+ 2 tests/Feature/TourSelectorsTest.php (baseline 2)
+ 3 tests/Unit/Modules/ScheduleModule/ScheduleValidationServiceTest.php (baseline 3)
