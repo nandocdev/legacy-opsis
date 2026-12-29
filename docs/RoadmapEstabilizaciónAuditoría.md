@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Sprint 2.1 completado** (FK `alert_events.employee_id`, auditoría FKs/UNIQUE/índices/EXCLUDE, matriz de propiedad) y **Sprint 2.2 completado** (unicidad attendance, concurrencia Forecast, firstOrCreate y aprobaciones). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 2 — Sprint 2.3 (Transacciones e idempotencia)** y cierre de aceptación SBC cuando esté disponible.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Sprints 2.1, 2.2 y 2.3 completados** (integridad referencial/restricciones, concurrencia/duplicidad y transacciones/idempotencia). **Fase 2 cerrada.** HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 3 — Sprint 3.1 (Entorno de pruebas)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -182,15 +182,18 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 2.3 — Transacciones e idempotencia**
 
-- [ ] Auditar Actions que ejecutan escrituras múltiples.
-- [ ] Incorporar transacciones en operaciones no atómicas.
-- [ ] Revisar `ReconcileEmployeeAttendanceAction`.
-- [ ] Revisar `ProcessShiftSwapAction` y sus efectos.
-- [ ] Garantizar idempotencia en importaciones y sincronizaciones.
-- [ ] Revisar operaciones de aprobación y rechazo.
-- [ ] Separar mutaciones de negocio de efectos externos.
-- [ ] Aplicar `afterCommit` en listeners y trabajos asíncronos.
-- [ ] Revisar la configuración `after_commit` de las colas.
+- [x] Auditar Actions que ejecutan escrituras múltiples. (candidatos D-07 + aprobaciones/imports/sync revisados)
+- [x] Incorporar transacciones en operaciones no atómicas. (`ImportEmployeesAction`, `ImportUccxInboundAction`, `SyncTeamsWithCiscoAction`, `ReorderQueueCriteriaAction`, `ResetUserPassword`, `ReconcileEmployeeAttendanceAction`)
+- [x] Revisar `ReconcileEmployeeAttendanceAction`. (transacción + efectos post-commit; evento único)
+- [x] Revisar `ProcessShiftSwapAction` y sus efectos. (`processed_at`/`processed_by_user_id`, snapshot en todos los días, listener síncrono idempotente)
+- [x] Garantizar idempotencia en importaciones y sincronizaciones. (pruebas de doble ejecución UCCX, CSQ realtime y equipos Cisco)
+- [x] Revisar operaciones de aprobación y rechazo. (locks 2.2 + eventos después de transacción)
+- [x] Separar mutaciones de negocio de efectos externos. (efectos post-commit y colas after_commit)
+- [x] Aplicar `afterCommit` en listeners y trabajos asíncronos. (17 listeners + config global)
+- [x] Revisar la configuración `after_commit` de las colas. (`QUEUE_AFTER_COMMIT=true` por defecto en conexiones persistentes)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F2-S03-transacciones-idempotencia.md` y `docs/adr/ADR-F0-11-politica-transaccional-efectos-externos.md`.
+**Observación:** `EmployeeImportTest` conserva su fallo preexistente de línea base F0-S02 (fixture sin unidad organizacional); no relacionado con el sprint.
 
 **Criterio de salida:** invariantes críticas protegidas tanto en Application como en PostgreSQL.
 
@@ -448,4 +451,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Sprint 2.1 y Sprint 2.2 cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.3 (Transacciones e idempotencia)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Sprints 2.1–2.3 cerrados (Fase 2 completada). Siguiente ejecución: **Fase 3 — Sprint 3.1 (Entorno de pruebas)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
