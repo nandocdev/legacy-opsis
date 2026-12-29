@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado** (R1 idempotencia concurrente, R2 contrato de firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue) y **HMAC-01 completado**. HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas** hasta coordinación con el equipo SBC. Evidencias en `docs/roadmap/`; siguiente paso recomendado: cerrar aceptación SBC y luego Fase 2 — Sprint 2.1.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado** y **Sprint 2.1 completado** (FK `alert_events.employee_id`, auditoría FKs/UNIQUE/índices/EXCLUDE, matriz de propiedad). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 2 — Sprint 2.2 (Concurrencia y duplicidad)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -154,14 +154,17 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 2.1 — Integridad referencial y restricciones**
 
-- [ ] Corregir la FK de `alert_events.employee_id`.
-- [ ] Revisar las relaciones Eloquent afectadas.
-- [ ] Auditar FKs entre módulos.
-- [ ] Revisar restricciones `UNIQUE`.
-- [ ] Revisar índices compuestos y parciales.
-- [ ] Revisar restricciones PostgreSQL `EXCLUDE`.
-- [ ] Identificar tablas sin restricciones para sus invariantes de negocio.
-- [ ] Documentar la propiedad de cada tabla y relación cross-module.
+- [x] Corregir la FK de `alert_events.employee_id`. (migración a `employees(id)` + backfill no destructivo, ADR-F0-08)
+- [x] Revisar las relaciones Eloquent afectadas. (`AlertEvent::employee()`, listener simplificado, fixture de test actualizado)
+- [x] Auditar FKs entre módulos. (393 FKs, 209 cross-module en 35 pares; matriz documentada)
+- [x] Revisar restricciones `UNIQUE`. (162 índices únicos, 25 parciales; hallazgos D-04/D-02/D-05 trasladados a F2-S02)
+- [x] Revisar índices compuestos y parciales. (25 parciales validados; 199 columnas FK sin índice inventariadas)
+- [x] Revisar restricciones PostgreSQL `EXCLUDE`. (4 existentes validadas; candidatos documentados para F2-S02)
+- [x] Identificar tablas sin restricciones para sus invariantes de negocio. (15 tablas clasificadas)
+- [x] Documentar la propiedad de cada tabla y relación cross-module. (`docs/architecture/data-ownership-matrix.md` + `schema-audit.json`)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F2-S01-integridad-referencial-restricciones.md`, `docs/architecture/data-ownership-matrix.md`, `docs/roadmap/evidence/F2-S01/schema-audit.json` y `docs/adr/ADR-F0-08-alert-events-employee-fk.md`.
+**Pendientes derivados:** F2-S02 (`forecast_groups` unique, `forecast_versions` lock/secuencia, `attendance_incidents` cardinalidad, EXCLUDE/unicidad de catálogos y evaluar índices FK), F2-S03 (transacciones/idempotencia restantes) y F4 (209 FKs cross-module).
 
 ### **Sprint 2.2 — Concurrencia y duplicidad**
 
@@ -442,4 +445,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3 y bloque de hardening F1-H cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.1 (Integridad referencial y restricciones)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H y Sprint 2.1 cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.2 (Concurrencia y duplicidad)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
