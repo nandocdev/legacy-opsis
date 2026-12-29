@@ -75,10 +75,11 @@ Resultados (ejecución secuencial contra PostgreSQL de pruebas):
 - `vendor/bin/pint --dirty --format agent` → OK.
 - `git diff --check` → sin errores.
 
-## 4. Riesgos y pendientes
+## 4. Riesgos y pendientes (deuda explícita — bloque F1-H)
 
-- **D-08/D-10 (F2):** constraint único de `call_records.cisco_call_id` para idempotencia concurrente de `start`.
-- **ADR-F0-07:** contrato fail-closed implementado para Cisco; queda ratificar en ADR y trasladar el esquema de firma a la integración/configuración real de Cisco antes del despliegue.
+- **R1 — Idempotencia concurrente (alta, D-08/D-10):** `lockForUpdate()` no sustituye un constraint único. Sin `UNIQUE(call_records.cisco_call_id)`, dos solicitudes concurrentes pueden intentar crear el mismo registro. La siguiente intervención debe incluir: migración con constraint único, identificación y resolución de duplicados históricos, manejo de violaciones de unicidad y prueba concurrente con dos solicitudes simultáneas. **No declarar idempotencia concurrente garantizada hasta cerrar esto.**
+- **R2 — Contrato criptográfico Cisco (ADR-F0-07):** HMAC-SHA256 sobre cuerpo crudo es técnicamente razonable, pero falta ratificar que corresponde al protocolo real del producto Cisco integrado. Los tests propios no demuestran interoperabilidad con Cisco; ajustar si el protocolo oficial difiere.
+- **R3 — Configuración operativa / pre-despliegue:** verificar `CISCO_WEBHOOK_IPS`, `CISCO_WEBHOOK_SECRET`, `CUIC_REPORT_*`, banderas `*_VERIFY_SSL` y certificados TLS. Una configuración incompleta no debe convertir la integración en permisiva (el código mantiene fail-closed; validar en despliegue).
 - **ADR-F0-05:** 2FA obligatorio sigue como decisión operativa pendiente (fuera de este sprint).
 - Varios componentes Livewire muestran `getMessage()` al usuario; no se tocaron por alcance. Los riesgos de logs/excepciones de integraciones críticas sí quedaron contenidos.
 - El contenido de `storage/logs` y trazas de excepciones del framework no se exponen al cliente cuando `APP_DEBUG=false` (guardia añadida en producción).

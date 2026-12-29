@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados. Siguiente paso: Fase 2 — Sprint 2.1 (Integridad referencial y restricciones). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados. **Bloque de hardening F1-H pendiente antes de avanzar a trabajo funcional/UX/UI:** idempotencia concurrente `call_records.cisco_call_id` (R1), ratificación del protocolo de firma Cisco (R2), decisión operativa 2FA (ADR-F0-05) y checklist pre-despliegue (R3). Evidencias en `docs/roadmap/`; hallazgos abiertos y decisiones pendientes en `docs/roadmap/F0-S03-consolidacion-hallazgos.md` y `docs/roadmap/F0-S03-decisiones-pendientes.md`.
 
 ## **Vista general del roadmap**
 
@@ -119,10 +119,23 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 - [x] Corregir `Model::preventLazyLoading()` para que su comportamiento dependa del entorno. (`! isProduction()` + guardia de `app.debug` en producción)
 - [x] Revisar exposición de información sensible en logs y excepciones. (cuerpos HTTP/PII redactados en Webex, CUIC, Finesse y validación ciudadana)
 
-**Estado:** completado. Evidencia: `docs/roadmap/F1-S03-integraciones-configuracion-segura.md`.
-**Pendientes derivados:** constraint único de `call_records.cisco_call_id` para idempotencia concurrente (D-08/D-10, Fase 2); ratificación ADR-F0-07 y configuración real de firma Cisco en despliegue; ADR-F0-05 (2FA) sigue abierto.
+**Estado:** completado funcionalmente. Evidencia: `docs/roadmap/F1-S03-integraciones-configuracion-segura.md`.
+**Deuda explícita derivada (no cerrar como resuelta hasta ejecutar F1-H):**
+- **R1 — Idempotencia concurrente (prioridad alta):** `lockForUpdate()` no sustituye un constraint único. Falta `UNIQUE(call_records.cisco_call_id)`, detección/resolución de duplicados históricos, manejo de violaciones de unicidad y prueba concurrente con dos solicitudes simultáneas. No declarar idempotencia concurrente garantizada (D-08/D-10).
+- **R2 — Contrato criptográfico Cisco:** HMAC-SHA256 sobre cuerpo crudo es una implementación técnicamente razonable, pero falta ratificar que corresponde al protocolo real del producto Cisco integrado (ADR-F0-07). Los tests propios no validan interoperabilidad con Cisco.
+- **R3 — Configuración operativa:** el despliegue debe verificar variables de entorno (`CISCO_WEBHOOK_IPS`, `CISCO_WEBHOOK_SECRET`, `CUIC_REPORT_*`, banderas `*_VERIFY_SSL`) y certificados TLS. Una configuración incompleta nunca debe convertirse en una integración permisiva.
+- **ADR-F0-05:** decisión pendiente sobre activación operativa de 2FA.
 
 **Criterio de salida:** los riesgos críticos de seguridad están corregidos y cuentan con pruebas de regresión.
+
+### **Bloque de hardening F1-H — Pendientes de cierre antes de trabajo funcional/UX/UI**
+
+> No mezclar este bloque con el siguiente sprint funcional de UX/UI. Debe cerrarse o aprobarse explícitamente antes de avanzar.
+
+- [ ] **H-F1S03-01 (R1, prioridad alta):** migración `UNIQUE(call_records.cisco_call_id)`, identificación/resolución de duplicados históricos, manejo de violaciones de unicidad en `CreateCallRecordAction` y prueba de concurrencia con dos solicitudes simultáneas (D-08/D-10).
+- [ ] **H-F1S03-02 (R2):** ratificar ADR-F0-07 con el protocolo/firma oficial del producto Cisco integrado y ajustar verificador/pruebas a ese contrato real.
+- [ ] **H-F1S03-03:** decisión operativa ADR-F0-05 sobre activación de 2FA y plan de enrolamiento.
+- [ ] **H-F1S03-04 (R3):** checklist pre-despliegue de secretos, variables de entorno, certificados TLS y verificación de que configuración incompleta mantiene comportamiento fail-closed.
 
 ## **Fase 2 — Integridad y consistencia de datos**
 
@@ -418,4 +431,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Fase 1 cerrada (Sprints 1.1–1.3). Siguiente ejecución: **Fase 2 — Sprint 2.1 (Integridad referencial y restricciones)**.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3 completados en alcance funcional. Siguiente ejecución recomendada: **Bloque de hardening F1-H** (R1 idempotencia concurrente, R2 firma Cisco, ADR-F0-05 2FA, R3 checklist pre-despliegue) antes de Fase 2 o cualquier sprint funcional/UX/UI.
