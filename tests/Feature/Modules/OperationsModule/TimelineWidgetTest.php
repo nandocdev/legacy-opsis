@@ -54,16 +54,16 @@ it('renders today persisted alert events chronologically with level colors', fun
     Livewire::test(TimelineWidget::class, ['selectedDate' => $this->today->toDateString()])
         ->assertStatus(200)
         ->assertSeeInOrder(['10:05', 'Descanso excedido Agente Y', '09:15', 'Agente X fuera de adherencia 6 min'])
-        ->assertSee('bg-red-500', false)
-        ->assertSee('bg-yellow-500', false)
+        ->assertSee('bg-rose-500', false)
+        ->assertSee('bg-amber-500', false)
         ->assertDontSee('Evento de ayer')
-        ->assertDontSee('Sin eventos relevantes');
+        ->assertDontSee('Sin eventos operativos registrados para la fecha.');
 });
 
 it('shows the empty state when no events exist for the selected date', function () {
     Livewire::test(TimelineWidget::class, ['selectedDate' => $this->today->toDateString()])
         ->assertStatus(200)
-        ->assertSee('Sin eventos relevantes');
+        ->assertSee('Sin eventos operativos registrados para la fecha.');
 });
 
 it('falls back to the rule label when the event has no message', function () {
