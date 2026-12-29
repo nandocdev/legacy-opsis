@@ -167,6 +167,7 @@ return [
     |
     */
 
+    // Decisión operativa y plan de enrolamiento: docs/adr/ADR-F0-05-politica-2fa.md
     'enforce_two_factor' => env('FORCE_TWO_FACTOR', false),
 
 ];
