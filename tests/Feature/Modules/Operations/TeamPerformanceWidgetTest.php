@@ -27,7 +27,7 @@ class TeamPerformanceWidgetTest extends TestCase
 
         Livewire::test(TeamPerformanceWidget::class, ['selectedDate' => '2026-08-06'])
             ->assertStatus(200)
-            ->assertSee('Sin métricas para la fecha seleccionada')
+            ->assertSee('Sin métricas de equipos')
             ->assertDontSee('Colas A');
     }
 
@@ -55,6 +55,6 @@ class TeamPerformanceWidgetTest extends TestCase
             ->assertSee('Colas B')
             ->assertSee('85.5%')
             ->assertSee('90%')
-            ->assertDontSee('Sin métricas para la fecha seleccionada');
+            ->assertDontSee('Sin métricas de equipos');
     }
 }
