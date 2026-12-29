@@ -9,7 +9,7 @@ it('renders communications home in guest read only mode', function () {
 
     $response->assertOk()
         ->assertSee('Noticias Internas')
-        ->assertSee('Oficial de Comunicaciones')
+        ->assertSee('Comunicación oficial')
         ->assertSee('Comunidad');
 });
 
