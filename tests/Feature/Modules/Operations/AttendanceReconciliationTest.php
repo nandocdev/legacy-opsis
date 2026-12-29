@@ -11,8 +11,10 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
+use App\Shared\Events\AttendanceIncidentRegistered;
 use Carbon\Carbon;
 use Database\Seeders\IncidentTypeSeeder;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class AttendanceReconciliationTest extends TestCase
@@ -25,6 +27,8 @@ class AttendanceReconciliationTest extends TestCase
 
     public function test_it_creates_late_incident_when_employee_is_late(): void
     {
+        Event::fake([AttendanceIncidentRegistered::class]);
+
         // Fijar fecha: Lunes 2026-05-11
         $date = Carbon::parse('2026-05-11');
         Carbon::setTestNow($date->copy()->setTime(19, 0, 0));
@@ -74,10 +78,12 @@ class AttendanceReconciliationTest extends TestCase
 
         $incident = AttendanceIncident::first();
         $this->assertEquals('LATE', $incident->type->code);
+        Event::assertDispatchedTimes(AttendanceIncidentRegistered::class, 1);
 
         // Re-ejecución idempotente: no duplica ni vuelve a notificar/disparar.
         $action->execute($employee, $date);
         $this->assertDatabaseCount('attendance_incidents', 1);
+        Event::assertDispatchedTimes(AttendanceIncidentRegistered::class, 1);
     }
 
     public function test_it_creates_absent_incident_when_no_marks_found(): void

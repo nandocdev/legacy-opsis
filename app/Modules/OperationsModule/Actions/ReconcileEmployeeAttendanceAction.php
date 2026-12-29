@@ -14,13 +14,15 @@ use App\Shared\Enums\NotificationType;
 use App\Shared\Events\AttendanceIncidentRegistered;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
  * Acción para reconciliar la asistencia de un empleado y generar incidentes operativos.
  *
  * [RIESGOS]
- * - Duplicidad de incidentes: Se mitiga buscando por employee_id, date y type.
+ * - Duplicidad de incidentes: mitigada por UNIQUE(employee_id, incident_type_id, incident_date)
+ *   y firstOrCreate; los efectos se ejecutan solo si la incidencia fue creada.
  * - Falsos positivos: Depende de la calidad de datos en ConnectModule (Cisco).
  */
 final class ReconcileEmployeeAttendanceAction
@@ -31,32 +33,36 @@ final class ReconcileEmployeeAttendanceAction
 
     /**
      * Ejecuta la reconciliación para un empleado en una fecha específica.
+     *
+     * @return array<int, string>
      */
     public function execute(EmployeeInterface $employee, CarbonInterface $date): array
     {
         $carbonDate = Carbon::instance($date);
         $performance = $this->performanceAction->execute($employee, $carbonDate);
         $attendance = $performance->attendance;
-        $results = [];
 
-        // 1. Reconciliar Tardanza
-        if ($attendance['status'] === 'tardanza') {
-            $incident = $this->recordIncident(
-                $employee,
-                'LATE',
-                $date,
-                $attendance['scheduled_entry'],
-                $attendance['actual_entry'],
-                "Tardanza detectada automáticamente: {$attendance['diff_minutes']} minutos."
-            );
-            if ($incident) {
-                $results[] = 'LATE';
+        [$results, $createdIncidents] = DB::transaction(function () use ($employee, $date, $attendance): array {
+            $results = [];
+            $createdIncidents = [];
+
+            if ($attendance['status'] === 'tardanza') {
+                $incident = $this->recordIncident(
+                    $employee,
+                    'LATE',
+                    $date,
+                    $attendance['scheduled_entry'],
+                    $attendance['actual_entry'],
+                    "Tardanza detectada automáticamente: {$attendance['diff_minutes']} minutos."
+                );
+
+                if ($incident) {
+                    $results[] = 'LATE';
+                    $createdIncidents[] = $incident;
+                }
             }
-        }
 
-        // 2. Reconciliar Ausencia (Solo si el turno ya debió haber terminado o si es un día pasado)
-        if ($attendance['status'] === 'ausente') {
-            if ($this->shouldMarkAsAbsent($attendance, $date)) {
+            if ($attendance['status'] === 'ausente' && $this->shouldMarkAsAbsent($attendance, $date)) {
                 $incident = $this->recordIncident(
                     $employee,
                     'ABSENT',
@@ -65,10 +71,18 @@ final class ReconcileEmployeeAttendanceAction
                     null,
                     'Ausencia detectada: No se registraron marcas en Cisco para la jornada programada.'
                 );
+
                 if ($incident) {
                     $results[] = 'ABSENT';
+                    $createdIncidents[] = $incident;
                 }
             }
+
+            return [$results, $createdIncidents];
+        });
+
+        foreach ($createdIncidents as $incident) {
+            $this->dispatchIncidentEffects($incident);
         }
 
         return $results;
@@ -110,8 +124,6 @@ final class ReconcileEmployeeAttendanceAction
             return null;
         }
 
-        // La clave única (employee_id, incident_type_id, incident_date) hace
-        // idempotente la creación incluso bajo reconciliaciones concurrentes.
         $incident = AttendanceIncident::firstOrCreate(
             [
                 'employee_id' => $employee->getId(),
@@ -129,12 +141,31 @@ final class ReconcileEmployeeAttendanceAction
             return null;
         }
 
-        // Notificar al empleado
-        $user = User::find($employee->getUserId());
+        return $incident;
+    }
+
+    /**
+     * Efectos externos ejecutados únicamente después del commit de la incidencia.
+     */
+    private function dispatchIncidentEffects(AttendanceIncident $incident): void
+    {
+        $incident->loadMissing(['employee', 'type']);
+        $type = $incident->type;
+
+        if ($type === null) {
+            return;
+        }
+
+        $user = $incident->employee?->user_id
+            ? User::find($incident->employee->user_id)
+            : null;
+
         if ($user) {
+            $incidentDate = $incident->incident_date ?? now();
+
             $dto = new NotificationDTO(
                 title: 'Incidencia registrada',
-                message: "Se ha registrado una incidencia de tipo '{$type->name}' para el día {$date->format('d/m/Y')}.",
+                message: "Se ha registrado una incidencia de tipo '{$type->name}' para el día {$incidentDate->format('d/m/Y')}.",
                 summary: 'Se detectó una incidencia de asistencia.',
                 actionUrl: route('schedules.my-schedule'),
                 icon: 'exclamation-triangle',
@@ -142,17 +173,16 @@ final class ReconcileEmployeeAttendanceAction
                 notificationType: NotificationType::AttendanceIncident->value,
                 facts: [
                     ['label' => 'Tipo', 'value' => $type->name],
-                    ['label' => 'Fecha', 'value' => $date->format('d/m/Y')],
+                    ['label' => 'Fecha', 'value' => $incidentDate->format('d/m/Y')],
                 ],
                 recommendation: 'Si consideras que existe un error, comunícate con tu supervisor.',
                 resourceType: 'attendance_incident',
                 resourceId: (string) $incident->id,
             );
+
             $user->notify(new AttendanceIncidentNotification($dto));
         }
 
-        AttendanceIncidentRegistered::dispatch($incident, $typeCode);
-
-        return $incident;
+        AttendanceIncidentRegistered::dispatch($incident, $type->code);
     }
 }
