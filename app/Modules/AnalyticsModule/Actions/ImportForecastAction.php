@@ -36,6 +36,11 @@ final class ImportForecastAction
                 ],
             );
 
+            $group = ForecastGroup::query()
+                ->whereKey($group->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
             $maxVersion = $group->versions()->max('version_number') ?? 0;
 
             $version = $group->versions()->create([
