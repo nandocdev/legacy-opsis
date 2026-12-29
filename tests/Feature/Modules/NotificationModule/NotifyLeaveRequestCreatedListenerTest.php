@@ -166,7 +166,7 @@ it('integra verticalmente hasta delivered con Webex simulado', function () {
         type: 'cuatrimestral',
         startTime: now()->addDays(7),
         endTime: now()->addDays(9),
-        minutes: 960,
+        minutes: 120,
         reason: 'Vacaciones programadas',
     ), $employee->user_id);
 
