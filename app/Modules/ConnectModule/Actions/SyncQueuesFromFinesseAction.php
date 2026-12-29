@@ -30,7 +30,7 @@ final class SyncQueuesFromFinesseAction
         $this->baseUrl = rtrim((string) ($cfg['base_url'] ?? ''), '/');
         $this->username = (string) ($cfg['username'] ?? '');
         $this->password = (string) ($cfg['password'] ?? '');
-        $this->verifySsl = (bool) ($cfg['verify_ssl'] ?? false);
+        $this->verifySsl = filter_var($cfg['verify_ssl'] ?? true, FILTER_VALIDATE_BOOL);
         $this->timeout = (int) ($cfg['timeout'] ?? 30);
         $this->maxQueueId = (int) ($cfg['max_queue_id'] ?? 100);
     }

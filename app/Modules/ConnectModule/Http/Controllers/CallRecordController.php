@@ -28,12 +28,13 @@ class CallRecordController extends Controller
     {
         $dto = CallStartDTO::fromCiscoWebhook($request->validated());
         $record = $action->execute($dto);
+        $record->loadMissing('queue');
 
         return response()->json([
             'callRecordId' => $record->id,
             'queueName' => $record->queue?->name ?? '',
             'startedAt' => $record->ivr_started_at,
-        ], 201);
+        ], $record->wasRecentlyCreated ? 201 : 200);
     }
 
     public function complete(int $id, CompleteCallRequest $request, CompleteCallRecordAction $action): JsonResponse

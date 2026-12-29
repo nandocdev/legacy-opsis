@@ -10,7 +10,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Auth;
 
-#[Signature('app:login-test-command')]
+#[Signature('app:login-test-command {email : Correo del usuario a probar}')]
 #[Description('Test authentication and route access for communications module')]
 class LoginTestCommand extends Command
 {
@@ -21,18 +21,18 @@ class LoginTestCommand extends Command
     {
         $this->info('Testing authentication and route access...');
 
-        // Find admin user
-        $adminUser = User::where('email', 'yhernandez@css.gob.pa')->first();
+        $email = (string) $this->argument('email');
+        $adminUser = User::where('email', $email)->first();
 
         if (! $adminUser) {
-            $this->error('Admin user not found');
+            $this->error('User not found');
 
             return 1;
         }
 
-        $this->info("Found admin user: {$adminUser->name} ({$adminUser->email})");
+        $this->info("Found user: {$adminUser->name}");
         $this->info('Email verified: '.($adminUser->email_verified_at ? 'Yes' : 'No'));
-        $this->info('Has communications.manage permission: '.($adminUser->hasPermissionTo('communications.manage') ? 'Yes' : 'No'));
+        $this->info('Has communications.manage permission: '.($adminUser->can('communications.manage') ? 'Yes' : 'No'));
 
         // Test authentication
         Auth::login($adminUser);
