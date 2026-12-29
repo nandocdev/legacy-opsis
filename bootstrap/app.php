@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\EnsurePasswordChange;
 use App\Http\Middleware\InjectMenuData;
+use App\Modules\ConnectModule\Http\Middleware\VerifyCiscoWebhook;
 use App\Modules\CoreModule\Http\Middleware\CheckMaintenanceMode;
 use App\Shared\Http\Middleware\EnsureTwoFactor;
 use Illuminate\Foundation\Application;
@@ -33,6 +34,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role_or_permission' => RoleOrPermissionMiddleware::class,
             'force.password' => ForcePasswordChange::class,
             'ensure.2fa' => EnsureTwoFactor::class,
+            'cisco.webhook' => VerifyCiscoWebhook::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

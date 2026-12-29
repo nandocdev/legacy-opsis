@@ -15,20 +15,20 @@ use App\Modules\ConnectModule\Livewire\ListCaseSubtypes;
 use App\Modules\ConnectModule\Livewire\ListChannels;
 use Illuminate\Support\Facades\Route;
 
-Route::middleware(['web'])->group(function () {
+// Webhooks máquina-a-máquina: sin sesión/CSRF del grupo web; autenticación HMAC
+// obligatoria antes de throttle, validación, controller y cualquier escritura.
+Route::middleware(['cisco.webhook', 'throttle:60,1'])->group(function () {
     Route::post('/api/contact-center/calls/start', [CallRecordController::class, 'start'])
-        ->middleware(['throttle:60,1'])
-        ->withoutMiddleware('auth:sanctum')
         ->name('contact-center.call-start');
 
+    Route::put('/api/contact-center/calls/{id}/close', [CallRecordController::class, 'close'])
+        ->name('contact-center.call-close');
+});
+
+Route::middleware(['web'])->group(function () {
     Route::put('/api/contact-center/calls/{id}/complete', [CallRecordController::class, 'complete'])
         ->middleware(['auth'])
         ->name('contact-center.call-complete');
-
-    Route::put('/api/contact-center/calls/{id}/close', [CallRecordController::class, 'close'])
-        ->middleware(['throttle:60,1'])
-        ->withoutMiddleware('auth:sanctum')
-        ->name('contact-center.call-close');
 
     Route::get('/api/contact-center/subtypes', [CallRecordController::class, 'subtypes'])
         ->middleware(['auth'])
