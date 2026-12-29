@@ -110,24 +110,24 @@ final class ReconcileEmployeeAttendanceAction
             return null;
         }
 
-        // Verificar si ya existe un incidente similar para evitar spam
-        $exists = AttendanceIncident::where('employee_id', $employee->getId())
-            ->where('incident_type_id', $type->id)
-            ->whereDate('incident_date', $date->toDateString())
-            ->exists();
+        // La clave única (employee_id, incident_type_id, incident_date) hace
+        // idempotente la creación incluso bajo reconciliaciones concurrentes.
+        $incident = AttendanceIncident::firstOrCreate(
+            [
+                'employee_id' => $employee->getId(),
+                'incident_type_id' => $type->id,
+                'incident_date' => $date->toDateString(),
+            ],
+            [
+                'start_time' => $startTime,
+                'end_time' => $endTime,
+                'admin_comment' => $comment,
+            ],
+        );
 
-        if ($exists) {
+        if (! $incident->wasRecentlyCreated) {
             return null;
         }
-
-        $incident = AttendanceIncident::create([
-            'employee_id' => $employee->getId(),
-            'incident_type_id' => $type->id,
-            'incident_date' => $date->toDateString(),
-            'start_time' => $startTime,
-            'end_time' => $endTime,
-            'admin_comment' => $comment,
-        ]);
 
         // Notificar al empleado
         $user = User::find($employee->getUserId());
