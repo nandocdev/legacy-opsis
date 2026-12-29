@@ -19,6 +19,7 @@ final class RejectLeaveRequestAction
         return DB::transaction(function () use ($leaveId, $approverId, $userId, $comment) {
             $leave = LeaveRequest::where('id', $leaveId)
                 ->where('status', 'pending')
+                ->lockForUpdate()
                 ->firstOrFail();
 
             LeaveRequestApproval::create([

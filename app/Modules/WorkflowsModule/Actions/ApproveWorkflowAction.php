@@ -14,9 +14,19 @@ class ApproveWorkflowAction
     public function execute(WorkflowRequest $workflow, int $approverId, ?string $comment = null): WorkflowRequest
     {
         return DB::transaction(function () use ($workflow, $approverId, $comment) {
-            $approval = $workflow->approvals()
+            $lockedWorkflow = WorkflowRequest::query()
+                ->whereKey($workflow->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedWorkflow->status !== WorkflowStatus::Pending->value) {
+                throw new \RuntimeException('El flujo de aprobación no está pendiente.');
+            }
+
+            $approval = $lockedWorkflow->approvals()
                 ->where('approver_id', $approverId)
                 ->where('status', 'pending')
+                ->lockForUpdate()
                 ->firstOrFail();
 
             $approval->update([
@@ -25,16 +35,16 @@ class ApproveWorkflowAction
                 'decided_at' => now(),
             ]);
 
-            $pendingSteps = $workflow->approvals()
+            $pendingSteps = $lockedWorkflow->approvals()
                 ->where('status', 'pending')
                 ->exists();
 
             if (! $pendingSteps) {
-                $workflow->update(['status' => WorkflowStatus::Approved->value]);
-                event(new WorkflowApproved($workflow));
+                $lockedWorkflow->update(['status' => WorkflowStatus::Approved->value]);
+                event(new WorkflowApproved($lockedWorkflow));
             }
 
-            return $workflow->fresh(['approvals']);
+            return $lockedWorkflow->fresh(['approvals']);
         });
     }
 }
