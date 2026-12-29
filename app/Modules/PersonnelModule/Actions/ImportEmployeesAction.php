@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\Jobs\ProcessEmployeeImportChunkJob;
 use App\Modules\PersonnelModule\Models\EmployeeImportBatch;
 use Illuminate\Bus\Batch;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
 use Throwable;
@@ -17,17 +18,7 @@ class ImportEmployeesAction
 {
     public function execute(ImportEmployeesDTO $dto): EmployeeImportBatch
     {
-        $importBatch = EmployeeImportBatch::query()->create([
-            'original_filename' => $dto->originalFilename,
-            'stored_path' => $dto->storedPath,
-            'status' => 'processing',
-            'chunk_size' => $dto->chunkSize,
-            'created_by' => $dto->createdBy,
-            'started_at' => now(),
-            'errors' => [],
-        ]);
-
-        $jobs = [];
+        $chunks = [];
         $offset = 2;
         $totalRows = 0;
 
@@ -38,58 +29,91 @@ class ImportEmployeesAction
                 continue;
             }
 
-            $jobs[] = new ProcessEmployeeImportChunkJob($importBatch->id, $chunkRows, $offset);
+            $chunks[] = ['rows' => $chunkRows, 'offset' => $offset];
             $chunkCount = count($chunkRows);
             $totalRows += $chunkCount;
             $offset += $chunkCount;
         }
 
-        $importBatch->update(['total_rows' => $totalRows]);
-
-        if ($jobs === []) {
-            $importBatch->update([
-                'status' => 'completed',
-                'finished_at' => now(),
+        $importBatch = DB::transaction(function () use ($dto, $chunks, $totalRows): EmployeeImportBatch {
+            return EmployeeImportBatch::query()->create([
+                'original_filename' => $dto->originalFilename,
+                'stored_path' => $dto->storedPath,
+                'status' => $chunks === [] ? 'completed' : 'processing',
+                'chunk_size' => $dto->chunkSize,
+                'created_by' => $dto->createdBy,
+                'started_at' => now(),
+                'finished_at' => $chunks === [] ? now() : null,
+                'total_rows' => $totalRows,
+                'errors' => [],
             ]);
+        });
 
+        if ($chunks === []) {
             return $importBatch->fresh();
         }
 
         $batchId = $importBatch->id;
 
-        $batch = Bus::batch($jobs)
-            ->name('employees-import-'.$batchId)
-            ->onQueue('default')
-            ->then(function () use ($batchId): void {
-                EmployeeImportBatch::query()
-                    ->whereKey($batchId)
-                    ->update([
-                        'status' => 'completed',
+        $jobs = array_map(
+            static fn (array $chunk): ProcessEmployeeImportChunkJob => new ProcessEmployeeImportChunkJob(
+                $batchId,
+                $chunk['rows'],
+                $chunk['offset'],
+            ),
+            $chunks,
+        );
+
+        try {
+            $batch = Bus::batch($jobs)
+                ->name('employees-import-'.$batchId)
+                ->onQueue('default')
+                ->then(function () use ($batchId): void {
+                    EmployeeImportBatch::query()
+                        ->whereKey($batchId)
+                        ->update([
+                            'status' => 'completed',
+                            'finished_at' => now(),
+                        ]);
+                })
+                ->catch(function (Batch $batch, Throwable $exception) use ($batchId): void {
+                    $model = EmployeeImportBatch::query()->find($batchId);
+
+                    if (! $model) {
+                        return;
+                    }
+
+                    $errors = $model->errors ?? [];
+                    $errors[] = [
+                        'row' => null,
+                        'message' => $exception->getMessage(),
+                    ];
+
+                    $model->update([
+                        'status' => 'failed',
+                        'errors' => array_slice($errors, -1000),
                         'finished_at' => now(),
                     ]);
-            })
-            ->catch(function (Batch $batch, Throwable $exception) use ($batchId): void {
-                $model = EmployeeImportBatch::query()->find($batchId);
+                })
+                ->dispatch();
 
-                if (! $model) {
-                    return;
-                }
-
-                $errors = $model->errors ?? [];
-                $errors[] = [
-                    'row' => null,
-                    'message' => $exception->getMessage(),
-                ];
-
-                $model->update([
+            DB::transaction(function () use ($importBatch, $batch): void {
+                $importBatch->update(['batch_id' => $batch->id]);
+            });
+        } catch (Throwable $exception) {
+            DB::transaction(function () use ($importBatch, $exception): void {
+                $importBatch->update([
                     'status' => 'failed',
-                    'errors' => array_slice($errors, -1000),
                     'finished_at' => now(),
+                    'errors' => [[
+                        'row' => null,
+                        'message' => $exception->getMessage(),
+                    ]],
                 ]);
-            })
-            ->dispatch();
+            });
 
-        $importBatch->update(['batch_id' => $batch->id]);
+            throw $exception;
+        }
 
         return $importBatch->fresh();
     }
