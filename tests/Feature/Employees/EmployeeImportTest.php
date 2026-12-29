@@ -7,6 +7,7 @@ use App\Modules\CoreModule\Models\Role;
 use App\Modules\CoreModule\Models\User;
 use App\Modules\OrganizationModule\Models\Department;
 use App\Modules\OrganizationModule\Models\Directorate;
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\OrganizationModule\Models\Position;
 use App\Modules\PersonnelModule\Actions\ImportEmployeesAction;
 use App\Modules\PersonnelModule\DTOs\ImportEmployeesDTO;
@@ -47,10 +48,22 @@ it('imports employees in chunked queue and reports rejected rows', function () {
         ['description' => 'Import test']
     );
 
+    $unit = OrganizationalUnit::firstOrCreate(
+        ['code' => 'DEP-IMP-UNIT-'.$suffix],
+        [
+            'name' => 'Unidad '.$suffix,
+            'type' => 'department',
+            'is_active' => true,
+            'metadata' => ['legacy_table' => 'departments', 'legacy_id' => $department->id],
+        ]
+    );
+
     $position = Position::firstOrCreate(
         ['name' => 'POS-IMP-'.$suffix, 'department_id' => $department->id],
-        ['description' => 'Import test', 'is_active' => true, 'position_code' => Str::upper(Str::random(8))]
+        ['description' => 'Import test', 'is_active' => true, 'position_code' => Str::upper(Str::random(8)), 'organizational_unit_id' => $unit->id]
     );
+
+    $position->update(['organizational_unit_id' => $unit->id]);
 
     $status = EmploymentStatus::firstOrCreate(
         ['code' => 'active-imp-'.$suffix],
