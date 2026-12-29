@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado** y **Sprint 2.1 completado** (FK `alert_events.employee_id`, auditoría FKs/UNIQUE/índices/EXCLUDE, matriz de propiedad). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 2 — Sprint 2.2 (Concurrencia y duplicidad)** y cierre de aceptación SBC cuando esté disponible.
+> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Sprint 2.1 completado** (FK `alert_events.employee_id`, auditoría FKs/UNIQUE/índices/EXCLUDE, matriz de propiedad) y **Sprint 2.2 completado** (unicidad attendance, concurrencia Forecast, firstOrCreate y aprobaciones). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 (aceptación con SBC real y aprobación operativa) quedan pendientes/bloqueadas**. Siguiente paso: **Fase 2 — Sprint 2.3 (Transacciones e idempotencia)** y cierre de aceptación SBC cuando esté disponible.
 
 ## **Vista general del roadmap**
 
@@ -168,14 +168,17 @@ La migración a `src/` no debe ser el punto de partida. Primero debemos corregir
 
 ### **Sprint 2.2 — Concurrencia y duplicidad**
 
-- [ ] Corregir la inconsistencia de unicidad de `attendance_incidents`.
-- [ ] Definir si se permite más de una incidencia por empleado y día.
-- [ ] Corregir la concurrencia de creación de `ForecastGroup`.
-- [ ] Proteger la asignación concurrente de `forecast_versions.version_number`.
-- [ ] Revisar operaciones `firstOrCreate` sin respaldo de índices únicos.
-- [ ] Revisar procesos de aprobación concurrentes.
-- [ ] Aplicar bloqueos adecuados donde exista riesgo de carrera.
-- [ ] Mantener las restricciones de base de datos como última defensa.
+- [x] Corregir la inconsistencia de unicidad de `attendance_incidents`. (`UNIQUE(employee_id, incident_type_id, incident_date)`, ADR-F0-09)
+- [x] Definir si se permite más de una incidencia por empleado y día. (sí, si son tipos distintos; mismo tipo/día bloqueado)
+- [x] Corregir la concurrencia de creación de `ForecastGroup`. (`UNIQUE(group_type, reference_id) NULLS NOT DISTINCT` + consolidación de duplicados, ADR-F0-10)
+- [x] Proteger la asignación concurrente de `forecast_versions.version_number`. (`lockForUpdate` del grupo antes de `max+1`; unique de versión como última defensa)
+- [x] Revisar operaciones `firstOrCreate` sin respaldo de índices únicos. (auditoría completa y política ADR-F0-12; unique en `quality_red_flag_criteria.criterio_text`)
+- [x] Revisar procesos de aprobación concurrentes. (locks en leave approvals y workflows; guarda de estado pendiente)
+- [x] Aplicar bloqueos adecuados donde exista riesgo de carrera. (Forecast, leave approvals, workflows, reconciliación idempotente)
+- [x] Mantener las restricciones de base de datos como última defensa. (constraints únicas nuevas y existentes verificadas)
+
+**Estado:** completado. Evidencia: `docs/roadmap/F2-S02-concurrencia-duplicidad.md` y ADRs `ADR-F0-09`, `ADR-F0-10`, `ADR-F0-12`.
+**Pendientes derivados:** D-03/D-06/D-07/D-09 en F2-S03 (transacciones, idempotencia de `ProcessShiftSwapAction`, `afterCommit` de colas); evaluar unique de `leave_request_approvals`/`shift_swap_approvals` y `EXCLUDE` de solapamientos con regla funcional.
 
 ### **Sprint 2.3 — Transacciones e idempotencia**
 
@@ -445,4 +448,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H y Sprint 2.1 cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.2 (Concurrencia y duplicidad)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Sprint 2.1 y Sprint 2.2 cerrados. Siguiente ejecución: **Fase 2 — Sprint 2.3 (Transacciones e idempotencia)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar a producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
