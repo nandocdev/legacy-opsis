@@ -460,11 +460,9 @@ final class CuicReportService
 
         if ($response->failed()) {
             Log::error('[CUIC] GET Error', [
-                'url' => $url,
                 'status' => $response->status(),
-                'body' => substr($response->body(), 0, 300),
             ]);
-            throw new RuntimeException("CUIC GET HTTP {$response->status()}: ".substr($response->body(), 0, 200));
+            throw new RuntimeException("CUIC GET HTTP {$response->status()}");
         }
 
         return $response;
@@ -489,11 +487,9 @@ final class CuicReportService
 
         if ($response->failed()) {
             Log::error('[CUIC] POST Error', [
-                'url' => $url,
                 'status' => $response->status(),
-                'body' => substr($response->body(), 0, 300),
             ]);
-            throw new RuntimeException("CUIC POST HTTP {$response->status()}: ".substr($response->body(), 0, 200));
+            throw new RuntimeException("CUIC POST HTTP {$response->status()}");
         }
 
         return $response;

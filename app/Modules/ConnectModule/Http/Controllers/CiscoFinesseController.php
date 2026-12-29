@@ -23,10 +23,13 @@ class CiscoFinesseController extends Controller
         } catch (Throwable $exception) {
             report($exception);
 
-            return response()->json([
-                'message' => 'No se pudo consultar Cisco Finesse.',
-                'error' => config('app.debug') ? $exception->getMessage() : null,
-            ], 502);
+            $payload = ['message' => 'No se pudo consultar Cisco Finesse.'];
+
+            if (config('app.debug')) {
+                $payload['error'] = $exception->getMessage();
+            }
+
+            return response()->json($payload, 502);
         }
     }
 }
