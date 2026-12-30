@@ -75,7 +75,7 @@ use App\Modules\OperationsModule\Services\AgentPerformanceService;
 use App\Modules\OperationsModule\Services\PerformanceService;
 use App\Shared\Contracts\Operations\AdherenceCalculatorInterface;
 use App\Shared\Contracts\Operations\AgentPerformanceRepositoryInterface;
-use App\Shared\Events\AdherenceAlertTriggered;
+use App\Modules\OperationsModule\Events\AdherenceAlertTriggered;
 use App\Shared\Events\AttendanceIncidentRegistered;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;

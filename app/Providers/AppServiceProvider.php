@@ -24,9 +24,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(WebexService::class);
 
         foreach (config('modules.enabled', []) as $provider) {
-            if (class_exists($provider)) {
-                $this->app->register($provider);
-            }
+            $this->app->register($provider);
         }
     }
 

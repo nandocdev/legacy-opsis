@@ -8,7 +8,7 @@ use App\Modules\OperationsModule\Notifications\AdherenceAlertNotification;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AdherenceAlertTriggered;
+use App\Modules\OperationsModule\Events\AdherenceAlertTriggered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 
