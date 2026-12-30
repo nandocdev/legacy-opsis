@@ -10,7 +10,7 @@ use App\Modules\ConnectModule\Actions\ImportUccxPerformanceAction;
 use App\Modules\ConnectModule\Actions\ImportUccxTransitionsAction;
 use App\Modules\OperationsModule\Actions\ReconcileEmployeeAttendanceAction;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;

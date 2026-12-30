@@ -6,7 +6,7 @@ namespace App\Modules\ConnectModule\Console\Commands;
 
 use App\Modules\ConnectModule\Actions\SyncCuicDataAction;
 use App\Modules\ConnectModule\Services\WebexService;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;

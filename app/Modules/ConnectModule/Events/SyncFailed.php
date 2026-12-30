@@ -2,17 +2,18 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Events;
+namespace App\Modules\ConnectModule\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class LeaveRequestCreated
+class SyncFailed
 {
     use Dispatchable, SerializesModels;
 
     public function __construct(
-        public mixed $leaveRequest,
-        public int|string $requestedByUserId,
+        public readonly string $source,
+        public readonly string $message,
+        public readonly int $consecutiveFailures,
     ) {}
 }

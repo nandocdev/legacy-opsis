@@ -8,7 +8,7 @@ use App\Modules\CommunicationsModule\Events\CommentCreated;
 use App\Modules\CommunicationsModule\Models\Comment;
 use App\Modules\CommunicationsModule\Models\News;
 use App\Modules\CoreModule\Models\User;
-use App\Shared\Events\WeeklySchedulePublished;
+use App\Modules\WfmModule\Events\WeeklySchedulePublished;
 
 beforeEach(function () {
     $this->user = User::withoutEvents(fn () => User::factory()->create());

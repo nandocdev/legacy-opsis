@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Modules\ConnectModule\Policies\AgentRealtimeStatePolicy;
 use App\Modules\ConnectModule\Policies\ChannelPolicy;
 use App\Modules\ConnectModule\Providers\ModuleServiceProvider;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use App\Shared\Infrastructure\Cisco\CiscoFinesseClient;
 use App\Shared\Support\Cache\CachePolicyService;
 

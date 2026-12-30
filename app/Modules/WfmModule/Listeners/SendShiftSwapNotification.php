@@ -10,11 +10,11 @@ use App\Modules\WfmModule\Notifications\SwapStatusChangedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
 use App\Modules\WfmModule\Events\ShiftSwapAccepted;
-use App\Shared\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
 use App\Modules\WfmModule\Events\ShiftSwapCancelled;
 use App\Modules\WfmModule\Events\ShiftSwapRejected;
 use App\Modules\WfmModule\Events\ShiftSwapRejectedByPeer;
-use App\Shared\Events\ShiftSwapRequested;
+use App\Modules\WfmModule\Events\ShiftSwapRequested;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendShiftSwapNotification implements ShouldQueue

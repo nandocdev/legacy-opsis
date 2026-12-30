@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ConnectModule\Console\Commands;
 
 use App\Modules\ConnectModule\Actions\SyncQueuesFromFinesseAction;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Console\Command;
 
 final class FinesseSyncQueuesCommand extends Command

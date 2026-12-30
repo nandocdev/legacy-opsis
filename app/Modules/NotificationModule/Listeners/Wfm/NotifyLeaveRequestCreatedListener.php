@@ -10,7 +10,7 @@ use App\Modules\NotificationModule\DTOs\RegisterNotificationRequest;
 use App\Modules\NotificationModule\DTOs\RegisterNotificationResult;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\LeaveRequestCreated;
+use App\Modules\WfmModule\Events\LeaveRequestCreated;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 

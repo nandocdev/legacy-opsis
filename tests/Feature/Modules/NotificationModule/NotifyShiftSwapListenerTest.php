@@ -11,8 +11,8 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ShiftSwapApproved;
-use App\Shared\Events\ShiftSwapRequested;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapRequested;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
 

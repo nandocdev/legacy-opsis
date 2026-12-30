@@ -10,8 +10,8 @@ use App\Modules\NotificationModule\DTOs\RegisterNotificationRequest;
 use App\Modules\NotificationModule\DTOs\RegisterNotificationResult;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ShiftSwapApproved;
-use App\Shared\Events\ShiftSwapRequested;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapRequested;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 

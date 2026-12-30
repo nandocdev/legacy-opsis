@@ -9,7 +9,7 @@ use App\Modules\WfmModule\Mail\ShiftSwapApprovedMail;
 use App\Modules\WfmModule\Notifications\ShiftSwapApprovedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;

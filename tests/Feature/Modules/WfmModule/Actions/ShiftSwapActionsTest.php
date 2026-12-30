@@ -8,7 +8,7 @@ use App\Modules\CoreModule\Models\User;
 use App\Modules\WfmModule\Actions\ApproveShiftSwapAction;
 use App\Modules\WfmModule\Actions\RejectShiftSwapAction;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
-use App\Shared\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Event;
 

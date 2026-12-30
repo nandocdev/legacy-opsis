@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\AuditModule\Listeners;
 
 use App\Modules\AuditModule\Models\AuditLog;
-use App\Shared\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AuditLeaveRequestDecisionListener implements ShouldQueue

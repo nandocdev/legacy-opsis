@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Modules\ConnectModule\Actions\SyncCsqRealtimeStatsAction;
 use App\Modules\ConnectModule\Jobs\CuicRealtimeSyncJob;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 

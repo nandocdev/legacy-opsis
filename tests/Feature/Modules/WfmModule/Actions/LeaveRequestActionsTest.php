@@ -9,7 +9,7 @@ use App\Modules\WfmModule\Actions\ApproveLeaveRequestAction;
 use App\Modules\WfmModule\Actions\RejectLeaveRequestAction;
 use App\Modules\WfmModule\Models\AbsenceReasonCode;
 use App\Modules\WfmModule\Models\LeaveRequest;
-use App\Shared\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Event;
 

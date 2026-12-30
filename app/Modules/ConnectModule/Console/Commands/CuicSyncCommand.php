@@ -10,7 +10,7 @@ use App\Modules\ConnectModule\Actions\SyncQueuesFromFinesseAction;
 use App\Modules\ConnectModule\Models\SyncCheckpoint;
 use App\Modules\OperationsModule\Actions\ReconcileEmployeeAttendanceAction;
 use App\Shared\Contracts\Employees\EmployeeRepositoryInterface;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;

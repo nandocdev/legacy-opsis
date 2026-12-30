@@ -12,10 +12,10 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
-use App\Shared\Events\LeaveRequestCreated;
-use App\Shared\Events\LeaveRequestDecision;
-use App\Shared\Events\ShiftSwapApproved;
-use App\Shared\Events\WeeklySchedulePublished;
+use App\Modules\WfmModule\Events\LeaveRequestCreated;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\WeeklySchedulePublished;
 use Illuminate\Database\QueryException;
 
 // Nota: estos tests requieren PostgreSQL 16 por ILIKE y RefreshDatabase.

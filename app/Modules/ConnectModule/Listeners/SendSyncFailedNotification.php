@@ -8,7 +8,7 @@ use App\Modules\ConnectModule\Notifications\SyncFailedNotification;
 use App\Modules\CoreModule\Models\User;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Support\Facades\Log;
 
 class SendSyncFailedNotification
