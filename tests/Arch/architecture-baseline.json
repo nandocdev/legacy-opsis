@@ -10,7 +10,7 @@
         "R5_cross_module_container": 7,
         "R6_circular_pairs": 9,
         "R7_internal_access": 0,
-        "R8_shared_domain_events": 15,
+        "R8_shared_domain_events": 14,
         "R8_shared_module_imports": 16,
         "LAYER_wrong_direction": 0
     },
@@ -978,7 +978,6 @@
         ],
         "R7_internal_access": [],
         "R8_shared_domain_events": [
-            "app/Shared/Events/AdherenceAlertTriggered.php",
             "app/Shared/Events/AlertTriggered.php",
             "app/Shared/Events/AttendanceIncidentRegistered.php",
             "app/Shared/Events/LeaveRequestCreated.php",

@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Sprint 4.2 (contratos) en progreso; Sprint 4.3 iniciado (AuditWriterInterface + 1 acceso migrado). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Fase 4 parcial — Sprints 4.1 completo, 4.2–4.4 en progreso (contratos + 1 evento migrado + guard class_exists eliminado). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
 
 ## **Vista general del roadmap**
 
@@ -284,15 +284,15 @@ Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8
 
 ### **Sprint 4.4 — Shared Kernel y Providers**
 
-- [ ] Clasificar los elementos existentes en `App\Shared`.
-- [ ] Identificar eventos que pertenecen realmente a módulos concretos.
+- [x] Clasificar los elementos existentes en `App\Shared`.
+- [x] Identificar eventos que pertenecen realmente a módulos concretos.
 - [ ] Trasladar responsabilidades al módulo propietario.
 - [ ] Eliminar elementos muertos o duplicados.
 - [ ] Normalizar contratos compartidos legítimos.
 - [ ] Revisar `AbstractModuleServiceProvider`.
 - [ ] Homogeneizar los providers de módulos.
-- [ ] Eliminar registros que oculten errores mediante `class_exists()`.
-- [ ] Verificar bindings y resolución del contenedor.
+- [x] Eliminar registros que oculten errores mediante `class_exists()`.
+- [x] Verificar bindings y resolución del contenedor.
 
 **Criterio de salida:** los módulos interactúan mediante contratos explícitos y las infracciones cross-module disminuyen de forma medible.
 
