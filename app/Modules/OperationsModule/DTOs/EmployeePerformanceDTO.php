@@ -12,7 +12,8 @@ final class EmployeePerformanceDTO
         public readonly array $activities,
         public readonly array $reasons,
         public readonly array $metrics,
-        public readonly array $queues
+        public readonly array $queues,
+        public readonly array $transitions = [],
     ) {}
 
     public static function empty(string $date): self
@@ -51,6 +52,7 @@ final class EmployeePerformanceDTO
             'reasons' => $this->reasons,
             'metrics' => $this->metrics,
             'queues' => $this->queues,
+            'transitions' => $this->transitions,
         ];
     }
 }

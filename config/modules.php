@@ -62,5 +62,8 @@ return [
 
         // ─── Módulo de Notificaciones (NTF-003: scaffolding base, sin lógica todavía) ───
         App\Modules\NotificationModule\Providers\ModuleServiceProvider::class,  // NotificationModule: Registro, entrega Webex, vinculación (WFM Alerts)
+
+        // ─── Módulo de Novedades / Release Announcements ───
+        App\Modules\ReleaseModule\Providers\ModuleServiceProvider::class,       // ReleaseModule: Banner, modal, historial y aprobación editorial
     ],
 ];

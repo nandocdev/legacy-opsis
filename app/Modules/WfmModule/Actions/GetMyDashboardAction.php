@@ -161,10 +161,15 @@ final class GetMyDashboardAction
             ])
             ->all();
 
+        $periodEvaluations = Evaluation::query()
+            ->where('employee_id', $employeeId)
+            ->where('dteval', '>=', $from)
+            ->get(['has_redflag']);
+
         return [
             'promedio' => $promedio,
-            'total' => (int) Evaluation::query()->where('employee_id', $employeeId)->where('dteval', '>=', $from)->count(),
-            'red_flags' => (int) Evaluation::query()->where('employee_id', $employeeId)->where('dteval', '>=', $from)->where('has_redflag', true)->count(),
+            'total' => $periodEvaluations->count(),
+            'red_flags' => $periodEvaluations->where('has_redflag', true)->count(),
             'coaching_pendiente' => (int) CoachingSession::query()
                 ->where('employee_id', $employeeId)
                 ->whereIn('status', [CoachingStatus::Pending, CoachingStatus::Scheduled, CoachingStatus::FollowUpPending])

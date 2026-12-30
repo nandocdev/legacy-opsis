@@ -92,9 +92,9 @@ class ImportTeamWeeklyScheduleAction
         if (Auth::check()) {
             $user = Auth::user();
             $scopeService = app(WfmOrganizationalScopeService::class);
-            $context = $scopeService->resolveContext((int) $user->id, 'schedules.view_all');
+            $context = $scopeService->resolveContext((int) $user->id, 'schedules.manage');
             if (! $context->allowsAll()) {
-                $allowedEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.view_all');
+                $allowedEmployeeIds = $scopeService->resolveVisibleEmployeeIds((int) $user->id, $user->employee?->id, 'schedules.manage');
             }
         }
 
@@ -294,14 +294,22 @@ class ImportTeamWeeklyScheduleAction
             // Escritura grupal organizacional (nueva fuente de verdad grupal).
             foreach ($affectedUnits as $unitId => $data) {
                 foreach ($days as $dayNum) {
-                    $teamAssignment = WeeklyTeamAssignment::firstOrNew([
+                    // La restricción única es (weekly_schedule_id, team_id, day_of_week),
+                    // así que se busca por team_id cuando existe para evitar violarla.
+                    $lookup = [
                         'weekly_schedule_id' => $weekId,
-                        'organizational_unit_id' => $unitId,
                         'day_of_week' => (int) $dayNum,
-                    ]);
+                    ];
+                    if (! empty($data['team_id'])) {
+                        $lookup['team_id'] = $data['team_id'];
+                    } else {
+                        $lookup['organizational_unit_id'] = $unitId;
+                    }
+                    $teamAssignment = WeeklyTeamAssignment::firstOrNew($lookup);
 
                     $entrada = $data['row']['entrada'] ?: null;
 
+                    $teamAssignment->organizational_unit_id = $unitId;
                     $teamAssignment->team_id = $data['team_id'] ?? $teamAssignment->team_id;
                     $teamAssignment->schedule_id = $data['schedule_id'];
                     $teamAssignment->start_time = $entrada;

@@ -14,6 +14,10 @@
             </div>
         @endif
 
+        @auth
+            <livewire:releases.banner />
+        @endauth
+
         {{ $slot ?? '' }}
         @yield('content')
     </flux:main>

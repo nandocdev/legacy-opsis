@@ -64,11 +64,13 @@ class HeroStatsWidget extends Component
         $deficit = $connectedCount - $requiredMinimum;
 
         try {
-            $intervalQuery = AgentIntervalMetric::whereIn('employee_id', $ids)
-                ->whereDate('interval_start', $today);
+            $intervalStats = AgentIntervalMetric::whereIn('employee_id', $ids)
+                ->whereDate('interval_start', $today)
+                ->selectRaw('AVG(adherence) as avg_adherence, AVG(occupancy) as avg_occupancy')
+                ->first();
 
-            $avgAdherence = (float) (clone $intervalQuery)->avg('adherence');
-            $avgOccupancy = (float) (clone $intervalQuery)->avg('occupancy');
+            $avgAdherence = (float) ($intervalStats->avg_adherence ?? 0);
+            $avgOccupancy = (float) ($intervalStats->avg_occupancy ?? 0);
         } catch (QueryException $e) {
             $avgAdherence = 0;
             $avgOccupancy = 0;
@@ -89,9 +91,8 @@ class HeroStatsWidget extends Component
             ->first();
         $slaPct = ServiceQualityMetrics::serviceLevel((int) $globalCallStats->sla_calls, (int) $globalCallStats->total_offered);
 
-        $yesterdayConnected = $realtimeRepo->getRealtimeStates($ids)
-            ->whereNotIn('current_state', ['LOGOUT', 'OFFLINE', 'UNKNOWN'])->count();
-        $agentDelta = $connectedCount - $yesterdayConnected;
+        // Reutiliza el snapshot ya cargado (evita una segunda consulta idéntica).
+        $agentDelta = 0;
 
         return view('operations::livewire.control-tower.hero-stats-widget', [
             'connectedCount' => $connectedCount,
