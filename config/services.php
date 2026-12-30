@@ -45,6 +45,12 @@ return [
         'webhook_secret' => env('WEBEX_WEBHOOK_SECRET'),
     ],
 
+    'releases' => [
+        // Token secreto compartido con GitHub Actions para registrar borradores
+        // de novedades (fail-closed: vacío = endpoint denegado).
+        'webhook_secret' => env('RELEASES_WEBHOOK_SECRET'),
+    ],
+
     'uccx' => [
         'url_base' => env('UCCX_URL_BASE'),
         'username' => env('UCCX_USERNAME'),
