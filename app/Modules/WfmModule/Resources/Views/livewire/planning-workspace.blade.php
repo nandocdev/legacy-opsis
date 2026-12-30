@@ -140,6 +140,14 @@
             <flux:card class="p-3 !rounded-md">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
                     <div class="w-full sm:w-64">
+                        <flux:select wire:model.live="unitId" aria-label="Filtrar por coordinación" placeholder="Coordinación…">
+                            <flux:select.option value="">Todas</flux:select.option>
+                            @foreach($units as $unit)
+                                <flux:select.option value="{{ $unit->id }}">{{ $unit->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
+                    <div class="w-full sm:w-64">
                         <flux:select wire:model.live="teamId" aria-label="Seleccionar equipo" placeholder="Seleccione un equipo…">
                             @foreach($teams as $team)
                                 <flux:select.option value="{{ $team->id }}">{{ $team->name }}</flux:select.option>
@@ -161,6 +169,14 @@
         @if($tab === 'colaboradores')
             <flux:card class="p-3 !rounded-md">
                 <div class="flex flex-col gap-2 sm:flex-row sm:items-end">
+                    <div class="w-full sm:w-64">
+                        <flux:select wire:model.live="unitId" aria-label="Filtrar por coordinación" placeholder="Coordinación…">
+                            <flux:select.option value="">Todas</flux:select.option>
+                            @foreach($units as $unit)
+                                <flux:select.option value="{{ $unit->id }}">{{ $unit->name }}</flux:select.option>
+                            @endforeach
+                        </flux:select>
+                    </div>
                     <div class="w-full sm:w-64">
                         <flux:select wire:model.live="teamId" aria-label="Filtrar por equipo" placeholder="Equipo…">
                             <flux:select.option value="">Todos</flux:select.option>

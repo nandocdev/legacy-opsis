@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Livewire;
 
+use App\Modules\OrganizationModule\Models\OrganizationalUnit;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\PublishWeeklyScheduleAction;
@@ -27,6 +28,8 @@ class PlanningWorkspace extends Component
     public string $tab = 'resumen';
 
     public ?int $teamId = null;
+
+    public ?int $unitId = null;
 
     public ?int $employeeId = null;
 
@@ -56,6 +59,7 @@ class PlanningWorkspace extends Component
     {
         $this->weekId = $weekId ? (int) $weekId : null;
         $this->teamId = null;
+        $this->unitId = null;
         $this->employeeId = null;
         $this->validation = [];
         $this->showPublishModal = false;
@@ -100,6 +104,12 @@ class PlanningWorkspace extends Component
         $this->tab = 'colaboradores';
     }
 
+    public function updatedUnitId(): void
+    {
+        $this->teamId = null;
+        $this->employeeId = null;
+    }
+
     private function scopedTeamIds(): array
     {
         $user = Auth::user();
@@ -122,6 +132,23 @@ class PlanningWorkspace extends Component
             ->pluck('id')
             ->map(fn ($id) => (int) $id)
             ->toArray();
+    }
+
+    private function scopedUnits()
+    {
+        $user = Auth::user();
+        $employee = $user->employee;
+        $scopeService = app(WfmOrganizationalScopeService::class);
+
+        $visibleUnits = $scopeService->resolveVisibleUnits((int) $user->id, $employee?->id, 'schedules.view_all');
+
+        $ids = array_map(fn ($u) => (int) $u->id, $visibleUnits);
+
+        if ($ids === []) {
+            return OrganizationalUnit::whereRaw('1 = 0');
+        }
+
+        return OrganizationalUnit::where('is_active', true)->whereIn('id', $ids)->orderBy('name');
     }
 
     private function scopedEmployees()
@@ -386,7 +413,18 @@ class PlanningWorkspace extends Component
 
         $weeks = WeeklySchedule::orderBy('week_start_date', 'desc')->take(12)->get();
 
-        $teams = Team::with('supervisor')->whereIn('id', $this->scopedTeamIds())->active()->orderBy('name')->get();
+        $units = $this->scopedUnits()->get();
+
+        if ($this->unitId) {
+            $unitEmployeeIds = Employee::active()
+                ->whereHas('currentOrganizationalAssignment', fn ($q) => $q->where('organizational_unit_id', $this->unitId)->whereNull('valid_until'))
+                ->pluck('id')
+                ->toArray();
+            $teamIds = Employee::whereIn('id', $unitEmployeeIds)->pluck('team_id')->unique()->filter()->values()->toArray();
+            $teams = Team::with('supervisor')->whereIn('id', $teamIds)->active()->orderBy('name')->get();
+        } else {
+            $teams = Team::with('supervisor')->whereIn('id', $this->scopedTeamIds())->active()->orderBy('name')->get();
+        }
 
         $employees = collect();
         if ($this->teamId) {
@@ -407,6 +445,7 @@ class PlanningWorkspace extends Component
             'week' => $week,
             'weeks' => $weeks,
             'teams' => $teams,
+            'units' => $units,
             'employees' => $employees,
             'selectedTeam' => $selectedTeam,
             'selectedUnitResponsible' => $selectedUnitResponsible,
