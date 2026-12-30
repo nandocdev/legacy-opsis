@@ -9,7 +9,7 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Livewire\ManagerApprovals;
 use App\Modules\WfmModule\Models\AbsenceReasonCode;
 use App\Modules\WfmModule\Models\LeaveRequest;
-use App\Shared\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
 use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 

@@ -11,7 +11,7 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\WeeklySchedulePublished;
+use App\Modules\WfmModule\Events\WeeklySchedulePublished;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
 

@@ -20,7 +20,7 @@ use App\Modules\WfmModule\Actions\CreateLeaveRequestAction;
 use App\Modules\WfmModule\DTOs\CreateLeaveRequestDTO;
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\LeaveRequestCreated;
+use App\Modules\WfmModule\Events\LeaveRequestCreated;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Database\QueryException;

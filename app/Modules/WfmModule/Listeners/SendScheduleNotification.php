@@ -9,7 +9,7 @@ use App\Modules\WfmModule\Notifications\SchedulePublishedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
 use App\Modules\WfmModule\Events\ScheduleAssignmentUpdated;
-use App\Shared\Events\WeeklySchedulePublished;
+use App\Modules\WfmModule\Events\WeeklySchedulePublished;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendScheduleNotification implements ShouldQueue

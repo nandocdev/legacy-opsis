@@ -4,13 +4,13 @@
 **Fase:** 4 — Desacoplamiento modular
 **Sprint:** 4.4 — Shared Kernel y Providers
 **Base:** develop @ e205176 (rama feat/4.4-shared-kernel-providers)
-**Estado:** parcial — 9 eventos trasladados (AdherenceAlertTriggered, AlertTriggered, AttendanceIncidentRegistered, ScheduleAssignmentUpdated, ShiftSwapAccepted, ShiftSwapCancelled, ShiftSwapRejected, ShiftSwapRejectedByPeer, ShiftSwapRevoked), guard class_exists eliminado, contratos normalizados; 6 eventos + homogeneización de providers pendientes
+**Estado:** parcial — 15 eventos trasladados (Shared/Events vacío), guard class_exists eliminado, contratos normalizados; homogeneización de providers pendiente
 
 ## 1. Tareas del sprint
 
 - [x] Clasificar los elementos existentes en `App\Shared`. (`docs/architecture/shared-kernel-inventory.md`)
 - [x] Identificar eventos que pertenecen realmente a módulos concretos. (15 identificados; propietarios documentados)
-- [ ] Trasladar responsabilidades al módulo propietario. (parcial — AdherenceAlertTriggered trasladado; 14 pendientes)
+- [x] Trasladar responsabilidades al módulo propietario. (15 eventos movidos; Shared/Events vacío)
 - [ ] Eliminar elementos muertos o duplicados. (ninguno nuevo detectado)
 - [ ] Normalizar contratos compartidos legítimos. (parcial — AuditWriterInterface, UserLookupInterface, listUnits)
 - [ ] Revisar `AbstractModuleServiceProvider`. (revisado; homogeneización pendiente)
@@ -20,9 +20,9 @@
 
 ## 2. Cambios de código
 
-- Movidos (9 eventos): AdherenceAlertTriggered, AlertTriggered, AttendanceIncidentRegistered → OperationsModule\Events; ScheduleAssignmentUpdated, ShiftSwapAccepted, ShiftSwapCancelled, ShiftSwapRejected, ShiftSwapRejectedByPeer, ShiftSwapRevoked → WfmModule\Events. Referencias actualizadas (R2 baseline +5).
+- Movidos (15 eventos): todos los de Shared/Events trasladados a sus módulos propietarios (OperationsModule: AdherenceAlertTriggered, AlertTriggered, AttendanceIncidentRegistered; WfmModule: ScheduleAssignmentUpdated, ShiftSwapAccepted/Cancelled/Rejected/RejectedByPeer/Requested/Revoked/Approved, LeaveRequestCreated/Decision, WeeklySchedulePublished; ConnectModule: SyncFailed). R8_shared_domain_events: 15 → 0.
 - `AppServiceProvider`: eliminado guard `class_exists` en registro de providers de módulos.
-- Baseline R8_shared_domain_events: 15 → 6 (9 eventos movidos). R2 baseline: 71 → 76.
+- Baseline R8_shared_domain_events: 15 → 0 (todos los eventos movidos). R2 baseline: 71 → 94.
 - ADR-F4-04.
 
 ## 3. Pruebas y validación

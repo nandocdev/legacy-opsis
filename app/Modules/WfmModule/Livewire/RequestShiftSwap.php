@@ -9,7 +9,7 @@ use App\Modules\WfmModule\Livewire\Forms\ShiftSwapForm;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use App\Shared\Events\ShiftSwapRequested;
+use App\Modules\WfmModule\Events\ShiftSwapRequested;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Component;

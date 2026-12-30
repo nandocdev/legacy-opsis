@@ -20,7 +20,7 @@ use App\Shared\Enums\NotificationType;
 use App\Modules\WfmModule\Events\ShiftSwapAccepted;
 use App\Modules\WfmModule\Events\ShiftSwapCancelled;
 use App\Modules\WfmModule\Events\ShiftSwapRejectedByPeer;
-use App\Shared\Events\ShiftSwapRequested;
+use App\Modules\WfmModule\Events\ShiftSwapRequested;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;

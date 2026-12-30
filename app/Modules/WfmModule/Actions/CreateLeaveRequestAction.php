@@ -6,7 +6,7 @@ namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\WfmModule\DTOs\CreateLeaveRequestDTO;
 use App\Modules\WfmModule\Models\LeaveRequest;
-use App\Shared\Events\LeaveRequestCreated;
+use App\Modules\WfmModule\Events\LeaveRequestCreated;
 use Illuminate\Support\Facades\DB;
 
 final class CreateLeaveRequestAction

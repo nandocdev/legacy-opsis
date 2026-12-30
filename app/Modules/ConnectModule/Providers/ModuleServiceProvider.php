@@ -31,7 +31,7 @@ use App\Modules\ConnectModule\Services\TelemetryService;
 use App\Shared\Contracts\Connect\CallQueueLookupInterface;
 use App\Shared\Contracts\Telemetry\TelemetryRealtimeRepositoryInterface;
 use App\Shared\Contracts\Telemetry\TelemetryServiceInterface;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;

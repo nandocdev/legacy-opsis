@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\ConnectModule\Jobs;
 
 use App\Modules\ConnectModule\Actions\SyncCsqRealtimeStatsAction;
-use App\Shared\Events\SyncFailed;
+use App\Modules\ConnectModule\Events\SyncFailed;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;

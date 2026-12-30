@@ -2,17 +2,16 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Events;
+namespace App\Modules\WfmModule\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class WeeklySchedulePublished
+class ShiftSwapRequested
 {
     use Dispatchable, SerializesModels;
 
     public function __construct(
-        public mixed $weeklySchedule,
-        public int|string $publishedByUserId
+        public mixed $shiftSwap
     ) {}
 }

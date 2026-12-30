@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Listeners;
 
 use App\Modules\WfmModule\Actions\ProcessShiftSwapAction;
-use App\Shared\Events\ShiftSwapApproved;
+use App\Modules\WfmModule\Events\ShiftSwapApproved;
 
 final class ApplyShiftSwapToSchedule
 {

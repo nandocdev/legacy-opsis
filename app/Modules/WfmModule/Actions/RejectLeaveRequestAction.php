@@ -6,7 +6,7 @@ namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\WfmModule\Models\LeaveRequest;
 use App\Modules\WfmModule\Models\LeaveRequestApproval;
-use App\Shared\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
 use Illuminate\Support\Facades\DB;
 
 final class RejectLeaveRequestAction

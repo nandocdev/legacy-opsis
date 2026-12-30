@@ -8,8 +8,8 @@ use App\Modules\WfmModule\Notifications\LeaveRequestDecisionNotification;
 use App\Modules\WfmModule\Notifications\LeaveRequestNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\LeaveRequestCreated;
-use App\Shared\Events\LeaveRequestDecision;
+use App\Modules\WfmModule\Events\LeaveRequestCreated;
+use App\Modules\WfmModule\Events\LeaveRequestDecision;
 use Carbon\Carbon;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
