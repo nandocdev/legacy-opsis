@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\NotificationModule\Actions;
 
-use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\NotificationModule\Models\NotificationChannelAccount;
 use App\Modules\NotificationModule\Models\NotificationLinkChallenge;
+use App\Shared\Contracts\Audit\AuditWriterInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
@@ -62,7 +62,7 @@ final class AdminUnlinkChannelAccountAction
 
             $actor = auth()->user();
 
-            AuditLog::create([
+            app(AuditWriterInterface::class)->record([
                 'entity_type' => NotificationChannelAccount::class,
                 'entity_id' => (string) $account->id,
                 'action' => 'admin_unlinked',
