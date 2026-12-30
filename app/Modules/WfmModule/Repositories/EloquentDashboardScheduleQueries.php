@@ -147,21 +147,31 @@ final class EloquentDashboardScheduleQueries implements DashboardScheduleQueries
 
     public function getCoverageSlots(?array $employeeIds, string $today): Collection
     {
+        // Una sola consulta para todo el día; el filtrado por hora se hace en memoria.
+        $query = WeeklyScheduleAssignment::whereHas('weeklySchedule', fn ($q) => $q
+            ->where('week_start_date', '<=', $today)
+            ->where('week_end_date', '>=', $today)
+        );
+
+        if ($employeeIds !== null) {
+            $query->whereIn('employee_id', $employeeIds);
+        }
+
+        $assignments = $query->get(['start_time', 'end_time']);
+
         $slots = collect();
         for ($h = 6; $h <= 17; $h++) {
             $hourSlot = $h < 10 ? "0{$h}:00" : "{$h}:00";
-            $query = WeeklyScheduleAssignment::where('start_time', '<=', $hourSlot)
-                ->where('end_time', '>=', $hourSlot)
-                ->whereHas('weeklySchedule', fn ($q) => $q
-                    ->where('week_start_date', '<=', $today)
-                    ->where('week_end_date', '>=', $today)
-                );
+            $assigned = $assignments->filter(function ($a) use ($hourSlot) {
+                if ($a->start_time === null || $a->end_time === null) {
+                    return false;
+                }
 
-            if ($employeeIds !== null) {
-                $query->whereIn('employee_id', $employeeIds);
-            }
+                return $a->start_time->format('H:i') <= $hourSlot
+                    && $a->end_time->format('H:i') >= $hourSlot;
+            })->count();
 
-            $slots->push(['hour' => (string) $h, 'assigned' => $query->count()]);
+            $slots->push(['hour' => (string) $h, 'assigned' => $assigned]);
         }
 
         return $slots;
