@@ -62,13 +62,22 @@ final class GetEmployeePerformanceAction
         // 7. Volumen de Llamadas
         $queues = $this->getCallVolumeSummary($callRecords);
 
+        $transitionsArray = $transitions->map(fn ($t) => [
+            'employee_id' => $t->employee_id,
+            'transition_time' => $t->transition_time,
+            'agent_state' => $t->agent_state,
+            'reason_code' => $t->reason_code,
+            'duration' => $t->duration,
+        ])->toArray();
+
         return new EmployeePerformanceDTO(
             date: $date->toDateString(),
             attendance: $attendance,
             activities: $activities,
             reasons: $reasons,
             metrics: $metrics,
-            queues: $queues
+            queues: $queues,
+            transitions: $transitionsArray,
         );
     }
 

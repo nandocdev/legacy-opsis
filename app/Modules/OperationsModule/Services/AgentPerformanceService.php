@@ -15,7 +15,6 @@ use App\Shared\Contracts\Schedules\ScheduleServiceInterface;
 use App\Shared\Support\Cache\CachePolicyService;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 
 final class AgentPerformanceService
@@ -226,14 +225,15 @@ final class AgentPerformanceService
         $earlyExit = 0;
         $scheduledEnd = $attendance['scheduled_entry'] ?? null;
 
-        $actualLogout = $this->performanceRepo->getStateTransitions($employee->getId(), $date)
-            ->filter(fn ($t) => trim((string) $t->agent_state) === 'LOGOUT')
-            ->sortByDesc(fn ($t) => $t->transition_time)
+        $transitions = collect($dayData['transitions'] ?? []);
+        $actualLogout = $transitions
+            ->filter(fn ($t) => trim((string) ($t['agent_state'] ?? '')) === 'LOGOUT')
+            ->sortByDesc(fn ($t) => $t['transition_time'] ?? '')
             ->first();
 
         if ($scheduledEnd && $actualLogout) {
             $scheduledEndTime = Carbon::parse($scheduledEnd)->setDate($date->year, $date->month, $date->day);
-            $logoutTime = Carbon::parse($actualLogout->transition_time);
+            $logoutTime = Carbon::parse($actualLogout['transition_time']);
             $earlyExit = max(0, $scheduledEndTime->diffInMinutes($logoutTime, false));
         }
 

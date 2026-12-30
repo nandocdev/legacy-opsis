@@ -58,21 +58,43 @@ class NotificationCenterWidget extends Component
             $notifications->push(['icon' => 'academic-cap', 'text' => "{$futureActivities} coaching(s) programados hoy", 'time' => 'Hoy']);
         }
 
-        $teamsWithoutCoverage = Team::where('is_active', true)->get()->filter(function ($team) use ($today) {
-            $ids = Employee::where('team_id', $team->id)->where('is_active', true)->pluck('id');
-            $scheduledCount = WeeklyScheduleAssignment::whereIn('employee_id', $ids)
-                ->where('day_of_week', now()->dayOfWeekIso)->where('is_replaced', false)
-                ->whereHas('weeklySchedule', fn ($q) => $q->where('week_start_date', '<=', $today)->where('week_end_date', '>=', $today))
-                ->count();
+        // Cobertura por equipo: una sola pasada (evita N+1: antes 3 queries por equipo).
+        $teams = Team::where('is_active', true)->get();
+        $teamIds = $teams->pluck('id');
+
+        $employees = Employee::where('is_active', true)
+            ->whereIn('team_id', $teamIds)
+            ->get(['id', 'team_id']);
+        $employeeTeamMap = $employees->pluck('team_id', 'id');
+
+        $scheduledByTeam = WeeklyScheduleAssignment::query()
+            ->join('employees', 'employees.id', '=', 'weekly_schedule_assignments.employee_id')
+            ->join('weekly_schedules', 'weekly_schedules.id', '=', 'weekly_schedule_assignments.weekly_schedule_id')
+            ->where('employees.is_active', true)
+            ->whereIn('employees.team_id', $teamIds)
+            ->where('weekly_schedule_assignments.day_of_week', now()->dayOfWeekIso)
+            ->where('weekly_schedule_assignments.is_replaced', false)
+            ->where('weekly_schedules.week_start_date', '<=', $today->toDateString())
+            ->where('weekly_schedules.week_end_date', '>=', $today->toDateString())
+            ->selectRaw('employees.team_id, COUNT(DISTINCT weekly_schedule_assignments.employee_id) as scheduled_count')
+            ->groupBy('employees.team_id')
+            ->pluck('scheduled_count', 'team_id');
+
+        $states = app(TelemetryRealtimeRepositoryInterface::class)
+            ->getRealtimeStates($employees->pluck('id')->toArray());
+        $connectedByTeam = $states
+            ->whereNotIn('current_state', ['LOGOUT', 'OFFLINE', 'UNKNOWN'])
+            ->groupBy(fn ($s) => $employeeTeamMap[$s->employee_id] ?? null)
+            ->map->count();
+
+        foreach ($teams as $team) {
+            $scheduledCount = (int) ($scheduledByTeam[$team->id] ?? 0);
             $required = max(1, (int) round($scheduledCount * 0.85));
-            $states = app(TelemetryRealtimeRepositoryInterface::class)->getRealtimeStates($ids->toArray());
-            $connected = $states->whereNotIn('current_state', ['LOGOUT', 'OFFLINE', 'UNKNOWN'])->count();
+            $connected = (int) ($connectedByTeam[$team->id] ?? 0);
 
-            return $connected < $required;
-        });
-
-        foreach ($teamsWithoutCoverage as $team) {
-            $notifications->push(['icon' => 'exclamation-triangle', 'text' => "{$team->name} sin cobertura suficiente", 'time' => 'Ahora']);
+            if ($connected < $required) {
+                $notifications->push(['icon' => 'exclamation-triangle', 'text' => "{$team->name} sin cobertura suficiente", 'time' => 'Ahora']);
+            }
         }
 
         return view('operations::livewire.control-tower.notification-center-widget', [
