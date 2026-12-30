@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\WfmModule\Listeners;
 
-use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\CoreModule\Models\User;
 use App\Modules\WfmModule\Mail\ShiftSwapApprovedMail;
 use App\Modules\WfmModule\Notifications\ShiftSwapApprovedNotification;
 use App\Shared\DTOs\NotificationDTO;
@@ -18,29 +18,32 @@ class NotifyShiftSwapApproved implements ShouldQueue
 {
     public function handle(ShiftSwapApproved $event): void
     {
-        $request = $event->shiftSwap;
-        $approver = Employee::find($event->approverId);
+        $request = $event->shiftSwap?->loadMissing([
+            'requester.employee.manager.user',
+            'recipient.employee.manager.user',
+        ]);
+        $approver = User::with('employee')->find($event->approverId)?->employee;
 
         if (! $request || ! $approver) {
             return;
         }
 
-        // 1. Recopilar destinatarios
+        // 1. Recopilar destinatarios (Employee models)
         $recipients = collect();
 
         // Solicitante y su Jefe
-        if ($request->requester) {
-            $recipients->push($request->requester);
-            if ($request->requester->manager) {
-                $recipients->push($request->requester->manager);
+        if ($requesterEmployee = $request->requester?->employee) {
+            $recipients->push($requesterEmployee);
+            if ($requesterEmployee->manager) {
+                $recipients->push($requesterEmployee->manager);
             }
         }
 
         // Receptor y su Jefe
-        if ($request->recipient) {
-            $recipients->push($request->recipient);
-            if ($request->recipient->manager) {
-                $recipients->push($request->recipient->manager);
+        if ($recipientEmployee = $request->recipient?->employee) {
+            $recipients->push($recipientEmployee);
+            if ($recipientEmployee->manager) {
+                $recipients->push($recipientEmployee->manager);
             }
         }
 

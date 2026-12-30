@@ -122,8 +122,13 @@ class WfmSwapApprovals extends Component
                 throw new \RuntimeException('El usuario autenticado debe tener un perfil de empleado asociado para aprobar solicitudes.');
             }
 
+            $swap = ShiftSwapRequest::findOrFail((int) $requestId);
+            if (in_array((int) Auth::id(), [(int) $swap->requester_id, (int) $swap->recipient_id], true)) {
+                throw new \RuntimeException('No puedes aprobar un intercambio donde participas.');
+            }
+
             $action = app(ApproveShiftSwapAction::class);
-            $action->execute((int) $requestId, (int) Auth::id());
+            $action->execute((int) $swap->id, (int) Auth::id());
 
             \Flux::toast('Cambio de turno aprobado y aplicado correctamente.', variant: 'success');
             $this->dispatch('modal-hide', name: 'swap-details');
@@ -140,8 +145,13 @@ class WfmSwapApprovals extends Component
         try {
             $this->authorize('wfm.swaps.manage');
 
+            $swap = ShiftSwapRequest::findOrFail((int) $requestId);
+            if (in_array((int) Auth::id(), [(int) $swap->requester_id, (int) $swap->recipient_id], true)) {
+                throw new \RuntimeException('No puedes rechazar un intercambio donde participas.');
+            }
+
             $action = app(RejectShiftSwapAction::class);
-            $request = $action->execute((int) $requestId, (int) Auth::id(), $reason);
+            $request = $action->execute((int) $swap->id, (int) Auth::id(), $reason);
 
             $dto = new NotificationDTO(
                 title: 'Intercambio rechazado',
@@ -200,14 +210,19 @@ class WfmSwapApprovals extends Component
         try {
             $this->authorize('wfm.swaps.manage');
 
+            $swap = ShiftSwapRequest::findOrFail((int) $this->decisionId);
+            if (in_array((int) Auth::id(), [(int) $swap->requester_id, (int) $swap->recipient_id], true)) {
+                throw new \RuntimeException('No puedes resolver un intercambio donde participas.');
+            }
+
             if ($this->decisionKind === 'reject') {
-                $rejectAction->execute((int) $this->decisionId, (int) Auth::id(), $this->decisionComment);
+                $rejectAction->execute((int) $swap->id, (int) Auth::id(), $this->decisionComment);
                 \Flux::toast('Cambio de turno rechazado.');
             } elseif ($this->decisionKind === 'revoke') {
-                $revokeAction->execute((int) $this->decisionId, (int) Auth::id(), $this->decisionComment);
+                $revokeAction->execute((int) $swap->id, (int) Auth::id(), $this->decisionComment);
                 \Flux::toast('Intercambio revocado: turnos originales restaurados.', variant: 'success');
             } else {
-                $approveAction->execute((int) $this->decisionId, (int) Auth::id());
+                $approveAction->execute((int) $swap->id, (int) Auth::id());
                 \Flux::toast('Cambio de turno aprobado y aplicado correctamente.', variant: 'success');
             }
         } catch (\Throwable $e) {
