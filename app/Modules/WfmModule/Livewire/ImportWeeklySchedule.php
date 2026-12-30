@@ -229,9 +229,9 @@ class ImportWeeklySchedule extends Component
         $aliases = $this->columnAliases();
         $layout = $this->layout;
         if ($layout === 'auto' || $layout === '') {
-            $hasStandard = $this->findColumn($headerMap, $aliases['horario']) !== null;
             $hasExplicit = $this->findColumn($headerMap, $aliases['entrada']) !== null
                 && $this->findColumn($headerMap, $aliases['salida']) !== null;
+            $hasStandard = $this->findColumn($headerMap, $aliases['horario']) !== null && ! $hasExplicit;
             $layout = $hasStandard ? 'estandar' : ($hasExplicit ? 'explicito' : null);
         }
 
