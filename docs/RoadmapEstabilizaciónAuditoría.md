@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Fase 4 parcial — Sprint 4.1 completo; 4.2–4.4 en progreso (contratos + 15 eventos migrados; Shared/Events vacío; R8 15→0; guard class_exists eliminado). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4:** Sprint 4.1 completo (mapa de dependencias); Sprints 4.2–4.4 parciales (contratos UserLookup/AuditWriter/listUnits, migración parcial de Inventory y Quality/Audit, 15 eventos movidos a módulos, Shared/Events vacío, R8 15→0, guard class_exists eliminado). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
 
 ## **Vista general del roadmap**
 
@@ -270,6 +270,10 @@ Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8
 - [x] Documentar contratos y decisiones mediante ADR.
 - [x] Crear pruebas de integración entre consumidores y proveedores.
 
+**Estado:** parcial. Evidencia: `docs/roadmap/F4-S02-contratos-modulos.md`, `docs/adr/ADR-F4-02-contratos-lectura-escritura.md`.
+**Completado:** eventos de dominio e integración (policy ratificada), ownership de datos (data-ownership-matrix), ADR de contratos, pruebas de integración (ContractIntegrationTest), `UserLookupInterface` + `listUnits()` nuevos, migración parcial de InventoryModule (6 Actions).
+**Pendiente:** definir contratos de lectura/escritura restantes (Analytics, Audit, Communications, Directory, Documentation, Filesystem, Geo, Knowledge, Workflows), crear DTOs de intercambio y Queries/Read Models, sustituir accesos directos a Models restantes (R1 655→~639).
+
 ### **Sprint 4.3 — Refactorización por grupos de dependencias**
 
 - [ ] Desacoplar ReportingModule de sus fuentes de datos.
@@ -282,6 +286,10 @@ Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8
 - [ ] Revisar dependencias restantes identificadas en la matriz.
 - [ ] Ejecutar pruebas después de cada par o grupo de módulos.
 
+**Estado:** parcial. Evidencia: `docs/roadmap/F4-S03-refactorizacion-grupos.md`, `docs/adr/ADR-F4-03-desacoplamiento-grupos.md`.
+**Completado:** `AuditWriterInterface` + `AuditWriterService` (Audit); migración de `AuditLog` en NotificationModule (1 acceso) y QualityModule (5 accesos, `AuditLog::log`); ADR de desacoplamiento por grupos.
+**Pendiente:** desacoplar ReportingModule, AnalyticsModule, QualityModule (Connect), OperationsModule/WfmModule, WfmModule/PersonnelModule, CoreModule/OrganizationModule; migrar relaciones Eloquent cross-module (R3, 119) a Read Models/DTOs; romper 9 ciclos R6.
+
 ### **Sprint 4.4 — Shared Kernel y Providers**
 
 - [x] Clasificar los elementos existentes en `App\Shared`.
@@ -293,6 +301,10 @@ Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8
 - [ ] Homogeneizar los providers de módulos.
 - [x] Eliminar registros que oculten errores mediante `class_exists()`.
 - [x] Verificar bindings y resolución del contenedor.
+
+**Estado:** parcial. Evidencia: `docs/roadmap/F4-S04-shared-kernel-providers.md`, `docs/adr/ADR-F4-04-shared-kernel-providers.md`.
+**Completado:** clasificación de `App\Shared` (101 archivos), identificación de 15 eventos propietarios, traslado de los 15 eventos a sus módulos (Shared/Events vacío; R8 15→0), eliminación del guard `class_exists()` en AppServiceProvider, verificación de bindings (contract tests), contratos normalizados (UserLookup, AuditWriter, listUnits).
+**Pendiente:** eliminar elementos muertos/duplicados de `Shared`, normalizar contratos restantes (Analytics, Communications, Directory, Documentation, Filesystem, Geo, Knowledge, Workflows), homogeneizar los 18 providers a `AbstractModuleServiceProvider`, eliminar los 16 imports `Shared → Modules` restantes.
 
 **Criterio de salida:** los módulos interactúan mediante contratos explícitos y las infracciones cross-module disminuyen de forma medible.
 
@@ -458,4 +470,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-30):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3), Fase 3 completa (Sprints 3.1–3.3) y **Fase 4 Sprint 4.1 completado** (mapa de dependencias). Siguiente ejecución: **Sprint 4.2 — Contratos entre módulos**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-30):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3), Fase 3 completa (Sprints 3.1–3.3). **Fase 4:** Sprint 4.1 completo (mapa de dependencias); Sprints 4.2–4.4 parciales (contratos UserLookup/AuditWriter/listUnits, migración de Inventory y Quality/Audit, 15 eventos movidos a módulos, Shared/Events vacío, R8 15→0, guard class_exists eliminado). Siguiente ejecución: continuar Sprint 4.3 (ReportingModule/AnalyticsModule/QualityModule/OperationsModule/WfmModule) y Sprint 4.4 (homogeneizar providers, eliminar imports Shared→Modules). El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
