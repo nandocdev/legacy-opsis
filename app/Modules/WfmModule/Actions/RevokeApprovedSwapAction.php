@@ -9,7 +9,7 @@ use App\Modules\WfmModule\Models\ShiftSwapApproval;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\TemporalAssignment;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use App\Shared\Events\ShiftSwapRevoked;
+use App\Modules\WfmModule\Events\ShiftSwapRevoked;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 

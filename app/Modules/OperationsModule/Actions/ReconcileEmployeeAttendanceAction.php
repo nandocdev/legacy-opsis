@@ -11,7 +11,7 @@ use App\Modules\WfmModule\Notifications\AttendanceIncidentNotification;
 use App\Shared\Contracts\Employees\EmployeeInterface;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AttendanceIncidentRegistered;
+use App\Modules\OperationsModule\Events\AttendanceIncidentRegistered;
 use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;

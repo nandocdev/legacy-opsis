@@ -4,7 +4,7 @@
 **Fase:** 4 — Desacoplamiento modular
 **Sprint:** 4.4 — Shared Kernel y Providers
 **Base:** develop @ e205176 (rama feat/4.4-shared-kernel-providers)
-**Estado:** parcial — 1 evento trasladado, guard class_exists eliminado, contratos normalizados; homogeneización de providers y migración de 14 eventos pendientes
+**Estado:** parcial — 9 eventos trasladados (AdherenceAlertTriggered, AlertTriggered, AttendanceIncidentRegistered, ScheduleAssignmentUpdated, ShiftSwapAccepted, ShiftSwapCancelled, ShiftSwapRejected, ShiftSwapRejectedByPeer, ShiftSwapRevoked), guard class_exists eliminado, contratos normalizados; 6 eventos + homogeneización de providers pendientes
 
 ## 1. Tareas del sprint
 
@@ -20,9 +20,9 @@
 
 ## 2. Cambios de código
 
-- Movido: `App\Shared\Events\AdherenceAlertTriggered` → `App\Modules\OperationsModule\Events\AdherenceAlertTriggered` (2 referencias actualizadas).
+- Movidos (9 eventos): AdherenceAlertTriggered, AlertTriggered, AttendanceIncidentRegistered → OperationsModule\Events; ScheduleAssignmentUpdated, ShiftSwapAccepted, ShiftSwapCancelled, ShiftSwapRejected, ShiftSwapRejectedByPeer, ShiftSwapRevoked → WfmModule\Events. Referencias actualizadas (R2 baseline +5).
 - `AppServiceProvider`: eliminado guard `class_exists` en registro de providers de módulos.
-- Baseline R8_shared_domain_events: 15 → 14.
+- Baseline R8_shared_domain_events: 15 → 6 (9 eventos movidos). R2 baseline: 71 → 76.
 - ADR-F4-04.
 
 ## 3. Pruebas y validación

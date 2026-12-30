@@ -11,7 +11,7 @@ use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use App\Shared\Events\AttendanceIncidentRegistered;
+use App\Modules\OperationsModule\Events\AttendanceIncidentRegistered;
 use Carbon\Carbon;
 use Database\Seeders\IncidentTypeSeeder;
 use Illuminate\Support\Facades\Event;

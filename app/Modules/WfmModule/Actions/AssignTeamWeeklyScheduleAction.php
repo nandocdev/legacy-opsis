@@ -11,7 +11,7 @@ use App\Modules\WfmModule\Models\Schedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use App\Modules\WfmModule\Models\WeeklyTeamAssignment;
 use App\Modules\WfmModule\Services\WfmOrganizationalScopeService;
-use App\Shared\Events\ScheduleAssignmentUpdated;
+use App\Modules\WfmModule\Events\ScheduleAssignmentUpdated;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;

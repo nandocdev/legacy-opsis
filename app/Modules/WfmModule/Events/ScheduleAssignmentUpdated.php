@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Events;
+namespace App\Modules\WfmModule\Events;
 
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
 use Illuminate\Foundation\Events\Dispatchable;
