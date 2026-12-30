@@ -12,6 +12,8 @@ use App\Modules\AuditModule\Listeners\AuditWeeklySchedulePublishedListener;
 use App\Modules\AuditModule\Livewire\ListAuditLogs;
 use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\AuditModule\Policies\AuditLogPolicy;
+use App\Modules\AuditModule\Services\AuditWriterService;
+use App\Shared\Contracts\Audit\AuditWriterInterface;
 use App\Shared\Events\LeaveRequestCreated;
 use App\Shared\Events\LeaveRequestDecision;
 use App\Shared\Events\ShiftSwapApproved;
@@ -40,6 +42,7 @@ class ModuleServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        $this->app->bind(AuditWriterInterface::class, AuditWriterService::class);
         $this->registerCommands();
     }
 
