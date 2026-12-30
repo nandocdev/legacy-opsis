@@ -33,6 +33,19 @@ class OrganizationalStructureQueryService implements OrganizationalStructureQuer
         return $unit !== null ? OrganizationalUnitMapper::toDTO($unit) : null;
     }
 
+    public function listUnits(bool $onlyActive = true): array
+    {
+        $query = OrganizationalUnit::query()->orderBy('name');
+
+        if ($onlyActive) {
+            $query->where('is_active', true);
+        }
+
+        return $query->get()
+            ->map(static fn (OrganizationalUnit $unit): OrganizationalUnitDTO => OrganizationalUnitMapper::toDTO($unit))
+            ->all();
+    }
+
     /**
      * @return array<int>
      */

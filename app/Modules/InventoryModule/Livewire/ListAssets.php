@@ -245,7 +245,7 @@ class ListAssets extends Component
         $this->assetForm->validate();
 
         try {
-            $asset = (new CreateAssetAction)->execute(CreateAssetDTO::fromArray([
+            $asset = app(CreateAssetAction::class)->execute(CreateAssetDTO::fromArray([
                 'category_id' => $this->assetForm->category_id,
                 'brand_id' => $this->assetForm->brand_id,
                 'description' => $this->assetForm->description,

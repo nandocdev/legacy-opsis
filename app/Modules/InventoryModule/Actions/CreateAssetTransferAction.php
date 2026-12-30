@@ -13,6 +13,7 @@ use App\Modules\InventoryModule\Events\AssetTransferRequested;
 use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\Asset;
 use App\Modules\InventoryModule\Models\AssetTransfer;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class CreateAssetTransferAction
@@ -105,7 +106,7 @@ class CreateAssetTransferAction
 
     private function validateDestination(CreateAssetTransferDTO $dto): void
     {
-        if (! DB::table('organizational_units')->where('id', $dto->destinationUnitId)->exists()) {
+        if (app(OrganizationalStructureQueryInterface::class)->getUnit($dto->destinationUnitId) === null) {
             throw AssetDomainException::unitNotFound($dto->destinationUnitId);
         }
 
@@ -132,7 +133,7 @@ class CreateAssetTransferAction
         }
 
         if ($dto->destinationCustodianType === AssetCustodianType::OrganizationalUnit) {
-            $exists = DB::table('organizational_units')->where('id', $dto->destinationCustodianUnitId)->exists();
+            $exists = app(OrganizationalStructureQueryInterface::class)->getUnit($dto->destinationCustodianUnitId) !== null;
             if (! $exists) {
                 throw AssetDomainException::unitNotFound((int) $dto->destinationCustodianUnitId);
             }

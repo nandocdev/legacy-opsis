@@ -10,6 +10,7 @@ use App\Modules\InventoryModule\Enums\AssetAuditItemResult;
 use App\Modules\InventoryModule\Events\AssetAuditFindingRegistered;
 use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\AssetAuditItem;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class RegisterAssetAuditFindingAction
@@ -105,7 +106,7 @@ class RegisterAssetAuditFindingAction
             }
         }
 
-        if ($dto->observedCustodianUnitId !== null && ! DB::table('organizational_units')->where('id', $dto->observedCustodianUnitId)->exists()) {
+        if ($dto->observedCustodianUnitId !== null && app(OrganizationalStructureQueryInterface::class)->getUnit($dto->observedCustodianUnitId) === null) {
             throw AssetDomainException::unitNotFound($dto->observedCustodianUnitId);
         }
     }

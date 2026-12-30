@@ -43,7 +43,7 @@ class CreateAsset extends Component
             'created_by' => Auth::id(),
         ]);
 
-        $asset = (new CreateAssetAction)->execute($dto);
+        $asset = app(CreateAssetAction::class)->execute($dto);
 
         session()->flash('success', "Bien {$asset->code} registrado exitosamente.");
 

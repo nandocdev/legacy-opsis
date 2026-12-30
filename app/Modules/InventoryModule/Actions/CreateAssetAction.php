@@ -13,7 +13,7 @@ use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\Asset;
 use App\Modules\InventoryModule\Models\AssetCategory;
 use App\Modules\InventoryModule\Models\AssetLocation;
-use App\Modules\OrganizationModule\Models\OrganizationalUnit;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class CreateAssetAction
@@ -31,7 +31,7 @@ class CreateAssetAction
                 throw AssetDomainException::locationNotFound($dto->locationId);
             }
 
-            $unit = OrganizationalUnit::query()->where('id', $dto->organizationalUnitId)->first();
+            $unit = app(OrganizationalStructureQueryInterface::class)->getUnit($dto->organizationalUnitId);
             if ($unit === null) {
                 throw AssetDomainException::unitNotFound($dto->organizationalUnitId);
             }
