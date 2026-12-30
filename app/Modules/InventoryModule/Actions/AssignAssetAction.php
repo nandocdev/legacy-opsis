@@ -12,6 +12,8 @@ use App\Modules\InventoryModule\Events\AssetAssigned;
 use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\Asset;
 use App\Modules\InventoryModule\Models\AssetAssignment;
+use App\Shared\Contracts\Identity\UserLookupInterface;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class AssignAssetAction
@@ -113,7 +115,7 @@ class AssignAssetAction
         }
 
         if ($dto->custodianType === AssetCustodianType::OrganizationalUnit) {
-            $exists = DB::table('organizational_units')->where('id', $dto->custodianUnitId)->exists();
+            $exists = app(OrganizationalStructureQueryInterface::class)->getUnit((int) $dto->custodianUnitId) !== null;
             if (! $exists) {
                 throw AssetDomainException::unitNotFound((int) $dto->custodianUnitId);
             }
@@ -122,7 +124,7 @@ class AssignAssetAction
 
     private function validateReferences(AssignAssetDTO $dto): void
     {
-        $unitExists = DB::table('organizational_units')->where('id', $dto->organizationalUnitId)->exists();
+        $unitExists = app(OrganizationalStructureQueryInterface::class)->getUnit($dto->organizationalUnitId) !== null;
         if (! $unitExists) {
             throw AssetDomainException::unitNotFound($dto->organizationalUnitId);
         }
@@ -132,11 +134,11 @@ class AssignAssetAction
             throw AssetDomainException::locationNotFound($dto->locationId);
         }
 
-        if (! DB::table('users')->where('id', $dto->assignedBy)->exists()) {
+        if (! app(UserLookupInterface::class)->exists($dto->assignedBy)) {
             throw AssetDomainException::userNotFound($dto->assignedBy);
         }
 
-        if ($dto->receivedBy !== null && ! DB::table('users')->where('id', $dto->receivedBy)->exists()) {
+        if ($dto->receivedBy !== null && ! app(UserLookupInterface::class)->exists($dto->receivedBy)) {
             throw AssetDomainException::userNotFound($dto->receivedBy);
         }
     }

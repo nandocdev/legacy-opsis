@@ -11,6 +11,7 @@ use App\Modules\InventoryModule\Enums\AssetAuditStatus;
 use App\Modules\InventoryModule\Events\AssetAuditCreated;
 use App\Modules\InventoryModule\Exceptions\AssetDomainException;
 use App\Modules\InventoryModule\Models\AssetAudit;
+use App\Shared\Contracts\Organization\OrganizationalStructureQueryInterface;
 use Illuminate\Support\Facades\DB;
 
 class CreateAssetAuditAction
@@ -67,7 +68,7 @@ class CreateAssetAuditAction
     private function validateScope(CreateAssetAuditDTO $dto): void
     {
         if ($dto->scopeType === AssetAuditScope::Unit) {
-            if ($dto->scopeUnitId === null || ! DB::table('organizational_units')->where('id', $dto->scopeUnitId)->exists()) {
+            if ($dto->scopeUnitId === null || app(OrganizationalStructureQueryInterface::class)->getUnit($dto->scopeUnitId) === null) {
                 throw AssetDomainException::auditScopeInvalid('la unidad organizativa de alcance no existe');
             }
         }
