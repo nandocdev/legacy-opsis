@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Listeners;
 
-use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\QualityModule\Events\CriteriaVersionCreated;
+use App\Shared\Contracts\Audit\AuditWriterInterface;
 
 class LogCriteriaVersionCreated
 {
     public function handle(CriteriaVersionCreated $event): void
     {
-        AuditLog::log($event->criteriaVersion, 'created');
+        app(AuditWriterInterface::class)->log($event->criteriaVersion, 'created');
     }
 }

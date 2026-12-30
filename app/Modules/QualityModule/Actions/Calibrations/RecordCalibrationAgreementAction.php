@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Actions\Calibrations;
 
-use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\QualityModule\DTOs\RecordCalibrationAgreementDTO;
 use App\Modules\QualityModule\Enums\CalibrationAgreementStatus;
 use App\Modules\QualityModule\Enums\CalibrationSessionStatus;
 use App\Modules\QualityModule\Models\CalibrationAgreement;
 use App\Modules\QualityModule\Models\CalibrationDiscrepancy;
 use App\Modules\QualityModule\Models\CalibrationSession;
+use App\Shared\Contracts\Audit\AuditWriterInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use InvalidArgumentException;
@@ -59,10 +59,10 @@ final class RecordCalibrationAgreementAction
 
             $agreement->discrepancies()->sync($discrepancies->pluck('id')->all());
 
-            AuditLog::log($agreement, 'created');
+            app(AuditWriterInterface::class)->log($agreement, 'created');
 
             foreach ($discrepancies as $discrepancy) {
-                AuditLog::log($discrepancy, 'agreement_linked');
+                app(AuditWriterInterface::class)->log($discrepancy, 'agreement_linked');
             }
 
             return $agreement->load(['criteriaVersion.criteria', 'formSection', 'discrepancies', 'stances.participant.user']);

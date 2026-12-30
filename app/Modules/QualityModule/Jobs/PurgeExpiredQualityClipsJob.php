@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Modules\QualityModule\Jobs;
 
-use App\Modules\AuditModule\Models\AuditLog;
 use App\Modules\FilesystemModule\Actions\DeleteFileSystemItemAction;
 use App\Modules\QualityModule\Models\ManualInteraction;
+use App\Shared\Contracts\Audit\AuditWriterInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -41,7 +41,7 @@ class PurgeExpiredQualityClipsJob implements ShouldQueue
                             $deleteFile->execute($file);
                         }
 
-                        AuditLog::log($manual->fresh(), 'purged');
+                        app(AuditWriterInterface::class)->log($manual->fresh(), 'purged');
                         $purged++;
                     });
                 }
