@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\WfmModule\Actions\ValidateShiftSwapRestrictionsAction;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
@@ -38,7 +39,12 @@ class SwapRequestHistory extends Component
             'recipient.employee.team',
             'approvals',
             'approvals.approver',
-        ])->findOrFail($requestId);
+        ])
+            ->where(function ($query) {
+                $query->where('requester_id', Auth::id())
+                    ->orWhere('recipient_id', Auth::id());
+            })
+            ->findOrFail($requestId);
 
         // Cargar horarios para el detalle
         $date = Carbon::parse($this->selectedRequest->start_date);
@@ -118,6 +124,20 @@ class SwapRequestHistory extends Component
             ->where('status', 'pending')
             ->firstOrFail();
 
+        try {
+            app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                (int) $request->requester_id,
+                (int) $request->recipient_id,
+                $request->start_date,
+                (int) $request->id,
+            );
+        } catch (\RuntimeException $e) {
+            \Flux::toast($e->getMessage(), variant: 'danger');
+            $this->dispatch('modal-hide', name: 'swap-details');
+
+            return;
+        }
+
         $request->update(['status' => 'accepted']);
 
         ShiftSwapAccepted::dispatch($request, $employee->id);
@@ -147,16 +167,16 @@ class SwapRequestHistory extends Component
         }
 
         // Notificar al coordinador del solicitante
-        $this->notifyCoordinator($request->requester?->employee?->manager, $request->requester?->employee, $employee, $dateStr);
+        $this->notifyCoordinator($request->requester?->employee?->manager, $request->requester?->employee, $employee, $dateStr, (int) $request->id);
 
         // Notificar al coordinador del destinatario (quien aceptó)
-        $this->notifyCoordinator($request->recipient?->employee?->manager, $request->recipient?->employee, $request->requester?->employee, $dateStr);
+        $this->notifyCoordinator($request->recipient?->employee?->manager, $request->recipient?->employee, $request->requester?->employee, $dateStr, (int) $request->id);
 
         \Flux::toast('Has aceptado el intercambio de turno.', variant: 'success');
         $this->dispatch('modal-hide', name: 'swap-details');
     }
 
-    private function notifyCoordinator(?Employee $coordinator, $operator, $otherOperator, string $dateStr): void
+    private function notifyCoordinator(?Employee $coordinator, $operator, $otherOperator, string $dateStr, int $requestId): void
     {
         if (! $coordinator?->user) {
             return;
@@ -177,7 +197,7 @@ class SwapRequestHistory extends Component
             ],
             recommendation: 'Revisa y aprueba o rechaza la solicitud.',
             resourceType: 'shift_swap',
-            resourceId: (string) $operator->id,
+            resourceId: (string) $requestId,
         );
         $coordinator->user->notify(new SwapStatusChangedNotification($dto));
     }

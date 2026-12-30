@@ -8,7 +8,9 @@ use App\Modules\CoreModule\Models\User;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Modules\WfmModule\Livewire\WfmSwapApprovals;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
+use App\Shared\Events\ShiftSwapApproved;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Support\Facades\Event;
 use Livewire\Livewire;
 
 beforeEach(function () {

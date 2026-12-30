@@ -14,7 +14,7 @@ class ShiftSwapApproval extends Model
 
     public function request(): BelongsTo
     {
-        return $this->belongsTo(ShiftSwapRequest::class);
+        return $this->belongsTo(ShiftSwapRequest::class, 'shift_swap_request_id');
     }
 
     public function approver(): BelongsTo

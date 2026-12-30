@@ -25,10 +25,13 @@ beforeEach(function () {
 
 function makeSwapFixtures(): array
 {
-    $directorate = Directorate::create(['name' => 'Dirección']);
-    $department = Department::create(['name' => 'Depto', 'directorate_id' => $directorate->id]);
-    $position = Position::create(['name' => 'Operador', 'department_id' => $department->id, 'position_code' => 'OP1']);
-    $team = Team::create(['name' => 'Team A']);
+    $directorate = Directorate::firstOrCreate(['name' => 'Dirección']);
+    $department = Department::firstOrCreate(['name' => 'Depto', 'directorate_id' => $directorate->id]);
+    $position = Position::firstOrCreate(
+        ['position_code' => 'OP1'],
+        ['name' => 'Operador', 'department_id' => $department->id],
+    );
+    $team = Team::firstOrCreate(['name' => 'Team A']);
 
     $requesterUser = User::factory()->create();
     $recipientUser = User::factory()->create();

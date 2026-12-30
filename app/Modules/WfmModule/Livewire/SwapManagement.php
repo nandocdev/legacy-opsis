@@ -9,6 +9,7 @@ use App\Modules\PersonnelModule\Models\Team;
 use App\Modules\WfmModule\Actions\ApproveShiftSwapAction;
 use App\Modules\WfmModule\Actions\RejectShiftSwapAction;
 use App\Modules\WfmModule\Actions\RevokeApprovedSwapAction;
+use App\Modules\WfmModule\Actions\ValidateShiftSwapRestrictionsAction;
 use App\Modules\WfmModule\Livewire\Forms\ShiftSwapForm;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
@@ -340,6 +341,20 @@ class SwapManagement extends Component
             ->where('status', 'pending')
             ->firstOrFail();
 
+        try {
+            app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                (int) $request->requester_id,
+                (int) $request->recipient_id,
+                $request->start_date,
+                (int) $request->id,
+            );
+        } catch (\RuntimeException $e) {
+            \Flux::toast($e->getMessage(), variant: 'danger');
+            $this->dispatch('modal-close', name: 'swap-details');
+
+            return;
+        }
+
         $request->update(['status' => 'accepted']);
 
         ShiftSwapAccepted::dispatch($request, $employee->id);
@@ -367,8 +382,8 @@ class SwapManagement extends Component
             $request->requester->notify(new SwapStatusChangedNotification($dto));
         }
 
-        $this->notifyCoordinator($request->requester?->employee?->manager, $request->requester?->employee, $employee, $dateStr);
-        $this->notifyCoordinator($request->recipient?->employee?->manager, $request->recipient?->employee, $request->requester?->employee, $dateStr);
+        $this->notifyCoordinator($request->requester?->employee?->manager, $request->requester?->employee, $employee, $dateStr, (int) $request->id);
+        $this->notifyCoordinator($request->recipient?->employee?->manager, $request->recipient?->employee, $request->requester?->employee, $dateStr, (int) $request->id);
 
         \Flux::toast('Has aceptado el intercambio de turno.', variant: 'success');
         $this->dispatch('modal-close', name: 'swap-details');
@@ -410,7 +425,7 @@ class SwapManagement extends Component
         $this->dispatch('modal-close', name: 'swap-details');
     }
 
-    private function notifyCoordinator(?Employee $coordinator, $operator, $otherOperator, string $dateStr): void
+    private function notifyCoordinator(?Employee $coordinator, $operator, $otherOperator, string $dateStr, int $requestId): void
     {
         if (! $coordinator?->user) {
             return;
@@ -431,7 +446,7 @@ class SwapManagement extends Component
             ],
             recommendation: 'Revisa y aprueba o rechaza la solicitud.',
             resourceType: 'shift_swap',
-            resourceId: (string) $operator->id,
+            resourceId: (string) $requestId,
         );
         $coordinator->user->notify(new SwapStatusChangedNotification($dto));
     }
@@ -651,6 +666,27 @@ class SwapManagement extends Component
                 'level' => $existing ? 'error' : 'ok',
                 'message' => 'Ya existe un intercambio pendiente/aceptado entre ambos para esas fechas.',
             ];
+
+            if ($requester->user_id && $recipient->user_id) {
+                try {
+                    app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                        (int) $requester->user_id,
+                        (int) $recipient->user_id,
+                        $swapStart,
+                    );
+                    $checks[] = [
+                        'label' => 'Límites e inhabilitaciones',
+                        'level' => 'ok',
+                        'message' => 'Dentro del límite mensual del equipo y sin inhabilitación por ausencia.',
+                    ];
+                } catch (\RuntimeException $e) {
+                    $checks[] = [
+                        'label' => 'Límites e inhabilitaciones',
+                        'level' => 'error',
+                        'message' => $e->getMessage(),
+                    ];
+                }
+            }
         }
 
         return $checks;
@@ -780,6 +816,18 @@ class SwapManagement extends Component
 
         if ($existingSwap) {
             $this->addError('general', 'Ya existe una solicitud de intercambio pendiente entre ambos empleados para las fechas seleccionadas.');
+
+            return;
+        }
+
+        try {
+            app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                (int) $requester->user_id,
+                (int) $recipient->user_id,
+                $swapStart,
+            );
+        } catch (\RuntimeException $e) {
+            $this->addError('general', $e->getMessage());
 
             return;
         }

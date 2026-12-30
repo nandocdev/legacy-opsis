@@ -15,7 +15,10 @@ class NotifyShiftSwapRevoked implements ShouldQueue
 {
     public function handle(ShiftSwapRevoked $event): void
     {
-        $request = $event->shiftSwap;
+        $request = $event->shiftSwap?->loadMissing([
+            'requester.employee.manager.user',
+            'recipient.employee.manager.user',
+        ]);
 
         if (! $request) {
             return;
@@ -23,21 +26,21 @@ class NotifyShiftSwapRevoked implements ShouldQueue
 
         $recipients = collect();
 
-        if ($request->requester) {
-            $recipients->push($request->requester);
-            if ($request->requester->manager) {
-                $recipients->push($request->requester->manager);
+        if ($requesterEmployee = $request->requester?->employee) {
+            $recipients->push($requesterEmployee);
+            if ($requesterEmployee->manager) {
+                $recipients->push($requesterEmployee->manager);
             }
         }
 
-        if ($request->recipient) {
-            $recipients->push($request->recipient);
-            if ($request->recipient->manager) {
-                $recipients->push($request->recipient->manager);
+        if ($recipientEmployee = $request->recipient?->employee) {
+            $recipients->push($recipientEmployee);
+            if ($recipientEmployee->manager) {
+                $recipients->push($recipientEmployee->manager);
             }
         }
 
-        $recipients = $recipients->unique('id')->filter(fn ($e) => ! empty($e->email));
+        $recipients = $recipients->unique('id')->filter(fn ($e) => $e->user !== null);
 
         $dateRange = $request->start_date->format('d/m/Y');
         if ($request->end_date && $request->end_date->gt($request->start_date)) {

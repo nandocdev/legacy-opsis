@@ -28,6 +28,13 @@ final class ApproveShiftSwapAction
             $startDate = $request->start_date;
             $endDate = $request->end_date ?: $startDate;
 
+            app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                (int) $request->requester_id,
+                (int) $request->recipient_id,
+                $startDate,
+                (int) $request->id,
+            );
+
             // 1. Crear registro de aprobación de WFM
             ShiftSwapApproval::create([
                 'shift_swap_request_id' => $request->id,

@@ -16,6 +16,10 @@ class ShiftSwapRequestPolicy
 
     public function view(User $user, ShiftSwapRequest $shiftSwapRequest): bool
     {
+        if (in_array((int) $user->id, [(int) $shiftSwapRequest->requester_id, (int) $shiftSwapRequest->recipient_id], true)) {
+            return true;
+        }
+
         return $user->hasPermissionTo('shift_swap_requests.viewAny');
     }
 
@@ -31,6 +35,10 @@ class ShiftSwapRequestPolicy
 
     public function delete(User $user, ShiftSwapRequest $shiftSwapRequest): bool
     {
+        if ((int) $user->id === (int) $shiftSwapRequest->requester_id && $shiftSwapRequest->status === 'pending') {
+            return true;
+        }
+
         return $user->hasPermissionTo('shift_swap_requests.delete');
     }
 

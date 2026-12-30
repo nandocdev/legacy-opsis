@@ -18,6 +18,8 @@ class OperationalSettings extends Component
 
     public array $kpiGoals = [];
 
+    public array $shiftSwapSettings = [];
+
     public array $queues = [];
 
     public ?string $newGoalKey = '';
@@ -52,6 +54,9 @@ class OperationalSettings extends Component
 
                     $arr['unit'] = $isSeconds ? 'segundos' : 'minutos';
                     $arr['display_value'] = $isSeconds ? (int) $arr['value'] : round((int) $arr['value'] / 60, 1);
+                } elseif ($category === 'shift_swap') {
+                    $arr['unit'] = $arr['key'] === 'swap.max_per_team_monthly' ? 'cambios/mes' : 'días';
+                    $arr['display_value'] = (int) $arr['value'];
                 } else {
                     $arr['unit'] = '%';
                     $arr['display_value'] = (float) $arr['value'];
@@ -62,6 +67,7 @@ class OperationalSettings extends Component
 
         $this->thresholds = $allSettings->where('category', 'threshold')->values()->toArray();
         $this->kpiGoals = $allSettings->where('category', 'kpi_goal')->values()->toArray();
+        $this->shiftSwapSettings = $allSettings->where('category', 'shift_swap')->values()->toArray();
     }
 
     public function addGoal()
@@ -107,6 +113,12 @@ class OperationalSettings extends Component
     {
         Gate::authorize('update', OperationalSetting::class);
 
+        $this->validate([
+            'shiftSwapSettings.*.display_value' => 'integer|min:0',
+        ], [], [
+            'shiftSwapSettings.*.display_value' => 'valor de regla de intercambio',
+        ]);
+
         DB::transaction(function () {
             foreach ($this->thresholds as $setting) {
                 $valueInSeconds = $setting['unit'] === 'minutos'
@@ -120,6 +132,11 @@ class OperationalSettings extends Component
             foreach ($this->kpiGoals as $goal) {
                 OperationalSetting::where('id', $goal['id'])
                     ->update(['value' => (string) $goal['display_value']]);
+            }
+
+            foreach ($this->shiftSwapSettings as $swapSetting) {
+                OperationalSetting::where('id', $swapSetting['id'])
+                    ->update(['value' => (string) max(0, (int) $swapSetting['display_value'])]);
             }
 
             app(CallQueueCache::class)->updateQueueGoals($this->queues);

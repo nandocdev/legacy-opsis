@@ -90,7 +90,7 @@ test('wfm approvals can switch tabs to see processed requests', function () {
         ->assertDontSee('NOMBRE-OCULTO')
         ->set('currentTab', 'processed')
         ->assertSet('currentTab', 'processed')
-        ->assertSee($requesterUser->name);
+        ->assertSee($requester->full_name);
 });
 
 test('wfm approvals showDetails method sets property and dispatches show event', function () {

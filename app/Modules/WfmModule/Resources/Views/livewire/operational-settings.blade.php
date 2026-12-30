@@ -97,6 +97,36 @@
                 </div>
             </flux:card>
 
+            {{-- Reglas de Cambio de Turno --}}
+            <flux:card class="space-y-4">
+                <flux:heading size="lg">Reglas de Cambio de Turno</flux:heading>
+                <flux:separator />
+
+                <div class="space-y-4">
+                    @foreach($shiftSwapSettings as $index => $swapSetting)
+                        @php
+                            $swapLabels = [
+                                'swap.max_per_team_monthly' => 'Límite Mensual de Cambios por Equipo',
+                                'swap.absence_cooldown_days' => 'Inhabilitación por Ausencia Injustificada',
+                            ];
+                            $swapLabel = $swapLabels[$swapSetting['key']] ?? ucwords(str_replace(['.', '_'], ' ', $swapSetting['key']));
+                        @endphp
+                        <div class="flex items-center gap-4">
+                            <div class="flex-grow">
+                                <flux:text font="bold">{{ $swapLabel }}</flux:text>
+                                <flux:text size="xs" class="text-slate-500 italic">
+                                    {{ $swapSetting['description'] }}
+                                </flux:text>
+                            </div>
+                            <div class="w-40">
+                                <flux:input wire:model="shiftSwapSettings.{{ $index }}.display_value" type="number" min="0" size="sm"
+                                    suffix="{{ $swapSetting['unit'] }}" />
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </flux:card>
+
             {{-- Metas de AHT --}}
             <flux:card class="space-y-4">
                 <flux:heading size="lg">Metas de AHT por Cola</flux:heading>

@@ -21,6 +21,7 @@ class ShiftSwapRequest extends Model
         'end_date',
         'status',
         'reason',
+        'rejection_reason',
         'requester_assignment_snapshot',
         'recipient_assignment_snapshot',
     ];
