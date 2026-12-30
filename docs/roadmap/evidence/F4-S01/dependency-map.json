@@ -1,0 +1,1740 @@
+{
+  "modules": [
+    "AnalyticsModule",
+    "AuditModule",
+    "CommunicationsModule",
+    "ConnectModule",
+    "CoreModule",
+    "DirectoryModule",
+    "DocumentationModule",
+    "FilesystemModule",
+    "GeoModule",
+    "HelpdeskModule",
+    "InventoryModule",
+    "KnowledgeModule",
+    "NotificationModule",
+    "OperationsModule",
+    "OrganizationModule",
+    "PersonnelModule",
+    "QualityModule",
+    "ReportingModule",
+    "WfmModule",
+    "WorkflowsModule"
+  ],
+  "r1": {
+    "AnalyticsModule": {
+      "ConnectModule": {
+        "Model": [
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/AnalyticsModule/Actions/CalculateForecastAccuracyAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/AnalyticsModule/Actions/DetectDataQualityAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/AnalyticsModule/Actions/GenerateForecastAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/AnalyticsModule/Actions/DetectDataQualityAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/AnalyticsModule/Actions/ReconstructAgentSessionsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/AnalyticsModule/Queries/GetStateDistributionQuery.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/AnalyticsModule/Actions/GenerateForecastAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AnalyticsModule/Models/CapacityPlan.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AnalyticsModule/Models/ForecastVersion.php"
+        ]
+      },
+      "OperationsModule": {
+        "Model": [
+          "App\\Modules\\OperationsModule\\Models\\AgentDailyMetric @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\OperationsModule\\Models\\AgentIntervalMetric @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\OperationsModule\\Models\\AgentIntervalMetric @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\OperationsModule\\Models\\QueueSkill @ app/Modules/AnalyticsModule/Actions/GenerateCapacityPlanAction.php"
+        ]
+      },
+      "OrganizationModule": {
+        "Model": [
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Models/HistoricalShrinkage.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Queries/GetStateDistributionQuery.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/AnalyticsModule/Queries/GetStateDistributionQuery.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeSkill @ app/Modules/AnalyticsModule/Actions/GenerateCapacityPlanAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Skill @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/AnalyticsModule/Queries/GetStateDistributionQuery.php"
+        ]
+      },
+      "QualityModule": {
+        "Model": [
+          "App\\Modules\\QualityModule\\Models\\Evaluation @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php",
+          "App\\Modules\\QualityModule\\Models\\Evaluation @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php"
+        ]
+      },
+      "WfmModule": {
+        "Model": [
+          "App\\Modules\\WfmModule\\Models\\AbsenceReasonCode @ app/Modules/AnalyticsModule/Actions/CalculateShrinkageAction.php",
+          "App\\Modules\\WfmModule\\Models\\ActivityType @ app/Modules/AnalyticsModule/Actions/CalculateShrinkageAction.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/AnalyticsModule/Actions/CalculateShrinkageAction.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/AnalyticsModule/Actions/CalculateShrinkageAction.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\WfmModule\\Models\\Schedule @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/AnalyticsModule/Actions/CalculateShrinkageAction.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklySchedule @ app/Modules/AnalyticsModule/Actions/CalculateStaffingRequirementsAction.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklySchedule @ app/Modules/AnalyticsModule/Actions/GenerateCapacityPlanAction.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklySchedule @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/AnalyticsModule/Actions/CalculateStaffingRequirementsAction.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/AnalyticsModule/Actions/GenerateCapacityPlanAction.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/AnalyticsModule/Jobs/RefreshDataMartJob.php"
+        ]
+      }
+    },
+    "AuditModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AuditModule/Models/AuditLog.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AuditModule/Policies/AuditLogPolicy.php"
+        ]
+      }
+    },
+    "CommunicationsModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\Role @ app/Modules/CommunicationsModule/Database/Seeders/CommunicationsPermissionSeeder.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Actions/SendAutomaticNewsletterAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Actions/SendExpiredPollRemindersAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Database/Seeders/NewsSeeder.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Comment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Mention.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/News.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Notification.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Poll.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/PollResponse.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Reaction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Shoutout.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/CategoryPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/CommentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/ContentModerationPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/MentionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/NewsPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/NotificationPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/PollPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/ReactionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/ShoutoutPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Policies/TagPolicy.php"
+        ]
+      },
+      "DocumentationModule": {
+        "Model": [
+          "App\\Modules\\DocumentationModule\\Models\\WikiArticle @ app/Modules/CommunicationsModule/Models/Category.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Actions/ProcessMentionsAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Livewire/CreateShoutout.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Livewire/EditShoutout.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Livewire/Home.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Models/Shoutout.php"
+        ]
+      }
+    },
+    "ConnectModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Listeners/SendSyncFailedNotification.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Livewire/ListCallRecords.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Models/UploadedFile.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Notifications/Channels/WebexChannel.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Policies/AgentRealtimeStatePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Policies/CallQueuePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Policies/CallRecordPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Policies/CaseSubtypePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Policies/ChannelPolicy.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Actions/GetAgentDashboardDataAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Actions/GetGeneralDashboardDataAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Actions/SyncFinesseAgentStatesAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Livewire/AgentDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Livewire/GeneralDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentCallPerformance.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentRealtimeState.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentStateTransition.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/CallRecord.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/ChatRecord.php"
+        ]
+      }
+    },
+    "CoreModule": {
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CoreModule/Models/User.php"
+        ]
+      }
+    },
+    "DirectoryModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/DirectoryModule/Policies/UnitPolicy.php"
+        ]
+      },
+      "KnowledgeModule": {
+        "Model": [
+          "App\\Modules\\KnowledgeModule\\Models\\KnowledgeArticle @ app/Modules/DirectoryModule/Models/Unit.php"
+        ]
+      }
+    },
+    "DocumentationModule": {
+      "CommunicationsModule": {
+        "Model": [
+          "App\\Modules\\CommunicationsModule\\Models\\Category @ app/Modules/DocumentationModule/Livewire/Admin/ManageWikiArticles.php",
+          "App\\Modules\\CommunicationsModule\\Models\\Category @ app/Modules/DocumentationModule/Livewire/Public/WikiArticleIndex.php",
+          "App\\Modules\\CommunicationsModule\\Models\\Category @ app/Modules/DocumentationModule/Models/WikiArticle.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/DocumentationModule/Models/WikiArticle.php"
+        ]
+      }
+    },
+    "FilesystemModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\Role @ app/Modules/FilesystemModule/Livewire/QuotaManager.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Actions/GetUserQuotaAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Actions/UploadFileAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Livewire/FileBrowser.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Livewire/QuotaManager.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/File.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/FileShare.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/Folder.php"
+        ]
+      }
+    },
+    "HelpdeskModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/HelpdeskModule/Models/HelpdeskTicket.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/HelpdeskModule/Models/HelpdeskTicketComment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/HelpdeskModule/Policies/HelpdeskTicketPolicy.php"
+        ]
+      }
+    },
+    "InventoryModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Models/Asset.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Models/AssetMovement.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Policies/AssetAuditPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Policies/AssetCatalogPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Policies/AssetDisposalPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Policies/AssetPolicy.php"
+        ]
+      },
+      "OrganizationModule": {
+        "Model": [
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/InventoryModule/Actions/CreateAssetAction.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/InventoryModule/Livewire/CreateAsset.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/InventoryModule/Livewire/ListAssets.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/InventoryModule/Models/Asset.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/InventoryModule/Models/Asset.php"
+        ]
+      }
+    },
+    "KnowledgeModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Models/ArticleVersion.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Models/KnowledgeArticle.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Policies/ArticlePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Policies/ArticleVersionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Policies/KnowledgeCategoryPolicy.php"
+        ]
+      },
+      "DirectoryModule": {
+        "Model": [
+          "App\\Modules\\DirectoryModule\\Models\\Unit @ app/Modules/KnowledgeModule/Livewire/UpsertKnowledgeArticle.php",
+          "App\\Modules\\DirectoryModule\\Models\\Unit @ app/Modules/KnowledgeModule/Models/KnowledgeArticle.php"
+        ]
+      }
+    },
+    "NotificationModule": {
+      "AuditModule": {
+        "Model": [
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/NotificationModule/Actions/AdminUnlinkChannelAccountAction.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Listeners/Operations/NotifyOperationalAlertListener.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationChannelAccount.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationLinkChallenge.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationLogRecipient.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Queries/ListUsersWithoutChannelAccountQuery.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Services/RecipientResolver.php"
+        ]
+      },
+      "OperationsModule": {
+        "Model": [
+          "App\\Modules\\OperationsModule\\Models\\AttendanceIncident @ app/Modules/NotificationModule/Listeners/Operations/NotifyAttendanceIncidentListener.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/NotificationModule/Listeners/Operations/NotifyOperationalAlertListener.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/NotificationModule/Services/RecipientResolver.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/NotificationModule/Services/RecipientResolver.php"
+        ]
+      },
+      "WfmModule": {
+        "Model": [
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/NotificationModule/Listeners/Wfm/NotifyLeaveRequestCreatedListener.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/NotificationModule/Listeners/Wfm/NotifyLeaveRequestDecisionListener.php",
+          "App\\Modules\\WfmModule\\Models\\ShiftSwapRequest @ app/Modules/NotificationModule/Listeners/Wfm/NotifyShiftSwapListener.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklySchedule @ app/Modules/NotificationModule/Listeners/Wfm/NotifySchedulePublishedListener.php"
+        ]
+      },
+      "WorkflowsModule": {
+        "Model": [
+          "App\\Modules\\WorkflowsModule\\Models\\WorkflowRequest @ app/Modules/NotificationModule/Listeners/Workflows/NotifyWorkflowSubmittedListener.php"
+        ]
+      }
+    },
+    "OperationsModule": {
+      "AnalyticsModule": {
+        "Model": [
+          "App\\Modules\\AnalyticsModule\\Models\\CapacityInterval @ app/Modules/OperationsModule/Livewire/CapacityDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\CapacityPlan @ app/Modules/OperationsModule/Livewire/CapacityAnalysis.php",
+          "App\\Modules\\AnalyticsModule\\Models\\CapacityPlan @ app/Modules/OperationsModule/Livewire/CapacityDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\CapacityResult @ app/Modules/OperationsModule/Livewire/CapacityAnalysis.php",
+          "App\\Modules\\AnalyticsModule\\Models\\DailyKpi @ app/Modules/OperationsModule/Livewire/ComparisonDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\DailyKpi @ app/Modules/OperationsModule/Livewire/KpiDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\DailyKpi @ app/Modules/OperationsModule/Livewire/TrendsDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastGroup @ app/Modules/OperationsModule/Livewire/ForecastManager.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastGroup @ app/Modules/OperationsModule/Livewire/ScenarioComparison.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastInterval @ app/Modules/OperationsModule/Livewire/ControlTower/ForecastComparisonWidget.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastInterval @ app/Modules/OperationsModule/Livewire/ForecastManager.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastInterval @ app/Modules/OperationsModule/Livewire/IntervalDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastInterval @ app/Modules/OperationsModule/Livewire/StaffingDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastScenario @ app/Modules/OperationsModule/Livewire/CapacityDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastScenario @ app/Modules/OperationsModule/Livewire/ControlTower/ForecastComparisonWidget.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastScenario @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastScenario @ app/Modules/OperationsModule/Livewire/IntervalDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastScenario @ app/Modules/OperationsModule/Livewire/StaffingDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastVersion @ app/Modules/OperationsModule/Livewire/ForecastManager.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ForecastVersion @ app/Modules/OperationsModule/Livewire/ScenarioComparison.php",
+          "App\\Modules\\AnalyticsModule\\Models\\HistoricalShrinkage @ app/Modules/OperationsModule/Livewire/ShrinkageDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\ShrinkageCategory @ app/Modules/OperationsModule/Livewire/ShrinkageDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Models\\StaffingRequirement @ app/Modules/OperationsModule/Livewire/StaffingAnalysis.php",
+          "App\\Modules\\AnalyticsModule\\Models\\StaffingRequirement @ app/Modules/OperationsModule/Livewire/StaffingDashboard.php"
+        ]
+      },
+      "ConnectModule": {
+        "Model": [
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/OperationsModule/Actions/CalculateDailyMetricsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/OperationsModule/Livewire/ControlTower/ForecastComparisonWidget.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/OperationsModule/Repositories/EloquentAgentPerformanceRepository.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/OperationsModule/Actions/CalculateRealAdherenceAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/OperationsModule/Actions/GenerateAgentIntervalMetricsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/OperationsModule/Console/Commands/BackfillIntervalMetricsCommand.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentStateTransition @ app/Modules/OperationsModule/Repositories/EloquentAgentPerformanceRepository.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/OperationsModule/Livewire/ForecastManager.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/OperationsModule/Models/QueueDailyMetric.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/OperationsModule/Models/QueueSkill.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Actions/CalculateDailyMetricsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Console/Commands/BackfillIntervalMetricsCommand.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/CallQuery.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/ControlTower/ControlTowerDashboard.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/ControlTower/HeroStatsWidget.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/ControlTower/SlaAsaChartWidget.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/DailyReport.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/PerformanceScorecard.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/OperationsModule/Livewire/RealtimeMonitoring.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/OperationsModule/Livewire/CallQuery.php",
+          "App\\Modules\\ConnectModule\\Models\\CsqRealtimeStat @ app/Modules/OperationsModule/Livewire/ControlTower/QueueTableWidget.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OperationsModule/Actions/ReconcileEmployeeAttendanceAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OperationsModule/Alerts/Evaluators/BaseAlertEvaluator.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OperationsModule/Policies/AgentDailyMetricPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OperationsModule/Policies/AttendanceIncidentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OperationsModule/Policies/IncidentTypePolicy.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Actions/BuildDailyReportAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/AdherenceEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/BaseAlertEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/BreakExceededEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/LunchExceededEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/NoLoginEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/UnexpectedLogoutEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Evaluators/UpcomingShiftReminderEvaluator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Models/AlertEvent.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Console/Commands/AggregateAgentDailyMetricsCommand.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Console/Commands/BackfillIntervalMetricsCommand.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Console/Commands/ReconcileAttendanceCommand.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Jobs/AggregateIntervalMetricsJob.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Listeners/SendAdherenceAlertNotification.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/AgentPerformanceDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/CallQuery.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ComparisonDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/AdherenceHeatmapWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/ControlTowerDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/HeroStatsWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/OccupancyChartWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ControlTower/TeamPerformanceWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/DailyReport.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/IntradayAvailability.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/KpiDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/PerformanceScorecard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/RealtimeMonitoring.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/ShrinkageDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/SkillsHeatmap.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/TeamPerformanceSummary.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/Widgets/QueueStatsWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Livewire/Widgets/StateDistributionWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AgentDailyMetric.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AgentIntervalMetric.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AttendanceIncident.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Routes/web.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/OperationsModule/Livewire/TeamPerformanceSummary.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/OperationsModule/Services/OperationsOrganizationalScopeService.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeSkill @ app/Modules/OperationsModule/Livewire/SkillsHeatmap.php",
+          "App\\Modules\\PersonnelModule\\Models\\Skill @ app/Modules/OperationsModule/Livewire/SkillsHeatmap.php",
+          "App\\Modules\\PersonnelModule\\Models\\Skill @ app/Modules/OperationsModule/Models/QueueSkill.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/AdvancedProductivityDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/ComparisonDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/ControlTower/AdherenceHeatmapWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/ControlTower/ControlTowerDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/ControlTower/TeamPerformanceWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/DailyReport.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/IntradayAvailability.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/KpiDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/PerformanceScorecard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Livewire/TeamPerformanceSummary.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/OperationsModule/Services/OperationsOrganizationalScopeService.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/OperationsModule/Actions/BuildDailyReportAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/OperationsModule/Livewire/DailyReport.php"
+        ]
+      },
+      "WfmModule": {
+        "Model": [
+          "App\\Modules\\WfmModule\\Models\\AbsenceReasonCode @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\WfmModule\\Models\\DailyOperatorReport @ app/Modules/OperationsModule/Actions/BuildDailyReportAction.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/OperationsModule/Actions/CalculateRealAdherenceAction.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/OperationsModule/Actions/GetStandardizedPerformanceAction.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/OperationsModule/Livewire/AgentTimeline.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/OperationsModule/Livewire/ControlTower/CoverageMatrixWidget.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/OperationsModule/Livewire/ControlTower/ActivityFeedWidget.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/OperationsModule/Livewire/ControlTower/CoverageMatrixWidget.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/OperationsModule/Livewire/ControlTower/PendingApprovalsWidget.php",
+          "App\\Modules\\WfmModule\\Models\\LeaveRequest @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\WfmModule\\Models\\OperationalSetting @ app/Modules/OperationsModule/Actions/DetectAbandonmentRiskAction.php",
+          "App\\Modules\\WfmModule\\Models\\OperationalSetting @ app/Modules/OperationsModule/Actions/GetStandardizedPerformanceAction.php",
+          "App\\Modules\\WfmModule\\Models\\OperationalSetting @ app/Modules/OperationsModule/Actions/JustifyTardinessAction.php",
+          "App\\Modules\\WfmModule\\Models\\OperationalSetting @ app/Modules/OperationsModule/Livewire/ControlTower/AlertFeedWidget.php",
+          "App\\Modules\\WfmModule\\Models\\OperationalSetting @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/OperationsModule/Actions/GetEmployeePerformanceAction.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/OperationsModule/Livewire/ControlTower/CoverageMatrixWidget.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/OperationsModule/Livewire/ControlTower/PendingApprovalsWidget.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/OperationsModule/Livewire/Dashboard.php",
+          "App\\Modules\\WfmModule\\Models\\ShiftSwapRequest @ app/Modules/OperationsModule/Livewire/ControlTower/ActivityFeedWidget.php",
+          "App\\Modules\\WfmModule\\Models\\ShiftSwapRequest @ app/Modules/OperationsModule/Livewire/ControlTower/PendingApprovalsWidget.php",
+          "App\\Modules\\WfmModule\\Models\\TemporalAssignment @ app/Modules/OperationsModule/Livewire/DailyReport.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklySchedule @ app/Modules/OperationsModule/Livewire/ControlTower/ActivityFeedWidget.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Actions/GetEmployeePerformanceAction.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Console/Commands/BackfillIntervalMetricsCommand.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Livewire/AgentTimeline.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Livewire/ControlTower/CoverageMatrixWidget.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Livewire/ControlTower/HeroStatsWidget.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Livewire/ControlTower/NotificationCenterWidget.php",
+          "App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment @ app/Modules/OperationsModule/Livewire/Dashboard.php"
+        ]
+      }
+    },
+    "OrganizationModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Models/OrganizationalUnitResponsibility.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Policies/DepartmentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Policies/DirectoratePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Policies/OrganizationalUnitPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Policies/OrganizationalUnitResponsibilityPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Policies/PositionPolicy.php"
+        ]
+      }
+    },
+    "PersonnelModule": {
+      "AnalyticsModule": {
+        "Model": [
+          "App\\Modules\\AnalyticsModule\\Models\\EmployeeSnapshot @ app/Modules/PersonnelModule/Observers/EmployeeObserver.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/Employee.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/EmployeeImportBatch.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/SkillHistory.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/Team.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Policies/EmployeePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Policies/EmploymentStatusPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Policies/TeamPolicy.php"
+        ]
+      },
+      "GeoModule": {
+        "Model": [
+          "App\\Modules\\GeoModule\\Models\\District @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\District @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\Province @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\Province @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\Township @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\Township @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\GeoModule\\Models\\Township @ app/Modules/PersonnelModule/Models/Employee.php"
+        ]
+      },
+      "OperationsModule": {
+        "Model": [
+          "App\\Modules\\OperationsModule\\Models\\QueueSkill @ app/Modules/PersonnelModule/Actions/EvaluateSkillCoverageAction.php"
+        ]
+      },
+      "OrganizationModule": {
+        "Model": [
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Actions/ProcessEmployeeImportChunkAction.php",
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Livewire/ListEmployees.php",
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Models/Employee.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Actions/ProcessEmployeeImportChunkAction.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Livewire/CreateEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Livewire/EditEmployee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Livewire/ListEmployees.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Models/Employee.php"
+        ]
+      }
+    },
+    "QualityModule": {
+      "AuditModule": {
+        "Model": [
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/AddCalibrationParticipantAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/CancelCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/CloseCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/CreateCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/DetectCalibrationDiscrepanciesAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/FinalizeCalibrationParticipantEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/RecordCalibrationAgreementAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/RecordCalibrationAgreementStanceAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/RecordCalibrationDiscussionEntryAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/RecordCalibrationRecommendationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/RemoveCalibrationParticipantAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/ResolveCalibrationDiscrepancyAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/SaveCalibrationParticipantEvaluationDraftAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/ScheduleCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/StartCalibrationDiscrepancyDiscussionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/StartCalibrationParticipantEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/StartCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/TransitionCalibrationSessionToReviewingAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationAgreementAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationParticipantAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationRecommendationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Calibrations/WithdrawCalibrationParticipantAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/CancelCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/CloseCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/CompleteCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/CreateCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/RecordCoachingFollowUpAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/ScheduleCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Coaching/UpdateCoachingSessionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Commitments/CreateCoachingCommitmentAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Commitments/RecordCommitmentProgressAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Commitments/UpdateCoachingCommitmentAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Commitments/UpdateCommitmentStatusAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Evaluations/AssignEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Evaluations/ReassignEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Evaluations/ReopenEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Evaluations/RequestEvaluationReviewAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Evaluations/StartAssignedEvaluationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Forms/DeleteFormClassificationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Forms/PublishFormVersionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Forms/SaveFormClassificationAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Forms/SaveFormSectionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Forms/UpdateFormVersionScoringAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/ActivateImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/CancelImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/CompleteImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/CreateImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/FailImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/RecordImprovementPlanFollowUpAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/UpdateImprovementActionStatusAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/UpdateImprovementPlanAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Improvement/VerifyImprovementAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Actions/Interactions/UpdateManualInteractionRetentionAction.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Jobs/PurgeExpiredQualityClipsJob.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Listeners/LogCriteriaVersionCreated.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Listeners/LogEvaluationAudit.php",
+          "App\\Modules\\AuditModule\\Models\\AuditLog @ app/Modules/QualityModule/Listeners/LogFeedbackAudit.php"
+        ]
+      },
+      "ConnectModule": {
+        "Model": [
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/CsvCriteriaImporter.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Forms/BootstrapFormsFromQueueCriteriaAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Import/ImportLegacyDatasetAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Intelligence/AnalyzeQualityTrendsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Intelligence/DetectRecurringFindingsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Queue/ConfigureQueueQualityAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Queue/FindEvaluableQueuesAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Queue/FindQueueConfigContextAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Actions/Sampling/UpsertSamplingTargetAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Database/Seeders/QualityModuleSeeder.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Livewire/CoachingIndex.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Livewire/EvaluationIndex.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/ManualInteraction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/QueueConfiguration.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/QueueCriteria.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/SamplingTarget.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Services/CalibrationOptionsService.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Services/ReportService.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Evaluations/AssignEvaluationAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/CheckInteractionEligibilityAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/CreateInteractionAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/FindEligibleCallRecordsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/FindEligibleInteractionsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/StartEvaluationAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Interactions/StartManualEvaluationAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Sampling/CalculateSamplingComplianceAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Sampling/ExecuteRandomSamplingAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Sampling/ResolveSamplingStrategyAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/Sampling/SelectRandomInteractionsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Actions/StoreEvaluationAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/DTOs/RandomSelectionResult.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\ConnectModule\\Models\\CaseSubtype @ app/Modules/QualityModule/Actions/Queue/FindQueueConfigContextAction.php",
+          "App\\Modules\\ConnectModule\\Models\\CaseSubtype @ app/Modules/QualityModule/Actions/Sampling/NormalizeSamplingExclusionsAction.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/QualityModule/Livewire/EvaluationIndex.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/QualityModule/Livewire/FormForm.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/QualityModule/Models/Form.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\Role @ app/Modules/QualityModule/Actions/Import/ImportLegacyDatasetAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Assignments/AssignEvaluatorToTeamAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Assignments/ResolveEvaluatorTeamsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/AddCalibrationParticipantAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/CreateCalibrationSessionAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/FinalizeCalibrationParticipantEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/FindCalibrationEligibleInteractionsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/RecordCalibrationRecommendationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/SaveCalibrationParticipantEvaluationDraftAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/StartCalibrationParticipantEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationRecommendationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Calibrations/UpdateCalibrationSessionAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Coaching/CreateCoachingSessionAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Coaching/FindCoachingOwnersAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/AssignEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/FindAssignableEvaluatorsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/FindRecoverableEvaluationsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/ReassignEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/SaveEvaluationDraftAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Evaluations/StartAssignedEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Import/ImportLegacyDatasetAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Improvement/CreateImprovementPlanAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/AnalyzeCoachingEffectivenessAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/AnalyzeQualityTrendsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/BuildAnalyticalBaseQueryAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/DetectQualityRiskSignalsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/DetectRecurringFindingsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Intelligence/IdentifyImprovementOpportunitiesAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Interactions/CheckInteractionEligibilityAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Interactions/FindEligibleCallRecordsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Queue/FindQueueConfigContextAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Sampling/NormalizeSamplingExclusionsAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/Sampling/UpsertSamplingTargetAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/StoreCalibrationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/StoreEvaluationAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Actions/StoreFeedbackAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Livewire/CoachingForm.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Livewire/EvaluationIndex.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Livewire/EvaluationResult.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Livewire/ImprovementPlanForm.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationAgreement.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationAgreementStance.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationDiscrepancy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationDiscussionEntry.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationLog.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationParticipant.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationRecommendation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationResult.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingCommitment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingSession.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingSessionFollowUp.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CommitmentProgressEntry.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/EvaluatorAssignment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Feedback.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/FormVersion.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlan.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlanAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlanFollowUp.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementVerification.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ManualInteraction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CalibrationParticipantPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CalibrationPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CalibrationSessionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CoachingCommitmentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CoachingSessionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/CriteriaPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/EvaluationPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/EvaluatorAssignmentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/FeedbackPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/FormPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/ImprovementPlanPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/ManualInteractionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/QueueConfigurationPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Policies/RedFlagPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Repositories/CalibrationRepository.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Repositories/CoachingRepository.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Repositories/EloquentEvaluationRepository.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Services/CalibrationOptionsService.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Services/QualityAccessService.php"
+        ]
+      },
+      "FilesystemModule": {
+        "Model": [
+          "App\\Modules\\FilesystemModule\\Models\\File @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\FilesystemModule\\Models\\File @ app/Modules/QualityModule/Models/ManualInteraction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Evaluations/AssignEvaluationAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Evaluations/ReassignEvaluationAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Import/ImportLegacyDatasetAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Improvement/CreateImprovementPlanAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Intelligence/DetectRecurringFindingsAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Interactions/CheckInteractionEligibilityAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/Sampling/NormalizeSamplingExclusionsAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Actions/StoreEvaluationAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Livewire/CalibrationIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Livewire/CoachingIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Livewire/ImprovementPlanForm.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Livewire/ImprovementPlanIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CoachingCommitment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CoachingSession.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/ImprovementPlan.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/ManualInteraction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Policies/ImprovementPlanPolicy.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Services/QualityAccessService.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Actions/Assignments/AssignEvaluatorToTeamAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Actions/Intelligence/AnalyzeQualityTrendsAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Actions/Intelligence/DetectRecurringFindingsAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Livewire/CoachingIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Livewire/EvaluationIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Livewire/EvaluatorAssignmentIndex.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Models/EvaluatorAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Services/QualityAccessService.php"
+        ]
+      }
+    },
+    "ReportingModule": {
+      "ConnectModule": {
+        "Model": [
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Actions/Concerns/AuthorizesReportExport.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Actions/GeneratePdfReportAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Actions/GenerateXlsReportAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Livewire/ReportGenerator.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Policies/ReportPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ReportingModule/Providers/ModuleServiceProvider.php"
+        ]
+      },
+      "OperationsModule": {
+        "Model": [
+          "App\\Modules\\OperationsModule\\Models\\AgentDailyMetric @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\OperationsModule\\Models\\AttendanceIncident @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\OperationsModule\\Models\\QueueDailyMetric @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\DisciplinaryCase @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ReportingModule/Livewire/ReportGenerator.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ReportingModule/Policies/ReportPolicy.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/ReportingModule/Livewire/ReportGenerator.php"
+        ]
+      },
+      "WfmModule": {
+        "Model": [
+          "App\\Modules\\WfmModule\\Models\\AbsenceReasonCode @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\WfmModule\\Models\\DailyOperatorReport @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\WfmModule\\Models\\IntradayActivity @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\WfmModule\\Models\\ScheduleException @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "App\\Modules\\WfmModule\\Models\\SickLeaveLedger @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php",
+          "App\\Modules\\WfmModule\\Models\\VacationLedger @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php"
+        ]
+      }
+    },
+    "WfmModule": {
+      "ConnectModule": {
+        "Model": [
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/WfmModule/Livewire/TeamDashboard.php",
+          "App\\Modules\\ConnectModule\\Models\\AgentCallPerformance @ app/Modules/WfmModule/Services/MyDayService.php"
+        ]
+      },
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Actions/AssignIntradayActivityAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/LeaveRequestApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ScheduleException.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ShiftSwapApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ShiftSwapRequest.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/TemporalAssignment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/AbsenceReasonCodePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/ActivityTypePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/AgentStatePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/ApprovedIntradayPeriodPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/LeaveRequestPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/OperationalSettingPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/ScheduleExceptionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/SchedulePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/ScheduledActivityDefinitionPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/ShiftSwapRequestPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/WeeklyScheduleAssignmentPolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Policies/WeeklySchedulePolicy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Services/LeaveRequestService.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Services/ShiftSwapService.php"
+        ]
+      },
+      "OrganizationModule": {
+        "Model": [
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Actions/AssignTeamWeeklyScheduleAction.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Livewire/ImportWeeklySchedule.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Livewire/WeeklyPlanningTeams.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Models/WeeklyTeamAssignment.php",
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnitResponsibility @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Model": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Actions/CalculateDailyOperatorReportAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Actions/ProcessShiftSwapAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Actions/RevokeApprovedSwapAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Exports/TeamScheduleExport.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Listeners/NotifyShiftSwapApproved.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/EmployeeWeeklyPlanning.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/ImportWeeklySchedule.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/ManageIntradayActivities.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/ManageScheduleExceptions.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/HeaderWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/KpiWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/NotReadyBreakdownWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/QueuePerformanceWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/RecentTransitionsWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/ScheduleComplianceWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/StateDistributionWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyDay/TimelineWidget.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/MyTeam.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/PlanningWorkspace.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/RequestManager.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/RequestShiftSwap.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/SwapManagement.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/SwapRequestHistory.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Livewire/TeamDashboard.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Mail/ShiftSwapApprovedMail.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/IntradayActivity.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/IntradayActivityAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/LeaveRequest.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/ScheduleException.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/TemporalAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/WeeklyScheduleAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Reports/EmployeePerformanceReport.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Repositories/EloquentDashboardScheduleQueries.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Services/MyDayService.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Services/ShiftSwapService.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/WfmModule/Actions/AssignTeamWeeklyScheduleAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\EmployeeOrganizationalAssignment @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Actions/AssignTeamWeeklyScheduleAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/ManageIntradayActivities.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/PlanningWorkspace.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/SwapManagement.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/TeamWeeklyPlanning.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/WeeklyPlanning.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Livewire/WfmSwapApprovals.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Models/ApprovedIntradayPeriod.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Models/TemporalAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/WfmModule/Actions/AssignIntradayActivityAction.php",
+          "App\\Modules\\PersonnelModule\\Models\\TeamMember @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php"
+        ]
+      },
+      "QualityModule": {
+        "Model": [
+          "App\\Modules\\QualityModule\\Models\\CoachingSession @ app/Modules/WfmModule/Actions/GetMyDashboardAction.php",
+          "App\\Modules\\QualityModule\\Models\\Evaluation @ app/Modules/WfmModule/Actions/GetMyDashboardAction.php"
+        ]
+      },
+      "WorkflowsModule": {
+        "Model": [
+          "App\\Modules\\WorkflowsModule\\Models\\WorkflowRequest @ app/Modules/WfmModule/Livewire/RequestManager.php"
+        ]
+      }
+    },
+    "WorkflowsModule": {
+      "CoreModule": {
+        "Model": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowDelegation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowRequest.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Policies/WorkflowRequestPolicy.php"
+        ]
+      }
+    }
+  },
+  "r2": {
+    "AnalyticsModule": {
+      "ConnectModule": {
+        "Enum": [
+          "App\\Modules\\ConnectModule\\Enums\\ContactDisposition @ app/Modules/AnalyticsModule/Actions/CalculateDailyKpisAction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Event": [
+          "App\\Modules\\PersonnelModule\\Events\\EmployeeOrganizationalAssignmentEnded @ app/Modules/AnalyticsModule/Providers/ModuleServiceProvider.php",
+          "App\\Modules\\PersonnelModule\\Events\\EmployeeOrganizationalUnitAssigned @ app/Modules/AnalyticsModule/Providers/ModuleServiceProvider.php",
+          "App\\Modules\\PersonnelModule\\Events\\EmployeeTransferred @ app/Modules/AnalyticsModule/Providers/ModuleServiceProvider.php"
+        ]
+      }
+    },
+    "CommunicationsModule": {
+      "CoreModule": {
+        "Concern": [
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Category.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Comment.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Mention.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/News.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Notification.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Reaction.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/CommunicationsModule/Models/Tag.php"
+        ]
+      }
+    },
+    "ConnectModule": {
+      "CoreModule": {
+        "Concern": [
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/ConnectModule/Models/ConnectOrganizationalUnitMapping.php"
+        ]
+      },
+      "OperationsModule": {
+        "Action": [
+          "App\\Modules\\OperationsModule\\Actions\\ReconcileEmployeeAttendanceAction @ app/Modules/ConnectModule/Console/Commands/AutoImportUccxCommand.php",
+          "App\\Modules\\OperationsModule\\Actions\\ReconcileEmployeeAttendanceAction @ app/Modules/ConnectModule/Console/Commands/CuicSyncCommand.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Action": [
+          "App\\Modules\\PersonnelModule\\Actions\\SyncEmployeeDataWithCiscoAction @ app/Modules/ConnectModule/Console/Commands/CiscoSyncCommand.php",
+          "App\\Modules\\PersonnelModule\\Actions\\SyncEmployeeDataWithCiscoAction @ app/Modules/ConnectModule/Jobs/CiscoSync.php"
+        ]
+      }
+    },
+    "CoreModule": {
+      "OrganizationModule": {
+        "Event": [
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibilityEnded @ app/Modules/CoreModule/Listeners/SyncOrganizationalResponsibilityScopeListener.php",
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibilityEnded @ app/Modules/CoreModule/Providers/ModuleServiceProvider.php",
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibleAssigned @ app/Modules/CoreModule/Listeners/SyncOrganizationalResponsibilityScopeListener.php",
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibleAssigned @ app/Modules/CoreModule/Providers/ModuleServiceProvider.php",
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibleChanged @ app/Modules/CoreModule/Listeners/SyncOrganizationalResponsibilityScopeListener.php",
+          "App\\Modules\\OrganizationModule\\Events\\OrganizationalUnitResponsibleChanged @ app/Modules/CoreModule/Providers/ModuleServiceProvider.php"
+        ]
+      }
+    },
+    "NotificationModule": {
+      "ConnectModule": {
+        "Service": [
+          "App\\Modules\\ConnectModule\\Services\\WebexService @ app/Modules/NotificationModule/Services/WebexLinkWebhookService.php"
+        ]
+      },
+      "WorkflowsModule": {
+        "Event": [
+          "App\\Modules\\WorkflowsModule\\Events\\WorkflowSubmitted @ app/Modules/NotificationModule/Listeners/Workflows/NotifyWorkflowSubmittedListener.php",
+          "App\\Modules\\WorkflowsModule\\Events\\WorkflowSubmitted @ app/Modules/NotificationModule/Providers/ModuleServiceProvider.php"
+        ]
+      }
+    },
+    "OperationsModule": {
+      "AnalyticsModule": {
+        "Action": [
+          "App\\Modules\\AnalyticsModule\\Actions\\CalculateStaffingRequirementsAction @ app/Modules/OperationsModule/Livewire/StaffingDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Actions\\GenerateCapacityPlanAction @ app/Modules/OperationsModule/Livewire/CapacityDashboard.php",
+          "App\\Modules\\AnalyticsModule\\Actions\\GenerateForecastAction @ app/Modules/OperationsModule/Livewire/ForecastManager.php"
+        ]
+      },
+      "ConnectModule": {
+        "Enum": [
+          "App\\Modules\\ConnectModule\\Enums\\ContactDisposition @ app/Modules/OperationsModule/Livewire/ControlTower/HeroStatsWidget.php",
+          "App\\Modules\\ConnectModule\\Enums\\ContactDisposition @ app/Modules/OperationsModule/Services/OperationalDashboardService.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Action": [
+          "App\\Modules\\PersonnelModule\\Actions\\EvaluateSkillCoverageAction @ app/Modules/OperationsModule/Livewire/SkillsHeatmap.php"
+        ]
+      },
+      "WfmModule": {
+        "Other": [
+          "App\\Modules\\WfmModule\\Notifications\\AttendanceIncidentNotification @ app/Modules/OperationsModule/Actions/ReconcileEmployeeAttendanceAction.php",
+          "App\\Modules\\WfmModule\\Notifications\\AttendanceIncidentNotification @ app/Modules/OperationsModule/Listeners/SendAttendanceIncidentNotification.php",
+          "App\\Modules\\WfmModule\\Reports\\EmployeePerformanceReport @ app/Modules/OperationsModule/Routes/web.php"
+        ],
+        "Service": [
+          "App\\Modules\\WfmModule\\Services\\WfmOrganizationalScopeService @ app/Modules/OperationsModule/Livewire/RealtimeMonitoring.php"
+        ]
+      }
+    },
+    "OrganizationModule": {
+      "CoreModule": {
+        "Concern": [
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/OrganizationModule/Models/Department.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/OrganizationModule/Models/Directorate.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/OrganizationModule/Models/OrganizationalUnit.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/OrganizationModule/Models/Position.php"
+        ]
+      }
+    },
+    "PersonnelModule": {
+      "CoreModule": {
+        "Concern": [
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/PersonnelModule/Models/EmployeeOrganizationalAssignment.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/PersonnelModule/Models/EmployeeSupervisor.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/PersonnelModule/Models/Team.php",
+          "App\\Modules\\CoreModule\\Concerns\\Auditable @ app/Modules/PersonnelModule/Models/TeamMember.php"
+        ]
+      },
+      "OperationsModule": {
+        "Other": [
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/ApplySanctionAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/DesignateJatsAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/ProcessResignationAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/RecordMedicalFitnessAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/RegisterAppointmentAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/RegisterPerformanceEvaluationAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/PersonnelModule/Actions/RegisterRotationAction.php"
+        ]
+      }
+    },
+    "QualityModule": {
+      "FilesystemModule": {
+        "Action": [
+          "App\\Modules\\FilesystemModule\\Actions\\DeleteFileSystemItemAction @ app/Modules/QualityModule/Jobs/PurgeExpiredQualityClipsJob.php",
+          "App\\Modules\\FilesystemModule\\Actions\\UploadFileAction @ app/Modules/QualityModule/Actions/Interactions/CreateManualInteractionAction.php"
+        ]
+      },
+      "ReportingModule": {
+        "Action": [
+          "App\\Modules\\ReportingModule\\Actions\\GeneratePdfReportAction @ app/Modules/QualityModule/Livewire/EvaluationResult.php"
+        ]
+      }
+    },
+    "ReportingModule": {
+      "ConnectModule": {
+        "Enum": [
+          "App\\Modules\\ConnectModule\\Enums\\ContactDisposition @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "OperationsModule": {
+        "Action": [
+          "App\\Modules\\OperationsModule\\Actions\\GenerateMonthlyAttendanceReportAction @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "Action": [
+          "App\\Modules\\PersonnelModule\\Actions\\RegisterTrainingAction @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php"
+        ]
+      },
+      "WfmModule": {
+        "Other": [
+          "App\\Modules\\WfmModule\\Reports\\BaseReport @ app/Modules/ReportingModule/Actions/GeneratePdfReportAction.php"
+        ]
+      }
+    },
+    "WfmModule": {
+      "OperationsModule": {
+        "Action": [
+          "App\\Modules\\OperationsModule\\Actions\\GetEmployeePerformanceAction @ app/Modules/WfmModule/Actions/GetMyDashboardAction.php",
+          "App\\Modules\\OperationsModule\\Actions\\GetEmployeePerformanceAction @ app/Modules/WfmModule/Livewire/TeamDashboard.php"
+        ],
+        "Other": [
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Actions/AuthorizeOvertimeAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Actions/ConsumeSickLeaveAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Actions/ValidateLeaveRequestRulesAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Actions/ValidateVacationRequestAction.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Livewire/LeaveManagement.php",
+          "App\\Modules\\OperationsModule\\Exceptions\\AttendanceRuleException @ app/Modules/WfmModule/Livewire/RequestLeave.php"
+        ],
+        "Service": [
+          "App\\Modules\\OperationsModule\\Services\\AgentPerformanceService @ app/Modules/WfmModule/Actions/GetMyDashboardAction.php",
+          "App\\Modules\\OperationsModule\\Services\\AgentPerformanceService @ app/Modules/WfmModule/Reports/EmployeePerformanceReport.php",
+          "App\\Modules\\OperationsModule\\Services\\PerformanceService @ app/Modules/WfmModule/Services/MyDayService.php"
+        ]
+      },
+      "QualityModule": {
+        "Enum": [
+          "App\\Modules\\QualityModule\\Enums\\CoachingStatus @ app/Modules/WfmModule/Actions/GetMyDashboardAction.php"
+        ]
+      },
+      "WorkflowsModule": {
+        "Action": [
+          "App\\Modules\\WorkflowsModule\\Actions\\ApproveWorkflowAction @ app/Modules/WfmModule/Livewire/RequestManager.php",
+          "App\\Modules\\WorkflowsModule\\Actions\\RejectWorkflowAction @ app/Modules/WfmModule/Livewire/RequestManager.php"
+        ]
+      }
+    }
+  },
+  "r3": {
+    "AnalyticsModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AnalyticsModule/Models/CapacityPlan.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AnalyticsModule/Models/ForecastVersion.php"
+        ]
+      },
+      "OrganizationModule": {
+        "belongsTo": [
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/AnalyticsModule/Models/HistoricalShrinkage.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/AnalyticsModule/Models/EmployeeSnapshot.php"
+        ]
+      }
+    },
+    "AuditModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/AuditModule/Models/AuditLog.php"
+        ]
+      }
+    },
+    "CommunicationsModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Comment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Mention.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/News.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Notification.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Poll.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/PollResponse.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Reaction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/CommunicationsModule/Models/Shoutout.php"
+        ]
+      },
+      "DocumentationModule": {
+        "morphedByMany": [
+          "App\\Modules\\DocumentationModule\\Models\\WikiArticle @ app/Modules/CommunicationsModule/Models/Category.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CommunicationsModule/Models/Shoutout.php"
+        ]
+      }
+    },
+    "ConnectModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/ConnectModule/Models/UploadedFile.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentCallPerformance.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentRealtimeState.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/AgentStateTransition.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/CallRecord.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/ConnectModule/Models/ChatRecord.php"
+        ]
+      }
+    },
+    "CoreModule": {
+      "PersonnelModule": {
+        "hasOne": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/CoreModule/Models/User.php"
+        ]
+      }
+    },
+    "DirectoryModule": {
+      "KnowledgeModule": {
+        "hasMany": [
+          "App\\Modules\\KnowledgeModule\\Models\\KnowledgeArticle @ app/Modules/DirectoryModule/Models/Unit.php"
+        ]
+      }
+    },
+    "DocumentationModule": {
+      "CommunicationsModule": {
+        "morphToMany": [
+          "App\\Modules\\CommunicationsModule\\Models\\Category @ app/Modules/DocumentationModule/Models/WikiArticle.php"
+        ]
+      },
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/DocumentationModule/Models/WikiArticle.php"
+        ]
+      }
+    },
+    "FilesystemModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/File.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/FileShare.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/FilesystemModule/Models/Folder.php"
+        ]
+      }
+    },
+    "HelpdeskModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/HelpdeskModule/Models/HelpdeskTicket.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/HelpdeskModule/Models/HelpdeskTicketComment.php"
+        ]
+      }
+    },
+    "InventoryModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Models/Asset.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/InventoryModule/Models/AssetMovement.php"
+        ]
+      },
+      "OrganizationModule": {
+        "belongsTo": [
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/InventoryModule/Models/Asset.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/InventoryModule/Models/Asset.php"
+        ]
+      }
+    },
+    "KnowledgeModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Models/ArticleVersion.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/KnowledgeModule/Models/KnowledgeArticle.php"
+        ]
+      },
+      "DirectoryModule": {
+        "belongsTo": [
+          "App\\Modules\\DirectoryModule\\Models\\Unit @ app/Modules/KnowledgeModule/Models/KnowledgeArticle.php"
+        ]
+      }
+    },
+    "NotificationModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationChannelAccount.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationLinkChallenge.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/NotificationModule/Models/NotificationLogRecipient.php"
+        ]
+      }
+    },
+    "OperationsModule": {
+      "ConnectModule": {
+        "belongsTo": [
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/OperationsModule/Models/QueueDailyMetric.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/OperationsModule/Models/QueueSkill.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Alerts/Models/AlertEvent.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AgentDailyMetric.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AgentIntervalMetric.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/OperationsModule/Models/AttendanceIncident.php",
+          "App\\Modules\\PersonnelModule\\Models\\Skill @ app/Modules/OperationsModule/Models/QueueSkill.php"
+        ]
+      }
+    },
+    "OrganizationModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/OrganizationModule/Models/OrganizationalUnitResponsibility.php"
+        ]
+      }
+    },
+    "PersonnelModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/Employee.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/EmployeeImportBatch.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/SkillHistory.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/PersonnelModule/Models/Team.php"
+        ]
+      },
+      "GeoModule": {
+        "belongsTo": [
+          "App\\Modules\\GeoModule\\Models\\Township @ app/Modules/PersonnelModule/Models/Employee.php"
+        ]
+      },
+      "OrganizationModule": {
+        "belongsTo": [
+          "App\\Modules\\OrganizationModule\\Models\\Department @ app/Modules/PersonnelModule/Models/Employee.php",
+          "App\\Modules\\OrganizationModule\\Models\\Position @ app/Modules/PersonnelModule/Models/Employee.php"
+        ]
+      }
+    },
+    "QualityModule": {
+      "ConnectModule": {
+        "belongsTo": [
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/ManualInteraction.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/QueueConfiguration.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/QueueCriteria.php",
+          "App\\Modules\\ConnectModule\\Models\\CallQueue @ app/Modules/QualityModule/Models/SamplingTarget.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\ConnectModule\\Models\\CallRecord @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\ConnectModule\\Models\\Channel @ app/Modules/QualityModule/Models/Form.php"
+        ]
+      },
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationAgreement.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationAgreementStance.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationDiscrepancy.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationDiscussionEntry.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationLog.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationParticipant.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationRecommendation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationResult.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingCommitment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingSession.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CoachingSessionFollowUp.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/CommitmentProgressEntry.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/EvaluatorAssignment.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Feedback.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/FormVersion.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlan.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlanAction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementPlanFollowUp.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ImprovementVerification.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/QualityModule/Models/ManualInteraction.php"
+        ]
+      },
+      "FilesystemModule": {
+        "belongsTo": [
+          "App\\Modules\\FilesystemModule\\Models\\File @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\FilesystemModule\\Models\\File @ app/Modules/QualityModule/Models/ManualInteraction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CalibrationSession.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CoachingCommitment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/CoachingSession.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/Evaluation.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/ImprovementPlan.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/Interaction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/QualityModule/Models/ManualInteraction.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/QualityModule/Models/EvaluatorAssignment.php"
+        ]
+      }
+    },
+    "WfmModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/LeaveRequestApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ScheduleException.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ShiftSwapApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/ShiftSwapRequest.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WfmModule/Models/TemporalAssignment.php"
+        ]
+      },
+      "OrganizationModule": {
+        "belongsTo": [
+          "App\\Modules\\OrganizationModule\\Models\\OrganizationalUnit @ app/Modules/WfmModule/Models/WeeklyTeamAssignment.php"
+        ]
+      },
+      "PersonnelModule": {
+        "belongsTo": [
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/IntradayActivity.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/IntradayActivityAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/LeaveRequest.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/ScheduleException.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/TemporalAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Employee @ app/Modules/WfmModule/Models/WeeklyScheduleAssignment.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Models/ApprovedIntradayPeriod.php",
+          "App\\Modules\\PersonnelModule\\Models\\Team @ app/Modules/WfmModule/Models/TemporalAssignment.php"
+        ]
+      }
+    },
+    "WorkflowsModule": {
+      "CoreModule": {
+        "belongsTo": [
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowApproval.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowDelegation.php",
+          "App\\Modules\\CoreModule\\Models\\User @ app/Modules/WorkflowsModule/Models/WorkflowRequest.php"
+        ]
+      }
+    }
+  },
+  "r4": {
+    "AnalyticsModule": {
+      "PersonnelModule": {
+        "db_table": [
+          "employee_organizational_assignments @ app/Modules/AnalyticsModule/Actions/SyncEmployeeSnapshotOnAssignmentAction.php",
+          "employee_supervisors @ app/Modules/AnalyticsModule/Actions/SyncEmployeeSnapshotOnAssignmentAction.php",
+          "employees @ app/Modules/AnalyticsModule/Actions/SyncEmployeeSnapshotOnAssignmentAction.php"
+        ],
+        "from": [
+          "employees @ app/Modules/AnalyticsModule/Actions/DetectDataQualityAction.php"
+        ]
+      }
+    },
+    "InventoryModule": {
+      "CoreModule": {
+        "db_table": [
+          "users @ app/Modules/InventoryModule/Actions/ApproveAssetTransferAction.php",
+          "users @ app/Modules/InventoryModule/Actions/AssignAssetAction.php",
+          "users @ app/Modules/InventoryModule/Actions/CancelAssetTransferAction.php",
+          "users @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetAudit.php",
+          "users @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetDisposal.php",
+          "users @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetMaintenance.php",
+          "users @ app/Modules/InventoryModule/Actions/CreateAssetTransferAction.php",
+          "users @ app/Modules/InventoryModule/Actions/RejectAssetTransferAction.php",
+          "users @ app/Modules/InventoryModule/Actions/ReturnAssetAction.php",
+          "users @ app/Modules/InventoryModule/Livewire/ListAudits.php"
+        ],
+        "leftJoin": [
+          "users @ app/Modules/InventoryModule/Actions/GetAssetAssignmentHistoryAction.php",
+          "users @ app/Modules/InventoryModule/Actions/GetAssetAuditHistoryAction.php",
+          "users @ app/Modules/InventoryModule/Actions/GetAssetAuditItemsAction.php",
+          "users @ app/Modules/InventoryModule/Actions/GetAssetDisposalHistoryAction.php",
+          "users @ app/Modules/InventoryModule/Actions/SearchAssetAuditsAction.php",
+          "users @ app/Modules/InventoryModule/Actions/SearchAssetDisposalsAction.php",
+          "users @ app/Modules/InventoryModule/Actions/SearchAssetMaintenancesAction.php",
+          "users @ app/Modules/InventoryModule/Actions/SearchAssetTransfersAction.php"
+        ]
+      },
+      "FilesystemModule": {
+        "db_table": [
+          "files @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetAudit.php",
+          "files @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetDisposal.php",
+          "files @ app/Modules/InventoryModule/Actions/Concerns/GuardsAssetMaintenance.php",
+          "files @ app/Modules/InventoryModule/Actions/CreateAssetTransferAction.php"
+        ]
+      },
+      "OrganizationModule": {
+        "db_table": [
+          "organizational_units @ app/Modules/InventoryModule/Actions/AssignAssetAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/CreateAssetAuditAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/CreateAssetTransferAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/RegisterAssetAuditFindingAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/VerifyAssetAuditItemAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Livewire/CreateAssignment.php",
+          "organizational_units @ app/Modules/InventoryModule/Livewire/CreateTransfer.php",
+          "organizational_units @ app/Modules/InventoryModule/Livewire/ExecuteAudit.php",
+          "organizational_units @ app/Modules/InventoryModule/Livewire/ListAudits.php"
+        ],
+        "leftJoin": [
+          "organizational_units @ app/Modules/InventoryModule/Actions/GetAssetAssignmentHistoryAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/SearchAssetAuditsAction.php",
+          "organizational_units @ app/Modules/InventoryModule/Actions/SearchAssetTransfersAction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "db_table": [
+          "employees @ app/Modules/InventoryModule/Actions/AssignAssetAction.php",
+          "employees @ app/Modules/InventoryModule/Actions/CreateAssetTransferAction.php",
+          "employees @ app/Modules/InventoryModule/Actions/RegisterAssetAuditFindingAction.php",
+          "employees @ app/Modules/InventoryModule/Actions/VerifyAssetAuditItemAction.php",
+          "employees @ app/Modules/InventoryModule/Livewire/CreateAssignment.php",
+          "employees @ app/Modules/InventoryModule/Livewire/CreateTransfer.php",
+          "employees @ app/Modules/InventoryModule/Livewire/ExecuteAudit.php",
+          "employees @ app/Modules/InventoryModule/Livewire/ListAssets.php"
+        ],
+        "leftJoin": [
+          "employees @ app/Modules/InventoryModule/Actions/GetAssetAssignmentHistoryAction.php"
+        ]
+      }
+    },
+    "OperationsModule": {
+      "AnalyticsModule": {
+        "leftJoin": [
+          "historical_shrinkage @ app/Modules/OperationsModule/Livewire/ShrinkageDashboard.php"
+        ]
+      },
+      "ConnectModule": {
+        "db_table": [
+          "agent_state_transitions @ app/Modules/OperationsModule/Livewire/ControlTower/AdherenceHeatmapWidget.php",
+          "call_records @ app/Modules/OperationsModule/Livewire/ControlTower/QueueTableWidget.php",
+          "call_records @ app/Modules/OperationsModule/Livewire/IntervalDashboard.php",
+          "csq_realtime_stats @ app/Modules/OperationsModule/Livewire/Widgets/CriticalAlertsWidget.php"
+        ],
+        "join": [
+          "call_queues @ app/Modules/OperationsModule/Livewire/ControlTower/QueueTableWidget.php"
+        ]
+      },
+      "PersonnelModule": {
+        "join": [
+          "employees @ app/Modules/OperationsModule/Livewire/ControlTower/AdherenceHeatmapWidget.php",
+          "teams @ app/Modules/OperationsModule/Actions/BuildDailyReportAction.php"
+        ]
+      },
+      "WfmModule": {
+        "db_table": [
+          "leave_requests @ app/Modules/OperationsModule/Livewire/Widgets/CriticalAlertsWidget.php",
+          "shift_swap_requests @ app/Modules/OperationsModule/Livewire/Widgets/CriticalAlertsWidget.php",
+          "weekly_schedule_assignments @ app/Modules/OperationsModule/Livewire/Dashboard.php"
+        ],
+        "join": [
+          "weekly_schedules @ app/Modules/OperationsModule/Livewire/Dashboard.php"
+        ],
+        "leftJoin": [
+          "agent_states @ app/Modules/OperationsModule/Livewire/AgentRealtimeCard.php"
+        ]
+      }
+    },
+    "OrganizationModule": {
+      "PersonnelModule": {
+        "db_table": [
+          "employee_organizational_assignments @ app/Modules/OrganizationModule/Console/Commands/NormalizeOrganizationalDataCommand.php",
+          "employee_supervisors @ app/Modules/OrganizationModule/Console/Commands/NormalizeOrganizationalDataCommand.php"
+        ]
+      }
+    },
+    "PersonnelModule": {
+      "OrganizationModule": {
+        "db_table": [
+          "organizational_units @ app/Modules/PersonnelModule/Actions/CreateEmployeeAction.php",
+          "organizational_units @ app/Modules/PersonnelModule/Actions/ProcessEmployeeImportChunkAction.php",
+          "organizational_units @ app/Modules/PersonnelModule/Database/Migrations/2026_11_27_000012_backfill_personnel_organizational_assignments_and_supervisors.php"
+        ]
+      },
+      "WfmModule": {
+        "join": [
+          "weekly_schedules @ app/Modules/PersonnelModule/Actions/EvaluateSkillCoverageAction.php"
+        ]
+      }
+    },
+    "QualityModule": {
+      "ConnectModule": {
+        "db_table": [
+          "call_queues @ app/Modules/QualityModule/Database/Migrations/2026_11_25_000002_consolidate_quality_queues_into_call_queues.php"
+        ]
+      },
+      "PersonnelModule": {
+        "join": [
+          "employees @ app/Modules/QualityModule/Actions/Dashboard/BuildQualityDashboardAction.php",
+          "employees @ app/Modules/QualityModule/Actions/Intelligence/AnalyzeQualityTrendsAction.php"
+        ]
+      }
+    },
+    "ReportingModule": {
+      "ConnectModule": {
+        "join": [
+          "call_queues @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "OperationsModule": {
+        "join": [
+          "incident_types @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "PersonnelModule": {
+        "join": [
+          "employees @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "teams @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ],
+        "leftJoin": [
+          "teams @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      },
+      "WfmModule": {
+        "db_table": [
+          "weekly_schedule_assignments @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ],
+        "join": [
+          "absence_reason_codes @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "activity_types @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php",
+          "weekly_schedules @ app/Modules/ReportingModule/Repositories/EloquentReportDataRepository.php"
+        ]
+      }
+    },
+    "WfmModule": {
+      "ConnectModule": {
+        "db_table": [
+          "call_records @ app/Modules/WfmModule/Livewire/TeamDashboard.php"
+        ],
+        "join": [
+          "call_queues @ app/Modules/WfmModule/Livewire/TeamDashboard.php"
+        ]
+      },
+      "OrganizationModule": {
+        "join": [
+          "organizational_units @ app/Modules/WfmModule/Livewire/RequestManager.php",
+          "positions @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php"
+        ]
+      },
+      "PersonnelModule": {
+        "db_table": [
+          "employees @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php",
+          "teams @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php"
+        ],
+        "from": [
+          "employee_supervisors @ app/Modules/WfmModule/Actions/ImportTeamWeeklyScheduleAction.php"
+        ],
+        "join": [
+          "employee_organizational_assignments @ app/Modules/WfmModule/Livewire/RequestManager.php",
+          "employees @ app/Modules/WfmModule/Livewire/TeamDashboard.php",
+          "teams @ app/Modules/WfmModule/Livewire/PlanningWorkspace.php"
+        ]
+      }
+    }
+  },
+  "r5": {
+    "ConnectModule": {
+      "OperationsModule": [
+        "App\\Modules\\OperationsModule\\Actions\\ReconcileEmployeeAttendanceAction @ app/Modules/ConnectModule/Console/Commands/AutoImportUccxCommand.php",
+        "App\\Modules\\OperationsModule\\Actions\\ReconcileEmployeeAttendanceAction @ app/Modules/ConnectModule/Console/Commands/CuicSyncCommand.php"
+      ]
+    },
+    "OperationsModule": {
+      "PersonnelModule": [
+        "App\\Modules\\PersonnelModule\\Actions\\EvaluateSkillCoverageAction @ app/Modules/OperationsModule/Livewire/SkillsHeatmap.php"
+      ],
+      "WfmModule": [
+        "App\\Modules\\WfmModule\\Services\\WfmOrganizationalScopeService @ app/Modules/OperationsModule/Livewire/RealtimeMonitoring.php"
+      ]
+    },
+    "ReportingModule": {
+      "OperationsModule": [
+        "App\\Modules\\OperationsModule\\Actions\\GenerateMonthlyAttendanceReportAction @ app/Modules/ReportingModule/Actions/GetComplianceStatusAction.php"
+      ]
+    },
+    "WfmModule": {
+      "OperationsModule": [
+        "App\\Modules\\OperationsModule\\Actions\\GetEmployeePerformanceAction @ app/Modules/WfmModule/Livewire/TeamDashboard.php",
+        "App\\Modules\\OperationsModule\\Services\\AgentPerformanceService @ app/Modules/WfmModule/Reports/EmployeePerformanceReport.php"
+      ]
+    }
+  },
+  "r6": [
+    "AnalyticsModule<->OperationsModule",
+    "AnalyticsModule<->PersonnelModule",
+    "CommunicationsModule<->DocumentationModule",
+    "ConnectModule<->OperationsModule",
+    "CoreModule<->OrganizationModule",
+    "CoreModule<->PersonnelModule",
+    "DirectoryModule<->KnowledgeModule",
+    "OperationsModule<->PersonnelModule",
+    "OperationsModule<->WfmModule"
+  ],
+  "r8_events": [
+    "app/Shared/Events/AdherenceAlertTriggered.php",
+    "app/Shared/Events/AlertTriggered.php",
+    "app/Shared/Events/AttendanceIncidentRegistered.php",
+    "app/Shared/Events/LeaveRequestCreated.php",
+    "app/Shared/Events/LeaveRequestDecision.php",
+    "app/Shared/Events/ScheduleAssignmentUpdated.php",
+    "app/Shared/Events/ShiftSwapAccepted.php",
+    "app/Shared/Events/ShiftSwapApproved.php",
+    "app/Shared/Events/ShiftSwapCancelled.php",
+    "app/Shared/Events/ShiftSwapRejected.php",
+    "app/Shared/Events/ShiftSwapRejectedByPeer.php",
+    "app/Shared/Events/ShiftSwapRequested.php",
+    "app/Shared/Events/ShiftSwapRevoked.php",
+    "app/Shared/Events/SyncFailed.php",
+    "app/Shared/Events/WeeklySchedulePublished.php"
+  ],
+  "r8_imports": [
+    "app/Shared/Concerns/Auditable.php|App\\Modules\\AuditModule\\Models\\AuditLog",
+    "app/Shared/Contracts/Quality/CriteriaRepositoryInterface.php|App\\Modules\\QualityModule\\Models\\Criteria",
+    "app/Shared/Contracts/Quality/CriteriaRepositoryInterface.php|App\\Modules\\QualityModule\\Models\\CriteriaVersion",
+    "app/Shared/Contracts/Quality/EvaluationRepositoryInterface.php|App\\Modules\\CoreModule\\Models\\User",
+    "app/Shared/Contracts/Quality/EvaluationRepositoryInterface.php|App\\Modules\\QualityModule\\Models\\Evaluation",
+    "app/Shared/Events/AlertTriggered.php|App\\Modules\\OperationsModule\\Alerts\\Models\\AlertEvent",
+    "app/Shared/Events/AlertTriggered.php|App\\Modules\\OperationsModule\\Alerts\\Models\\AlertRule",
+    "app/Shared/Events/AttendanceIncidentRegistered.php|App\\Modules\\OperationsModule\\Models\\AttendanceIncident",
+    "app/Shared/Events/ScheduleAssignmentUpdated.php|App\\Modules\\WfmModule\\Models\\WeeklyScheduleAssignment",
+    "app/Shared/Services/MenuDataService.php|App\\Modules\\CoreModule\\Models\\User",
+    "app/Shared/Services/MenuDataService.php|App\\Modules\\PersonnelModule\\Models\\Employee",
+    "app/Shared/Services/MenuDataService.php|App\\Modules\\WfmModule\\Models\\LeaveRequest",
+    "app/Shared/Services/MenuDataService.php|App\\Modules\\WfmModule\\Models\\ShiftSwapRequest",
+    "app/Shared/Services/NotificationConfigService.php|App\\Modules\\CoreModule\\Models\\NotificationConfig",
+    "app/Shared/Support/CallQueueCache.php|App\\Modules\\ConnectModule\\Models\\CallQueue",
+    "app/Shared/Support/Communications/HasContentState.php|App\\Modules\\CoreModule\\Models\\User"
+  ]
+}
