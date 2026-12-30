@@ -1,0 +1,172 @@
+name: Generate Release Announcements
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  generate-release-draft:
+    runs-on: ubuntu-latest
+    if: github.event.before != '0000000000000000000000000000000000000000'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Build release payload from PRs and commits
+        id: build_payload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          REPO: ${{ github.repository }}
+        run: |
+          node <<'EOF'
+          const { execSync } = require('child_process');
+          const fs = require('fs');
+
+          const beforeSha = process.env.BEFORE_SHA;
+          const afterSha = process.env.AFTER_SHA;
+          const repo = process.env.REPO;
+          const token = process.env.GH_TOKEN;
+
+          async function gh(url) {
+            const res = await fetch(url, {
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: 'application/vnd.github+json',
+                'X-GitHub-Api-Version': '2022-11-28',
+              },
+            });
+            if (!res.ok) return null;
+            return res.json();
+          }
+
+          function classifyFromText(text, labels = []) {
+            const normalizedLabels = labels.map((l) => l.toLowerCase());
+            if (normalizedLabels.some((l) => ['feature', 'feat', 'enhancement-new', 'novedad'].includes(l))) {
+              return 'feature';
+            }
+            if (normalizedLabels.some((l) => ['bug', 'fix', 'bugfix', 'hotfix'].includes(l))) {
+              return 'fix';
+            }
+            if (normalizedLabels.some((l) => ['improvement', 'perf', 'ux', 'enhancement'].includes(l))) {
+              return 'improvement';
+            }
+            if (normalizedLabels.some((l) => ['chore', 'refactor', 'ci', 'docs', 'test', 'technical'].includes(l))) {
+              return 'technical';
+            }
+
+            const lower = text.toLowerCase();
+            if (/^feat(\([^)]+\))?:/.test(lower)) return 'feature';
+            if (/^fix(\([^)]+\))?:/.test(lower)) return 'fix';
+            if (/^(perf|ux|improve)(\([^)]+\))?:/.test(lower)) return 'improvement';
+            return 'technical';
+          }
+
+          function cleanTitle(raw) {
+            return raw
+              .replace(/^(feat|fix|perf|refactor|chore|docs|test|style|ci|build)(\([^)]+\))?!?:\s*/i, '')
+              .trim();
+          }
+
+          function extractModule(raw) {
+            const match = raw.match(/^[a-z]+\(([^)]+)\)!?:/i);
+            return match ? match[1].trim() : null;
+          }
+
+          (async () => {
+            const logOutput = execSync(
+              `git log --no-merges --pretty=format:"%H|||%s" ${beforeSha}..${afterSha}`,
+              { encoding: 'utf8' }
+            ).trim();
+
+            const commits = logOutput
+              ? logOutput.split('\n').map((line) => {
+                  const [sha, ...rest] = line.split('|||');
+                  return { sha: sha.trim(), subject: rest.join('|||').trim() };
+                })
+              : [];
+
+            const seenPrs = new Set();
+            const changes = [];
+
+            for (const commit of commits) {
+              const prs = await gh(`https://api.github.com/repos/${repo}/commits/${commit.sha}/pulls`);
+              if (Array.isArray(prs) && prs.length > 0) {
+                for (const pr of prs) {
+                  if (seenPrs.has(pr.number)) continue;
+                  seenPrs.add(pr.number);
+
+                  const labels = (pr.labels || []).map((l) => l.name);
+                  const bodyLine = (pr.body || '')
+                    .split('\n')
+                    .map((l) => l.trim())
+                    .find((l) => l && !l.startsWith('#') && !l.startsWith('<!--'));
+
+                  changes.push({
+                    type: classifyFromText(pr.title, labels),
+                    title: cleanTitle(pr.title),
+                    description: bodyLine ? bodyLine.slice(0, 300) : null,
+                    module: extractModule(pr.title),
+                    pr_number: pr.number,
+                  });
+                }
+              } else {
+                changes.push({
+                  type: classifyFromText(commit.subject),
+                  title: cleanTitle(commit.subject),
+                  description: null,
+                  module: extractModule(commit.subject),
+                  pr_number: null,
+                });
+              }
+            }
+
+            if (changes.length === 0) {
+              console.log('No changes detected; skipping release webhook.');
+              fs.appendFileSync(process.env.GITHUB_OUTPUT, 'has_changes=false\n');
+              return;
+            }
+
+            const now = new Date();
+            const dateTag = now.toISOString().slice(0, 10).replace(/-/g, '.');
+            const shortSha = afterSha.slice(0, 7);
+
+            const payload = {
+              version: `rel-${dateTag}-${shortSha}`,
+              title: 'Actualización de OPSIS',
+              summary: 'Borrador generado automáticamente a partir de los cambios integrados en main.',
+              commit_sha: afterSha,
+              previous_sha: beforeSha,
+              changes,
+            };
+
+            fs.writeFileSync('release-payload.json', JSON.stringify(payload, null, 2));
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'has_changes=true\n');
+          })();
+          EOF
+
+      - name: Send draft release to OPSIS
+        if: steps.build_payload.outputs.has_changes == 'true'
+        env:
+          OPSIS_RELEASES_WEBHOOK_URL: ${{ secrets.OPSIS_RELEASES_WEBHOOK_URL }}
+          RELEASES_WEBHOOK_SECRET: ${{ secrets.RELEASES_WEBHOOK_SECRET }}
+        run: |
+          if [ -z "$OPSIS_RELEASES_WEBHOOK_URL" ] || [ -z "$RELEASES_WEBHOOK_SECRET" ]; then
+            echo "Secrets OPSIS_RELEASES_WEBHOOK_URL / RELEASES_WEBHOOK_SECRET not configured. Skipping."
+            exit 0
+          fi
+
+          curl --fail-with-body -sS -X POST "$OPSIS_RELEASES_WEBHOOK_URL" \
+            -H "Authorization: Bearer $RELEASES_WEBHOOK_SECRET" \
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            -d @release-payload.json
