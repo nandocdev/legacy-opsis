@@ -14,6 +14,11 @@ interface OrganizationalStructureQueryInterface
     public function getUnit(int $unitId): ?OrganizationalUnitDTO;
 
     /**
+     * @return list<OrganizationalUnitDTO>
+     */
+    public function listUnits(bool $onlyActive = true): array;
+
+    /**
      * @return array<int>
      */
     public function getDescendantIds(int $unitId, bool $onlyActive = false): array;

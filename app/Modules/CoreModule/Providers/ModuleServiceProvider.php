@@ -27,10 +27,12 @@ use App\Modules\CoreModule\Policies\RolePolicy;
 use App\Modules\CoreModule\Policies\UserOrganizationalScopePolicy;
 use App\Modules\CoreModule\Policies\UserPolicy;
 use App\Modules\CoreModule\Services\OrganizationalScopeResolverService;
+use App\Modules\CoreModule\Services\UserLookupService;
 use App\Modules\OrganizationModule\Events\OrganizationalUnitResponsibilityEnded;
 use App\Modules\OrganizationModule\Events\OrganizationalUnitResponsibleAssigned;
 use App\Modules\OrganizationModule\Events\OrganizationalUnitResponsibleChanged;
 use App\Shared\Contracts\AccessControl\OrganizationalScopeQueryInterface;
+use App\Shared\Contracts\Identity\UserLookupInterface;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -55,6 +57,11 @@ class ModuleServiceProvider extends ServiceProvider
         $this->app->bind(
             OrganizationalScopeQueryInterface::class,
             OrganizationalScopeResolverService::class
+        );
+
+        $this->app->bind(
+            UserLookupInterface::class,
+            UserLookupService::class
         );
     }
 
