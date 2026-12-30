@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\WfmModule\Models\WeeklyScheduleAssignment;
-use App\Shared\Events\ScheduleAssignmentUpdated;
+use App\Modules\WfmModule\Events\ScheduleAssignmentUpdated;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 

@@ -7,7 +7,7 @@ namespace App\Modules\OperationsModule\Listeners;
 use App\Modules\WfmModule\Notifications\AttendanceIncidentNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AttendanceIncidentRegistered;
+use App\Modules\OperationsModule\Events\AttendanceIncidentRegistered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class SendAttendanceIncidentNotification implements ShouldQueue

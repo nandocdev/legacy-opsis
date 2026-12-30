@@ -11,7 +11,7 @@ use App\Modules\NotificationModule\DTOs\RegisterNotificationRequest;
 use App\Modules\NotificationModule\DTOs\RegisterNotificationResult;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AlertTriggered;
+use App\Modules\OperationsModule\Events\AlertTriggered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 

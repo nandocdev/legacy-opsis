@@ -11,7 +11,7 @@ use App\Modules\OperationsModule\Models\AttendanceIncident;
 use App\Modules\OperationsModule\Models\IncidentType;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AttendanceIncidentRegistered;
+use App\Modules\OperationsModule\Events\AttendanceIncidentRegistered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
 

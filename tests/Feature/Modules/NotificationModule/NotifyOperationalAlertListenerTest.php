@@ -11,7 +11,7 @@ use App\Modules\OperationsModule\Alerts\Models\AlertEvent;
 use App\Modules\OperationsModule\Alerts\Models\AlertRule;
 use App\Modules\PersonnelModule\Models\Employee;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AlertTriggered;
+use App\Modules\OperationsModule\Events\AlertTriggered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\QueryException;
 

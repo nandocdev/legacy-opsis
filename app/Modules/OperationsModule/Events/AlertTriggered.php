@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Events;
+namespace App\Modules\OperationsModule\Events;
 
 use App\Modules\OperationsModule\Alerts\Models\AlertEvent;
 use App\Modules\OperationsModule\Alerts\Models\AlertRule;

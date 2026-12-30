@@ -9,11 +9,11 @@ use App\Modules\WfmModule\Notifications\SwapRequestNotification;
 use App\Modules\WfmModule\Notifications\SwapStatusChangedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ShiftSwapAccepted;
+use App\Modules\WfmModule\Events\ShiftSwapAccepted;
 use App\Shared\Events\ShiftSwapApproved;
-use App\Shared\Events\ShiftSwapCancelled;
-use App\Shared\Events\ShiftSwapRejected;
-use App\Shared\Events\ShiftSwapRejectedByPeer;
+use App\Modules\WfmModule\Events\ShiftSwapCancelled;
+use App\Modules\WfmModule\Events\ShiftSwapRejected;
+use App\Modules\WfmModule\Events\ShiftSwapRejectedByPeer;
 use App\Shared\Events\ShiftSwapRequested;
 use Illuminate\Contracts\Queue\ShouldQueue;
 

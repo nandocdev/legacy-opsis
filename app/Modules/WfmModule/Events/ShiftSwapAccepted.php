@@ -2,18 +2,17 @@
 
 declare(strict_types=1);
 
-namespace App\Shared\Events;
+namespace App\Modules\WfmModule\Events;
 
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class ShiftSwapRejected
+class ShiftSwapAccepted
 {
     use Dispatchable, SerializesModels;
 
     public function __construct(
         public mixed $shiftSwap,
-        public int|string $approverId,
-        public string $reason,
+        public int|string $acceptedByEmployeeId,
     ) {}
 }

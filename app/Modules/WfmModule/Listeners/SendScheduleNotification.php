@@ -8,7 +8,7 @@ use App\Modules\WfmModule\Notifications\ScheduleModifiedNotification;
 use App\Modules\WfmModule\Notifications\SchedulePublishedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ScheduleAssignmentUpdated;
+use App\Modules\WfmModule\Events\ScheduleAssignmentUpdated;
 use App\Shared\Events\WeeklySchedulePublished;
 use Illuminate\Contracts\Queue\ShouldQueue;
 

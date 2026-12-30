@@ -6,7 +6,7 @@ namespace App\Modules\WfmModule\Actions;
 
 use App\Modules\WfmModule\Models\ShiftSwapApproval;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
-use App\Shared\Events\ShiftSwapRejected;
+use App\Modules\WfmModule\Events\ShiftSwapRejected;
 use Illuminate\Support\Facades\DB;
 
 final class RejectShiftSwapAction

@@ -7,7 +7,7 @@ namespace App\Modules\WfmModule\Listeners;
 use App\Modules\WfmModule\Notifications\SwapStatusChangedNotification;
 use App\Shared\DTOs\NotificationDTO;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\ShiftSwapRevoked;
+use App\Modules\WfmModule\Events\ShiftSwapRevoked;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 

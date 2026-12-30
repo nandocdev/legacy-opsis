@@ -10,7 +10,7 @@ use App\Modules\NotificationModule\DTOs\RegisterNotificationRequest;
 use App\Modules\NotificationModule\DTOs\RegisterNotificationResult;
 use App\Modules\OperationsModule\Models\AttendanceIncident;
 use App\Shared\Enums\NotificationType;
-use App\Shared\Events\AttendanceIncidentRegistered;
+use App\Modules\OperationsModule\Events\AttendanceIncidentRegistered;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Support\Facades\Log;
 

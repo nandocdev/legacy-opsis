@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\AuditModule\Listeners;
 
 use App\Modules\AuditModule\Models\AuditLog;
-use App\Shared\Events\ShiftSwapRevoked;
+use App\Modules\WfmModule\Events\ShiftSwapRevoked;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
 class AuditShiftSwapRevokedListener implements ShouldQueue
