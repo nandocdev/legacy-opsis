@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Sprint 4.2 (contratos entre módulos). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Sprint 4.2 (contratos entre módulos) — en progreso (tareas 5–8 completadas; 1–4 parciales). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
 
 ## **Vista general del roadmap**
 
@@ -265,10 +265,10 @@ Esta fase es el trabajo arquitectónico más importante. El diagnóstico R1–R8
 - [ ] Crear DTOs de intercambio.
 - [ ] Crear Queries o Read Models para consultas externas.
 - [ ] Sustituir accesos directos a Models de otros módulos.
-- [ ] Definir eventos de dominio e integración.
-- [ ] Revisar ownership de datos y reglas de borrado.
-- [ ] Documentar contratos y decisiones mediante ADR.
-- [ ] Crear pruebas de integración entre consumidores y proveedores.
+- [x] Definir eventos de dominio e integración.
+- [x] Revisar ownership de datos y reglas de borrado.
+- [x] Documentar contratos y decisiones mediante ADR.
+- [x] Crear pruebas de integración entre consumidores y proveedores.
 
 ### **Sprint 4.3 — Refactorización por grupos de dependencias**
 
