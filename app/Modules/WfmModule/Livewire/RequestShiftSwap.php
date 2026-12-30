@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\WfmModule\Livewire;
 
 use App\Modules\PersonnelModule\Models\Employee;
+use App\Modules\WfmModule\Actions\ValidateShiftSwapRestrictionsAction;
 use App\Modules\WfmModule\Livewire\Forms\ShiftSwapForm;
 use App\Modules\WfmModule\Models\ShiftSwapRequest;
 use App\Modules\WfmModule\Models\WeeklySchedule;
@@ -113,6 +114,18 @@ class RequestShiftSwap extends Component
 
         $recipient = Employee::with('position')->find($this->recipientId);
 
+        if (! $recipient) {
+            $this->addError('recipientId', 'El compañero seleccionado no existe.');
+
+            return;
+        }
+
+        if ($recipient->id === $requester->id) {
+            $this->addError('recipientId', 'No puedes solicitar un cambio de turno contigo mismo.');
+
+            return;
+        }
+
         if ($recipient->position_id !== $requester->position_id) {
             $this->addError('recipientId', "Solo puedes solicitar cambios de turno a compañeros con tu mismo cargo ({$requester->position?->name}).");
 
@@ -142,18 +155,32 @@ class RequestShiftSwap extends Component
 
         $existingSwap = ShiftSwapRequest::whereIn('status', ['pending', 'accepted'])
             ->where(function ($q) use ($requester, $recipient) {
-                $q->where('requester_id', $requester->user_id)
-                    ->where('recipient_id', $recipient->user_id);
-            })->orWhere(function ($q) use ($requester, $recipient) {
-                $q->where('requester_id', $recipient->user_id)
-                    ->where('recipient_id', $requester->user_id);
+                $q->where(function ($qq) use ($requester, $recipient) {
+                    $qq->where('requester_id', $requester->user_id)
+                        ->where('recipient_id', $recipient->user_id);
+                })->orWhere(function ($qq) use ($requester, $recipient) {
+                    $qq->where('requester_id', $recipient->user_id)
+                        ->where('recipient_id', $requester->user_id);
+                });
             })
             ->where('start_date', '<=', $swapEnd)
-            ->where('end_date', '>=', $swapStart)
+            ->whereRaw('COALESCE(end_date, start_date) >= ?', [$swapStart])
             ->exists();
 
         if ($existingSwap) {
             $this->addError('general', 'Ya existe una solicitud de intercambio pendiente entre ambos empleados para las fechas seleccionadas.');
+
+            return;
+        }
+
+        try {
+            app(ValidateShiftSwapRestrictionsAction::class)->execute(
+                (int) $requester->user_id,
+                (int) $recipient->user_id,
+                $swapStart,
+            );
+        } catch (\RuntimeException $e) {
+            $this->addError('general', $e->getMessage());
 
             return;
         }
