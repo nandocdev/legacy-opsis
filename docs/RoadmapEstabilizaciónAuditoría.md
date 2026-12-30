@@ -8,7 +8,7 @@ El principio rector será:
 
 La migración a `src/` no debe ser el punto de partida. Primero debemos corregir los riesgos que afectan seguridad, datos y capacidad de verificar los cambios.
 
-> **Estado de ejecución (actualizado 2026-12-29):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Sprint 4.2 (contratos entre módulos). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+> **Estado de ejecución (actualizado 2026-12-30):** Fase 0 completada (Sprints 0.1, 0.2 y 0.3), Sprints 1.1, 1.2 y 1.3 completados, **bloque de hardening F1-H cerrado**, **HMAC-01 completado**, **Fase 2 completa** (Sprints 2.1–2.3) y **Fase 3 completa** (Sprints 3.1 entorno PostgreSQL, 3.2 gate arquitectónico R1–R8 y 3.3 integración continua con gates de formato, análisis estático, arquitectura, migraciones y baseline). HMAC-02 tiene especificación, ejemplos y validación local completos; **HMAC-02-09/10 quedan pendientes/bloqueadas**. **Fase 4 Sprint 4.1 completado** (mapa de dependencias); siguiente: Sprint 4.2 (contratos entre módulos). HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
 
 ## **Vista general del roadmap**
 
@@ -458,4 +458,4 @@ Para evitar que volvamos a acumular refactorizaciones inconclusas, cada sprint d
 
 El siguiente paso natural es convertir este roadmap en un backlog ejecutable, con identificadores (`F0-S01-T01`), prioridad, dependencias, criterios de aceptación y estado de cada tarea.
 
-**Estado actual (2026-12-29):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3) y Fase 3 completa (Sprints 3.1–3.3: entorno PostgreSQL/CI, gate arquitectónico y integración continua con gates de calidad). Siguiente ejecución: **Fase 4 — Desacoplamiento modular (Sprint 4.1)**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
+**Estado actual (2026-12-30):** Fase 0 cerrada (Sprints 0.1–0.3), Sprint 1.1–1.3, bloque de hardening F1-H, Fase 2 completa (Sprints 2.1–2.3), Fase 3 completa (Sprints 3.1–3.3) y **Fase 4 Sprint 4.1 completado** (mapa de dependencias). Siguiente ejecución: **Sprint 4.2 — Contratos entre módulos**. El checklist pre-despliegue (`docs/architecture/predeployment-hardening-checklist.md`) debe completarse antes de publicar en producción; HMAC-02-09/10 siguen bloqueadas por acceso al SBC real.
